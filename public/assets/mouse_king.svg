@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9d2e"/><stop offset="1" stop-color="#ff9d2e" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="100" cy="190" rx="70" ry="7" fill="#000" opacity=".3"/>
+  <circle cx="100" cy="150" r="70" fill="url(#g)" opacity=".5"/>
+  <path d="M10 140 C-4 140 0 100 -6 90" fill="none" stroke="#c97b86" stroke-width="7" stroke-linecap="round"/>
+  <path d="M36 70 L24 182 L176 182 L164 70z" fill="#9e1b2b"/>
+  <path d="M24 182 L176 182 L176 174 L24 174z" fill="#f6f2e8"/>
+  <ellipse cx="100" cy="132" rx="52" ry="48" fill="#55555f"/>
+  <ellipse cx="100" cy="146" rx="32" ry="30" fill="#8b8b97"/>
+  <rect x="62" y="166" width="22" height="22" rx="8" fill="#44444d"/><rect x="116" y="166" width="22" height="22" rx="8" fill="#44444d"/>
+  <circle cx="100" cy="72" r="38" fill="#55555f"/>
+  <circle cx="68" cy="42" r="20" fill="#55555f"/><circle cx="68" cy="42" r="12" fill="#c97b86"/>
+  <circle cx="132" cy="42" r="20" fill="#55555f"/><circle cx="132" cy="42" r="12" fill="#c97b86"/>
+  <path d="M82 64 l14 8 M118 64 l-14 8" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="86" cy="76" r="7" fill="#fff"/><circle cx="114" cy="76" r="7" fill="#fff"/>
+  <circle cx="87" cy="77" r="3.5" fill="#c4121f"/><circle cx="113" cy="77" r="3.5" fill="#c4121f"/>
+  <ellipse cx="100" cy="92" rx="11" ry="8" fill="#e0707f"/>
+  <path d="M84 100 q16 12 32 0" fill="none" stroke="#111" stroke-width="3"/>
+  <path d="M90 100 v8 M110 100 v8" stroke="#fff" stroke-width="4"/>
+  <path d="M66 36 l8 -26 l14 18 l12 -26 l12 26 l14 -18 l8 26z" fill="#f2b632" stroke="#b27d0b" stroke-width="2"/>
+  <circle cx="74" cy="12" r="4" fill="#d6402f"/><circle cx="100" cy="4" r="4" fill="#3b82f6"/><circle cx="126" cy="12" r="4" fill="#d6402f"/>
+  <path d="M164 120 q20 -16 24 -50 l10 8 l-8 14 l10 -2 q-4 30 -26 48z" fill="#ff7a1a"/>
+  <path d="M170 116 q12 -10 16 -30 q8 14 -4 30z" fill="#ffd34d"/>
+</svg>

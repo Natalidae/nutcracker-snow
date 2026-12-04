@@ -1,0 +1,116 @@
+// Все числа игры в одном месте. Меняешь тут - меняется игра.
+
+// экран
+export const WIDTH = 1280;
+export const HEIGHT = 720;
+export const FONT = 'Trebuchet MS, Arial, sans-serif';
+
+// сетка на снежном поле
+export const CELL = 64;
+export const COLS = 19;
+export const ROWS = 7;
+export const GRID_X = 32;
+export const GRID_Y = 260;
+
+// колонка 0 - там стоит ёлка, последняя колонка - оттуда приходят мыши
+export const TREE_COL = 0;
+export const SPAWN_COL = COLS - 1;
+
+// ледяные клетки (на них мыши скользят в 2 раза быстрее, строить нельзя)
+export const ICE_CELLS = [
+  { col: 4, row: 1 },
+  { col: 6, row: 5 },
+  { col: 9, row: 3 },
+  { col: 11, row: 0 },
+  { col: 12, row: 6 },
+  { col: 14, row: 2 },
+  { col: 15, row: 4 }
+];
+
+// старт
+export const START_SNOW = 30;
+export const TREE_LIVES = 5;
+export const DAWN_TIME = 270; // секунд до рассвета
+
+// снежинки
+export const FLAKE_SNOW = 4;        // сколько даёт одна снежинка
+export const FLAKE_EVERY = 1.5;     // раз в сколько секунд падает новая
+export const MAX_FLAKES = 12;       // больше не бывает на экране
+export const FLAKE_CATCH_RADIUS = 45; // как близко мышка должна быть при нажатии F
+export const SKY_BOTTOM = 252;      // ниже снежинка падает в сугроб и пропадает
+
+// постройки
+export const SNOWMAN_PRICE = 20;
+export const SNOWMAN_HP = 10;
+export const SNOWMAN_RANGE = 3 * CELL;
+export const SNOWMAN_RELOAD = 1.1;  // примерно 1 снежок в секунду
+export const SNOWMAN_DAMAGE = 1;
+export const SNOWBALL_SPEED = 320;
+
+export const WALL_PRICE = 10;
+export const WALL_HP = 12;
+
+export const REPAIR_PRICE = 5;      // подсыпать снег
+export const REPAIR_HP = 4;
+
+// таяние
+export const MELT_SPEED = 0.15;     // hp в секунду (примерно 1 hp за 7 секунд)
+export const CANDLE_MELT = 5;       // рядом с мышью со свечой тает в 5 раз быстрее
+
+// снежный ком
+export const BALL_PIXELS_PER_SNOW = 16; // 1 снег за каждые 16 пикселей
+export const BALL_START_RADIUS = 10;
+export const BALL_MAX_RADIUS = 42;
+export const BALL_SPEED = 260;
+
+// Щелкунчик: сам бегает к мыши, которая ближе всех к ёлке, и бьёт саблей.
+// Бьёт слабо - главная защита всё равно снеговики.
+export const NUT_SPEED = 130;       // пикселей в секунду
+export const NUT_DAMAGE = 1;
+export const NUT_RELOAD = 0.9;      // секунд между ударами
+export const NUT_REACH = 40;        // с какого расстояния достаёт саблей
+export const NUT_GUARD = 7 * CELL;  // дальше этого от ёлки не убегает
+
+// враги
+export const MOUSE_TYPES = {
+  mouse: { image: 'mouse', hp: 4, speed: 46, damage: 1, score: 10, scale: 0.55 },
+  miner: { image: 'mouse_miner', hp: 9, speed: 32, damage: 1, score: 20, scale: 0.58 },
+  candle: { image: 'mouse', hp: 4, speed: 44, damage: 1, score: 15, scale: 0.55 },
+  king: { image: 'mouse_king', hp: 75, speed: 18, damage: 5, score: 200, scale: 0.42 }
+};
+
+// босс: раз в 10 секунд поджигает клетку
+export const KING_FIRE_EVERY = 10;
+export const FIRE_TIME = 4;
+export const FIRE_MELT = 2;         // hp в секунду постройкам рядом с огнём
+
+// волны уровня 1. time - на какой секунде ночи выходит мышь
+// мыши идут пачками (group), чтобы было тяжело
+export const WAVES = [
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 22 }, { type: 'mouse', time: 30 }, { type: 'mouse', time: 34 }] },
+  { name: 1, start: 40, mice: makeGroups('mouse', 4, 5, 42, 11) },
+  {
+    name: 2, start: 92,
+    mice: makeGroups('mouse', 4, 6, 94, 12).concat(makeGroups('miner', 4, 3, 98, 12))
+  },
+  {
+    name: 3, start: 148,
+    mice: makeGroups('mouse', 5, 6, 150, 10).concat(makeGroups('miner', 5, 3, 153, 10), makeGroups('candle', 5, 2, 156, 10))
+  },
+  {
+    // выход босса длится 3.6 секунды: сначала темнеет и гремит, потом выходит король
+    name: 'boss', start: 206.4,
+    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 5, 5, 214, 9), makeGroups('candle', 4, 2, 218, 11), makeGroups('miner', 4, 3, 222, 10))
+  }
+];
+
+// помощник: groups пачек по size мышей, пачка каждые step секунд, внутри пачки через 0.7 сек
+function makeGroups(type, groups, size, firstTime, step) {
+  const list = [];
+  for (let g = 0; g < groups; g++) {
+    for (let i = 0; i < size; i++) {
+      list.push({ type: type, time: firstTime + g * step + i * 0.7 });
+    }
+  }
+  return list;
+}
