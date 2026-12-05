@@ -5,7 +5,7 @@ import { playSound } from '../sound.js';
 // Щелкунчик. Сам бегает по полю и бьёт мышей саблей.
 // Сначала бежит к мыши, которая ближе всех к ёлке. Если мышей нет - идёт домой к ёлке.
 // Бьёт слабо (1 урон), главная защита - снеговики.
-const SCALE = 0.58;
+const SCALE = 0.62;
 
 export default class Nutcracker {
   constructor(scene, x, y) {
@@ -22,11 +22,13 @@ export default class Nutcracker {
     this.lookLeft = false;
     this.swinging = false;
     this.toy = false;      // утром снова игрушка и не двигается
+    this.fallen = false;   // при поражении лежит в снегу
 
     // картинка: ноги внизу, поэтому origin (0.5, 1)
     this.image = scene.add.image(x, y, 'nutcracker').setOrigin(0.5, 1).setScale(SCALE);
     // сабля отдельно, чтобы ей можно было махать. Держим за рукоять
-    this.saber = scene.add.image(x, y, 'saber').setOrigin(0.5, 0.875).setScale(SCALE * 1.1);
+    // у нового Щелкунчика сабля уже в руке, поэтому отдельную саблю не показываем
+    this.saber = scene.add.image(x, y, 'saber').setOrigin(0.5, 0.875).setScale(SCALE * 1.1).setVisible(false);
     this.saberAngle = 25;
     this.shadow = scene.add.ellipse(x, y, 40, 10, 0x000000, 0.25);
   }
@@ -135,7 +137,12 @@ export default class Nutcracker {
 
   draw(moving) {
     // бег: меняем два кадра ног
-    if (moving) {
+    if (this.fallen) {
+      this.image.setTexture('nut_fallen');
+    } else if (this.swinging) {
+      // удар: кадр выпада с саблей
+      this.image.setTexture('nut_attack');
+    } else if (moving) {
       this.frameTimer += this.scene.game.loop.delta / 1000;
       if (this.frameTimer > 0.13) {
         this.frameTimer = 0;
@@ -168,6 +175,13 @@ export default class Nutcracker {
     this.saber.setFlipX(this.lookLeft);
     this.saber.angle = this.saberAngle * side;
     this.saber.setDepth(this.y + 1);
+  }
+
+  // поражение: Щелкунчик падает в снег
+  fall() {
+    this.toy = true;
+    this.image.angle = 0;
+    this.fallen = true;
   }
 
   // утро: снова деревянная игрушка

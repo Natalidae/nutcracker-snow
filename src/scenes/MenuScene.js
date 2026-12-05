@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { t, setLanguage, getLanguage } from '../i18n.js';
 import { playSound, playMusic, toggleSound, loadSoundSetting } from '../sound.js';
+import Mari from '../objects/Mari.js';
 
 // ---------- Сцена 1: меню ----------
 export default class MenuScene extends Phaser.Scene {
@@ -12,55 +13,93 @@ export default class MenuScene extends Phaser.Scene {
   create() {
     loadSoundSetting(this);
 
-    // фон
-    this.add.image(WIDTH / 2, HEIGHT / 2, 'bg');
+    // фон: ночная Караганда с ёлкой и шахтой (menu.jpg)
+    this.add.image(WIDTH / 2, HEIGHT / 2, 'menu_bg');
 
     // падающий снег (как было в первом main.js)
     this.flakes = [];
     for (let i = 0; i < 100; i++) {
       const x = Phaser.Math.Between(0, WIDTH);
       const y = Phaser.Math.Between(0, HEIGHT);
-      const r = Phaser.Math.Between(2, 4);
-      const flake = this.add.circle(x, y, r, 0xffffff, 0.8);
+      const r = Phaser.Math.Between(1, 3);
+      const flake = this.add.circle(x, y, r, 0xffffff, 0.8).setDepth(50);
       flake.speed = Phaser.Math.Between(30, 80);
       this.flakes.push(flake);
     }
 
-    // ёлка и Щелкунчик для красоты
-    this.add.image(170, 560, 'tree').setScale(1.3);
-    this.add.image(1080, 560, 'nutcracker').setScale(1.4);
-    this.add.image(1120, 520, 'saber').setScale(1.4).setAngle(30);
-    this.add.image(880, 650, 'mouse').setFlipX(true).setScale(0.9);
-    this.add.image(960, 640, 'mouse_king').setFlipX(true).setScale(0.5).setAlpha(0.85);
+    // наши герои: Мари и Щелкунчик у ёлки, Мышиный король у шахты
+    const mari = Mari.pose(this, 395, 655, 'mari_idle1', 1);
+    this.tweens.add({ targets: mari, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.time.addEvent({
+      delay: 2600, loop: true, callback: () => {
+        mari.setTexture('mari_cheer'); // машет Щелкунчику
+        this.time.delayedCall(700, () => mari.setTexture('mari_idle1'));
+      }
+    });
+    this.add.ellipse(485, 664, 70, 14, 0x000000, 0.25);
+    this.add.image(485, 666, 'nut_idle').setOrigin(0.5, 1);
+    this.add.ellipse(1010, 650, 110, 18, 0x000000, 0.3);
+    const king = this.add.image(1010, 652, 'king_front').setOrigin(0.5, 1).setScale(0.95);
+    this.tweens.add({ targets: king, scaleY: 0.98, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.image(905, 676, 'mouse7').setFlipX(true).setOrigin(0.5, 1).setScale(0.9);
+    this.add.image(1110, 680, 'miner1').setFlipX(true).setOrigin(0.5, 1).setScale(0.75);
 
     // название
-    this.add.text(WIDTH / 2, 90, t('title'), {
-      fontFamily: FONT, fontSize: '56px', fontStyle: 'bold', color: '#ffe7a8', stroke: '#0b1d3a', strokeThickness: 6
-    }).setOrigin(0.5);
+    const titleStyle = {
+      fontFamily: FONT, fontSize: '60px', fontStyle: 'bold', color: '#efe6ff', align: 'center',
+      stroke: '#2a1650', strokeThickness: 8, lineSpacing: -6
+    };
+    this.add.text(WIDTH / 2, 150, t('title').replace(': ', ':\n'), titleStyle)
+      .setOrigin(0.5).setShadow(0, 4, '#8a5cff', 10, true, true);
+
+    // линия с молотками
+    const line = this.add.graphics();
+    line.lineStyle(2, 0xcbb8ff, 0.7);
+    line.lineBetween(WIDTH / 2 - 300, 252, WIDTH / 2 - 40, 252);
+    line.lineBetween(WIDTH / 2 + 40, 252, WIDTH / 2 + 300, 252);
+    this.add.text(WIDTH / 2, 252, '⚒', { fontFamily: FONT, fontSize: '30px', color: '#efe6ff' }).setOrigin(0.5);
 
     // коротко о сюжете
-    this.add.text(WIDTH / 2, 170, t('intro'), {
-      fontFamily: FONT, fontSize: '18px', color: '#ffffff', align: 'center', wordWrap: { width: 760 },
-      stroke: '#0b1d3a', strokeThickness: 4
+    this.add.text(WIDTH / 2, 298, t('intro'), {
+      fontFamily: FONT, fontSize: '19px', color: '#ffffff', align: 'center', wordWrap: { width: 560 },
+      stroke: '#1a0f38', strokeThickness: 4
     }).setOrigin(0.5);
 
     // главная подсказка про валюту
-    this.add.text(WIDTH / 2, 214, '❄ ' + t('currency') + ' ❄', {
-      fontFamily: FONT, fontSize: '22px', color: '#bfe3ff', fontStyle: 'bold', stroke: '#0b1d3a', strokeThickness: 4
+    this.add.text(WIDTH / 2, 348, '❄ ' + t('currency') + ' ❄', {
+      fontFamily: FONT, fontSize: '22px', color: '#cfe6ff', fontStyle: 'bold', stroke: '#1a0f38', strokeThickness: 4
     }).setOrigin(0.5);
 
-    // кнопка "Играть"
-    const playButton = this.add.text(WIDTH / 2, 340, t('play'), {
-      fontFamily: FONT, fontSize: '36px', color: '#ffffff', backgroundColor: '#2a7a4a'
-    }).setOrigin(0.5).setPadding(32, 12).setInteractive({ useHandCursor: true });
+    // стеклянная панель под кнопками
+    const panel = this.add.graphics();
+    panel.fillStyle(0x140c2e, 0.6);
+    panel.fillRoundedRect(WIDTH / 2 - 170, 418, 340, 280, 22);
+    panel.lineStyle(1, 0xcbb8ff, 0.35);
+    panel.strokeRoundedRect(WIDTH / 2 - 170, 418, 340, 280, 22);
 
-    playButton.on('pointerover', function () { playButton.setBackgroundColor('#3a9a5e'); });
-    playButton.on('pointerout', function () { playButton.setBackgroundColor('#2a7a4a'); });
-    playButton.on('pointerdown', () => {
+    // кнопка "Играть"
+    const btn = this.add.graphics();
+    const drawButton = function (hover) {
+      btn.clear();
+      btn.fillStyle(hover ? 0x3d2a75 : 0x2a1d4f, 0.95);
+      btn.fillRoundedRect(WIDTH / 2 - 125, 440, 250, 70, 20);
+      btn.lineStyle(3, hover ? 0xffffff : 0xcbb8ff, 1);
+      btn.strokeRoundedRect(WIDTH / 2 - 125, 440, 250, 70, 20);
+    };
+    drawButton(false);
+    const playButton = this.add.text(WIDTH / 2, 475, '▶  ' + t('play'), {
+      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffffff'
+    }).setOrigin(0.5);
+    const zone = this.add.zone(WIDTH / 2, 475, 250, 70).setInteractive({ useHandCursor: true });
+
+    zone.on('pointerover', function () { drawButton(true); });
+    zone.on('pointerout', function () { drawButton(false); });
+    zone.on('pointerdown', () => {
       playSound(this, 'click');
       playMusic(this, 'music'); // музыка только после клика, так требует браузер
       this.scene.start('Game');
     });
+    this.playButton = playButton;
 
     // Enter тоже запускает игру
     this.input.keyboard.on('keydown-ENTER', () => {
@@ -69,13 +108,13 @@ export default class MenuScene extends Phaser.Scene {
     });
 
     // выбор языка
-    this.add.text(WIDTH / 2, 420, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#ffffff' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 540, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(0.5);
     const langs = ['ru', 'kk', 'en'];
     for (let i = 0; i < langs.length; i++) {
       const lang = langs[i];
-      let color = '#1c2b4a';
-      if (lang === getLanguage()) color = '#4a6fd8';
-      const button = this.add.text(WIDTH / 2 - 70 + i * 70, 458, lang.toUpperCase(), {
+      let color = '#1c1438';
+      if (lang === getLanguage()) color = '#5a43b0';
+      const button = this.add.text(WIDTH / 2 - 70 + i * 70, 576, lang.toUpperCase(), {
         fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: color
       }).setOrigin(0.5).setPadding(12, 6).setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => {
@@ -92,7 +131,7 @@ export default class MenuScene extends Phaser.Scene {
       best = 0;
     }
     if (best > 0) {
-      this.add.text(WIDTH / 2, 510, t('hud_best') + ': ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
+      this.add.text(WIDTH / 2, 626, '🏆 ' + t('hud_best') + ': ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
     }
 
     // звук
@@ -103,7 +142,7 @@ export default class MenuScene extends Phaser.Scene {
       soundButton.setText(this.sound.mute ? '🔇' : '🔊');
     });
 
-    this.add.text(WIDTH / 2, HEIGHT - 20, t('easter_1'), { fontFamily: FONT, fontSize: '14px', color: '#5a7aa8' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 672, t('easter_1') + ' ❄', { fontFamily: FONT, fontSize: '14px', color: '#b8a8e8' }).setOrigin(0.5);
   }
 
   update(time, delta) {

@@ -11,20 +11,57 @@ export default class ResultScene extends Phaser.Scene {
 
   // data приходит из GameScene: win, score, kills, flakes, built, lives, time
   create(data) {
+    // фон - та же Караганда, что и в игре
     this.add.image(WIDTH / 2, HEIGHT / 2, 'bg');
     const cx = WIDTH / 2;
 
     if (data.win) {
-      // утро: тёплый свет поверх ночи
-      this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xffb380, 0.25);
-      this.add.image(170, 560, 'tree_nostar').setScale(1.3);
-      this.add.image(170, 478, 'snowflake').setScale(2.2);       // на ёлке снежинка
-      this.add.image(1080, 560, 'nutcracker').setScale(1.4).setTint(0xc8955a);   // снова деревянная игрушка
+      // рассвет: тёплый свет поверх ночи, сверху розовее
+      this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xffb380, 0.24);
+      // небо сверху розовеет (полосы с убывающей прозрачностью)
+      for (let i = 0; i < 12; i++) {
+        this.add.rectangle(WIDTH / 2, i * 20 + 10, WIDTH, 20, 0xff9ec4, 0.2 * (1 - i / 12));
+      }
+
+      // сияющая ёлка
+      const glow = this.softGlow(200, 500, 190, 0xfff0b0, 0.35);
+      this.tweens.add({ targets: glow, alpha: 0.6, duration: 1200, yoyo: true, repeat: -1 });
+      this.add.image(200, 680, 'tree_nostar').setOrigin(0.5, 1).setScale(1.7);
+      this.add.image(200, 680 - 240 * 1.7 + 13 * 1.7, 'snowflake').setScale(1.6); // на ёлке снежинка
+
+      // Мари обнимает Щелкунчика (он снова деревянная игрушка)
+      this.add.ellipse(1050, 676, 170, 22, 0x000000, 0.25);
+      this.add.image(1080, 680, 'nut_idle').setOrigin(0.5, 1).setScale(1.15).setTint(0xe8c08a);
+      const mari = this.add.image(1010, 682, 'mari_e4').setOrigin(0.5, 1).setScale(1.35);
+      this.tweens.add({ targets: mari, angle: 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // сердечки над ними
+      this.time.addEvent({
+        delay: 650, loop: true, callback: () => {
+          const heart = this.add.image(1045 + Phaser.Math.Between(-40, 40), 520, 'heart').setScale(0.6);
+          this.tweens.add({
+            targets: heart, y: 440, alpha: 0, duration: 1600,
+            onComplete: function () { heart.destroy(); }
+          });
+        }
+      });
     } else {
-      this.add.image(170, 560, 'tree_nostar').setScale(1.3);   // звезду утащили
-      this.add.image(1060, 620, 'mouse').setScale(1.1);
-      this.add.image(960, 640, 'mouse_miner').setScale(0.9);
-      this.add.image(1150, 600, 'mouse_king').setScale(0.6);
+      // ночь стала темнее, ёлка погасла
+      this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x0a0420, 0.45);
+      this.add.image(200, 680, 'tree_nostar').setOrigin(0.5, 1).setScale(1.7).setTint(0x4a4560);   // звезду утащили
+
+      // Мари со сломанным Щелкунчиком сидит в сугробе
+      this.add.image(380, 690, 'mari_sad').setOrigin(0.5, 1).setScale(1.25).setTint(0xc8c0e0);
+      this.add.image(380, 712, 'drift_mid').setOrigin(0.5, 1).setScale(1.6).setTint(0xb8b0d8);
+
+      // Мышиный король торжествует с похищенной звездой
+      this.add.image(960, 676, 'mouse7').setFlipX(true).setOrigin(0.5, 1).setScale(1.2);
+      this.add.image(1200, 690, 'miner1').setFlipX(true).setOrigin(0.5, 1).setScale(1.1);
+      const king = this.add.image(1080, 690, 'king_front').setOrigin(0.5, 1).setScale(1.25);
+      this.tweens.add({ targets: king, y: 682, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const starGlow = this.softGlow(1022, 445, 60, 0xffd34d, 0.5);
+      const star = this.add.image(1022, 445, 'star').setScale(2.4);
+      this.tweens.add({ targets: [star, starGlow], y: 430, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: star, angle: 12, duration: 900, yoyo: true, repeat: -1 });
     }
 
     let title = t('lose_title');
@@ -102,6 +139,19 @@ export default class ResultScene extends Phaser.Scene {
       playMusic(this, 'music');
       this.scene.start('Game');
     });
+  }
+
+  // мягкое свечение: много кругов с маленькой прозрачностью
+  softGlow(x, y, radius, color, alpha) {
+    const g = this.add.graphics();
+    const steps = 14;
+    for (let i = steps; i > 0; i--) {
+      g.fillStyle(color, alpha / steps);
+      g.fillCircle(0, 0, radius * i / steps);
+    }
+    g.x = x;
+    g.y = y;
+    return g;
   }
 
   makeButton(x, y, text, color) {

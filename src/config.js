@@ -73,10 +73,11 @@ export const NUT_GUARD = 7 * CELL;  // дальше этого от ёлки н�
 
 // враги
 export const MOUSE_TYPES = {
-  mouse: { image: 'mouse', hp: 4, speed: 46, damage: 1, score: 10, scale: 0.55 },
-  miner: { image: 'mouse_miner', hp: 9, speed: 32, damage: 1, score: 20, scale: 0.58 },
-  candle: { image: 'mouse', hp: 4, speed: 44, damage: 1, score: 15, scale: 0.55 },
-  king: { image: 'mouse_king', hp: 75, speed: 18, damage: 5, score: 200, scale: 0.42 }
+  // frames - кадры ходьбы (картинки из sprayt.jpg)
+  mouse: { image: 'mouse', frames: ['mouse7', 'mouse5'], hp: 4, speed: 46, damage: 1, score: 10, scale: 0.78 },
+  miner: { image: 'mouse_miner', frames: ['miner1', 'miner2', 'miner3', 'miner2'], hp: 9, speed: 32, damage: 1, score: 20, scale: 0.68 },
+  candle: { image: 'mouse_candle', frames: ['candle1', 'candle2', 'candle3', 'candle2'], hp: 4, speed: 44, damage: 1, score: 15, scale: 0.66 },
+  king: { image: 'mouse_king', frames: ['king_side'], hp: 75, speed: 18, damage: 5, score: 200, scale: 0.55 }
 };
 
 // босс: раз в 10 секунд поджигает клетку

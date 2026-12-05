@@ -17,6 +17,7 @@ import Snowflake from '../objects/Snowflake.js';
 import Building from '../objects/Building.js';
 import Mouse from '../objects/Mouse.js';
 import Nutcracker from '../objects/Nutcracker.js';
+import Mari from '../objects/Mari.js';
 
 const NO_PATH = 999;
 
@@ -91,9 +92,12 @@ export default class GameScene extends Phaser.Scene {
     const treeBottom = GRID_Y + 5 * CELL;
     const treeScale = 1.1;
     this.tree = this.add.image(treeX, treeBottom, 'tree_nostar').setOrigin(0.5, 1).setScale(treeScale).setDepth(treeBottom);
-    this.star = this.add.image(treeX, treeBottom - 240 * treeScale + 37 * treeScale, 'star').setScale(1.5).setDepth(treeBottom + 1);
+    // звезда: центр звезды на картинке ёлки - 13 пикселей от верха
+    this.star = this.add.image(treeX, treeBottom - 240 * treeScale + 13 * treeScale, 'star').setScale(treeScale * 1.2).setDepth(treeBottom + 1);
     // Щелкунчик стоит рядом с ёлкой и сам бегает драться
     this.nutcracker = new Nutcracker(this, GRID_X + CELL * 1.6, GRID_Y + 3 * CELL + 50);
+    // Мари стоит у основания ёлки слева, не на клетках для построек
+    this.mari = new Mari(this, 22, treeBottom + 22);
 
     // слои для страшных эффектов (под интерфейсом)
     this.darkness = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0).setDepth(980);
@@ -651,6 +655,7 @@ export default class GameScene extends Phaser.Scene {
     playSound(this, 'tree');
     this.cameras.main.shake(200, 0.006);
     this.tweens.add({ targets: this.tree, angle: 4, duration: 60, yoyo: true, repeat: 2 });
+    this.mari.scare();
   }
 
   // =====================================================
@@ -949,6 +954,7 @@ export default class GameScene extends Phaser.Scene {
     const glow = this.add.circle(x, y, CELL * 1.5, 0xff6a1a, 0.25).setDepth(1);
     const flame = this.add.image(x, y - 10, 'candle').setScale(1.3).setDepth(y + 3);
     this.fires.push({ x: x, y: y, time: FIRE_TIME, glow: glow, flame: flame });
+    this.mari.scare(); // король поджёг постройку - Мари пугается
     playSound(this, 'boom');
     this.cameras.main.shake(200, 0.005);
   }
@@ -1015,11 +1021,14 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: sunrise, fillAlpha: 0.25, duration: 2000 });
       this.nutcracker.becomeToy();
       this.star.setTexture('snowflake');
+      this.mari.win();
     } else {
       this.showBanner(t('lose_title'), 3);
       stopMusic();
       playSound(this, 'lose');
       this.tweens.add({ targets: this.star, alpha: 0, y: this.star.y + 40, duration: 800 });
+      this.nutcracker.fall();
+      this.mari.lose();
     }
   }
 
@@ -1117,6 +1126,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateMelting(dt);
     this.updateMice(delta);
     this.nutcracker.update(dt);
+    this.mari.update(dt);
     this.updateBossIntro(dt);
     this.updateKing(dt);
     this.updateFires(dt);

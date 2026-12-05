@@ -16,12 +16,12 @@ export default class Building {
       this.hp = SNOWMAN_HP;
       this.maxHp = SNOWMAN_HP;
       this.image = scene.add.image(this.x, this.y + 28, 'snowman').setOrigin(0.5, 0.97);
-      this.normalScale = 0.5;
+      this.normalScale = 0.55;
     } else {
       this.hp = WALL_HP;
       this.maxHp = WALL_HP;
-      this.image = scene.add.image(this.x, this.y + 26, 'snow_wall').setOrigin(0.5, 0.95);
-      this.normalScale = 0.64;
+      this.image = scene.add.image(this.x, this.y + 22, 'snow_wall').setOrigin(0.5, 0.95);
+      this.normalScale = 0.72;
     }
     this.image.setScale(this.normalScale);
     this.image.setDepth(this.y);

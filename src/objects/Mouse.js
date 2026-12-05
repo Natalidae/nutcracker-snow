@@ -26,8 +26,12 @@ export default class Mouse {
     this.image = scene.add.image(this.x, this.y, info.image);
     this.image.setScale(info.scale);
     this.image.setFlipX(true); // нарисованы лицом вправо, а идут влево
-    if (type === 'king') this.image.setOrigin(0.5, 0.75);
-    else this.image.setOrigin(0.5, 0.7);
+    // у новых картинок лапы внизу, поэтому origin ближе к низу
+    if (type === 'king') this.image.setOrigin(0.5, 0.9);
+    else this.image.setOrigin(0.5, 0.85);
+    this.frames = info.frames || [info.image];
+    this.frame = 0;
+    this.frameTimer = 0;
 
     // мышь со свечой: свеча и тёплое пятно вокруг (там снег тает быстрее)
     this.candle = null;
@@ -38,7 +42,8 @@ export default class Mouse {
       this.glow = scene.add.circle(this.x, this.y, size, 0xff9d2e, 0.13);
     }
     if (type === 'candle') {
-      this.candle = scene.add.image(this.x, this.y, 'candle').setScale(0.55);
+      // свеча уже нарисована в руке у новой мыши, отдельную картинку прячем
+      this.candle = scene.add.image(this.x, this.y, 'candle').setScale(0.55).setVisible(false);
     }
 
     this.bar = scene.add.graphics().setDepth(900);
@@ -132,6 +137,16 @@ export default class Mouse {
     // лёгкое покачивание при ходьбе
     let bounce = Math.abs(Math.sin(this.wobble * 10)) * 2;
     if (this.stun > 0 || this.type === 'king') bounce = 0;
+
+    // кадры ходьбы
+    if (this.stun <= 0 && this.frames.length > 1) {
+      this.frameTimer += this.scene.game.loop.delta / 1000;
+      if (this.frameTimer > 0.18) {
+        this.frameTimer = 0;
+        this.frame = (this.frame + 1) % this.frames.length;
+        this.image.setTexture(this.frames[this.frame]);
+      }
+    }
     this.image.x = this.x;
     this.image.y = this.y - bounce;
     this.image.setDepth(this.y);
