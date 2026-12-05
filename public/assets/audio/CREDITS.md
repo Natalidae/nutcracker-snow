@@ -36,6 +36,7 @@
 
 | Файл | Название | Автор | Ссылка |
 |---|---|---|---|
+| musicbox.mp3 | Пролог: П. И. Чайковский, «Времена года», «Декабрь. Святки», переложение для музыкальной шкатулки (первые 15 секунд, с затуханием). Лицензия CC-BY-SA 4.0, наш отрывок тоже под CC-BY-SA 4.0 | Gregor Quendel | https://opengameart.org/content/tchaikovsky-the-seasons-arranged-for-music-box |
 | boss_music.wav | Boss Battle Music (Epic Boss Battle, бесшовная петля) | SubspaceAudio (Juhani Junkala) | https://opengameart.org/content/boss-battle-music |
 | win.wav | Victory Fanfare | ARoachIFoundOnMyPillow | https://opengameart.org/content/victory-fanfare |
 
@@ -44,4 +45,3 @@
 | Файл | Что |
 |---|---|
 | music.mp3 | Фоновая музыка, сведена из записей с zvukipro.com (см. README) |
-| musicbox.wav | Музыкальная шкатулка для пролога, своя мелодия (собрана из синусов в Python) |

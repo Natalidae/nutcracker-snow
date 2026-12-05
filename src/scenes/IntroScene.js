@@ -3,7 +3,7 @@ import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { t } from '../i18n.js';
 import { playSound, playMusic, stopMusic } from '../sound.js';
 
-// ---------- Пролог: 3 слайда, всего 10 секунд ----------
+// ---------- Пролог: 3 слайда, всего 15 секунд ----------
 // Это одна большая картинка (ночная Караганда), а камера переезжает по ней,
 // как по страницам комикса:
 // 1) Мари подходит к ёлке и вешает волшебную звезду
@@ -11,7 +11,7 @@ import { playSound, playMusic, stopMusic } from '../sound.js';
 // 3) звезда оживляет игрушечного Щелкунчика, вокруг него метель
 // Подписи рисует вторая камера, чтобы они не увеличивались вместе с картинкой.
 
-const SLIDE_TIME = 10 / 3; // секунд на слайд (3 слайда = 10 секунд)
+const SLIDE_TIME = 5;      // секунд на слайд (3 слайда = 15 секунд)
 const ZOOM = 1.35;         // насколько крупно показываем картинку
 const STAR_X = 270;        // где верхушка ёлки на картинке
 const STAR_Y = 198;
@@ -222,11 +222,11 @@ export default class IntroScene extends Phaser.Scene {
     this.cameras.main.pan(380, 400, SLIDE_TIME * 1000, 'Sine.easeInOut');
 
     // Мари идёт к ёлке, чуть подпрыгивая
-    this.tweens.add({ targets: [this.mari, this.mariShadow], x: 420, duration: 900, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: this.mari, y: 592, duration: 150, yoyo: true, repeat: 2 });
+    this.tweens.add({ targets: [this.mari, this.mariShadow], x: 420, duration: 1400, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: this.mari, y: 592, duration: 160, yoyo: true, repeat: 3 });
 
     // остановилась, подняла руки - в руках загорается звезда
-    this.time.delayedCall(950, () => {
+    this.time.delayedCall(1500, () => {
       this.mari.setFlipX(false);
       this.mari.setTexture('mari_cheer_big');
       this.tweens.add({ targets: this.mari, angle: 3, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -239,12 +239,12 @@ export default class IntroScene extends Phaser.Scene {
     });
 
     // звезда взлетает на верхушку ёлки, за ней хвост из блёсток
-    this.time.delayedCall(1350, () => {
+    this.time.delayedCall(2200, () => {
       this.starFlying = true;
-      this.tweens.add({ targets: [this.star, this.starGlow], x: STAR_X, duration: 1100, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: this.star, angle: 360, duration: 1100 });
+      this.tweens.add({ targets: [this.star, this.starGlow], x: STAR_X, duration: 1500, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: this.star, angle: 720, duration: 1500 });
       this.tweens.add({
-        targets: [this.star, this.starGlow], y: STAR_Y, duration: 1100, ease: 'Quad.easeOut',
+        targets: [this.star, this.starGlow], y: STAR_Y, duration: 1500, ease: 'Quad.easeOut',
         onComplete: () => this.starOnTree()
       });
     });
@@ -261,7 +261,7 @@ export default class IntroScene extends Phaser.Scene {
     for (let i = 0; i < this.treeLights.length; i++) {
       const light = this.treeLights[i];
       this.tweens.add({
-        targets: light, fillAlpha: 1, duration: 250, delay: (480 - light.y) * 2.5,
+        targets: light, fillAlpha: 1, duration: 250, delay: (480 - light.y) * 4,
         onComplete: () => {
           this.tweens.add({ targets: light, fillAlpha: 0.3, duration: Phaser.Math.Between(300, 700), yoyo: true, repeat: -1 });
         }
@@ -270,7 +270,7 @@ export default class IntroScene extends Phaser.Scene {
     // Мари радуется - сердечки
     for (let i = 0; i < 3; i++) {
       const heart = this.addWorld(this.add.image(410 + i * 25, 470, 'heart').setScale(0.4).setAlpha(0));
-      this.tweens.add({ targets: heart, y: 420, alpha: 1, duration: 500, delay: i * 180, yoyo: true, hold: 200 });
+      this.tweens.add({ targets: heart, y: 410, alpha: 1, duration: 600, delay: 300 + i * 220, yoyo: true, hold: 300 });
     }
   }
 
@@ -279,23 +279,23 @@ export default class IntroScene extends Phaser.Scene {
     this.slide = 2;
     this.showCaption('prologue_2', 2);
     const cam = this.cameras.main;
-    cam.pan(1000, 420, 700, 'Sine.easeInOut');
+    cam.pan(1000, 420, 1000, 'Sine.easeInOut');
     cam.zoomTo(1.45, SLIDE_TIME * 1000, 'Sine.easeIn');
 
     // небо краснеет, земля дрожит
     this.tweens.add({ targets: this.redSky, fillAlpha: 0.22, duration: 1200 });
-    this.time.delayedCall(250, () => {
+    this.time.delayedCall(500, () => {
       playSound(this, 'thunder', 0.5);
       cam.shake(600, 0.004);
     });
 
     // в темноте шахты загораются глаза
     for (let i = 0; i < this.eyes.length; i++) {
-      this.tweens.add({ targets: this.eyes[i], fillAlpha: 1, duration: 200, delay: 400 + Math.floor(i / 2) * 90 });
+      this.tweens.add({ targets: this.eyes[i], fillAlpha: 1, duration: 200, delay: 900 + Math.floor(i / 2) * 180 });
     }
 
     // огонь и дым из ствола шахты
-    this.time.delayedCall(850, () => {
+    this.time.delayedCall(1900, () => {
       this.fireOn = true;
       playSound(this, 'fireball', 0.7);
       cam.shake(400, 0.007);
@@ -306,7 +306,7 @@ export default class IntroScene extends Phaser.Scene {
     // мыши-шахтёры выбегают по одной и становятся ближе (больше)
     for (let i = 0; i < this.army.length; i++) {
       const mouse = this.army[i];
-      this.time.delayedCall(1050 + i * 170, () => {
+      this.time.delayedCall(2300 + i * 230, () => {
         if (i === 0) {
           for (let j = 0; j < this.eyes.length; j++) this.eyes[j].setVisible(false);
         }
@@ -319,7 +319,7 @@ export default class IntroScene extends Phaser.Scene {
     }
 
     // король выходит последним, за ним красное свечение, тянется к ёлке
-    this.time.delayedCall(1900, () => {
+    this.time.delayedCall(3500, () => {
       this.king.setVisible(true);
       playSound(this, 'roar', 0.8);
       cam.shake(500, 0.01);
@@ -335,22 +335,22 @@ export default class IntroScene extends Phaser.Scene {
     this.showCaption('prologue_3', 3);
     this.fireOn = false;
     const cam = this.cameras.main;
-    cam.pan(520, 410, 700, 'Sine.easeInOut');
-    cam.zoomTo(ZOOM, 700, 'Sine.easeInOut');
+    cam.pan(520, 410, 1000, 'Sine.easeInOut');
+    cam.zoomTo(ZOOM, 1000, 'Sine.easeInOut');
     this.tweens.add({ targets: this.redSky, fillAlpha: 0.08, duration: 800 });
 
     // волшебство летит от звезды к игрушке
-    this.time.delayedCall(500, () => {
+    this.time.delayedCall(1000, () => {
       this.beamOn = true;
       playSound(this, 'gold', 0.5);
     });
 
     // Щелкунчик светится и встаёт
-    this.time.delayedCall(1200, () => {
+    this.time.delayedCall(2300, () => {
       this.beamOn = false;
       this.tweens.add({ targets: this.nutGlow, alpha: 1, duration: 300 });
       this.tweens.add({
-        targets: this.nut, angle: 0, scale: 1.7, duration: 550, ease: 'Back.easeOut',
+        targets: this.nut, angle: 0, scale: 1.7, duration: 700, ease: 'Back.easeOut',
         onComplete: () => this.nutAlive()
       });
     });
@@ -382,7 +382,7 @@ export default class IntroScene extends Phaser.Scene {
       this.swirl.push(flake);
       this.tweens.add({ targets: flake, alpha: 0.9, duration: 300, delay: i * 6 });
     }
-    this.tweens.add({ targets: this.ball, scale: 0.45, duration: 900, delay: 300, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: this.ball, scale: 0.45, duration: 1300, delay: 400, ease: 'Sine.easeOut' });
   }
 
   // конец пролога: белая вспышка и игра

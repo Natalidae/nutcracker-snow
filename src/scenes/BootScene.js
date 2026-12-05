@@ -84,7 +84,7 @@ export default class BootScene extends Phaser.Scene {
     }
     this.load.audio('music', 'assets/audio/music.mp3'); // барабанная дробь + Марш + финальные удары
     this.load.audio('boss_music', 'assets/audio/boss_music.wav');
-    this.load.audio('musicbox', 'assets/audio/musicbox.wav'); // музыкальная шкатулка для пролога
+    this.load.audio('musicbox', 'assets/audio/musicbox.mp3'); // музыкальная шкатулка для пролога: Чайковский, «Декабрь. Святки»
 
     // тексты на трёх языках
     this.load.json('texts', 'locales/i18n.json');
