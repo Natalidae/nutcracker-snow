@@ -66,7 +66,7 @@ export const NUT_SPEED = 130;
 export const NUT_DAMAGE = 1;
 export const NUT_RELOAD = 0.9;
 export const NUT_REACH = 40;
-export const NUT_GUARD = 7 * CELL;  // дальше от ёлки не убегает
+export const NUT_GUARD = 10 * CELL;  // дальше 10 клеток от ёлки не убегает
 
 // frames - кадры ходьбы из sprayt.jpg
 export const MOUSE_TYPES = {
