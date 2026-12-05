@@ -20,6 +20,7 @@ import Building from '../objects/Building.js';
 import Mouse from '../objects/Mouse.js';
 import Nutcracker from '../objects/Nutcracker.js';
 import Mari from '../objects/Mari.js';
+import TutorialHand from '../objects/TutorialHand.js';
 
 const NO_PATH = 999;
 const { Between, Distance } = Phaser.Math;
@@ -79,7 +80,8 @@ export default class GameScene extends Phaser.Scene {
       paused: false,
       pauseBox: null,
       shieldShown: false,
-      minerHintShown: false
+      minerHintShown: false,
+      ballDemoTime: 0
     });
 
     // на лёгкой выкидываем каждую skip-ю мышь (короля никогда)
@@ -146,6 +148,7 @@ export default class GameScene extends Phaser.Scene {
     this.vignette = this.add.image(WIDTH / 2, HEIGHT / 2, 'vignette').setDepth(983).setAlpha(0);
 
     this.hover = this.add.graphics().setDepth(2);
+    this.tutorialHand = new TutorialHand(this);
     this.createHud();
 
     this.input.on('pointerdown', p => this.onPointerDown(p));
@@ -339,7 +342,7 @@ export default class GameScene extends Phaser.Scene {
     const step = this.tutorialStep;
     if (step === 3 && this.nightTime > 30) this.tutorialStep = 4;
     if (step === 4 && this.nightTime > 42) this.tutorialStep = 5;
-    if (step === 5 && this.nightTime > 55) this.tutorialStep = 6;
+    if (step === 5 && this.nightTime > 75) this.tutorialStep = 6;
     if (step === 6 && (this.tutorialTimer += dt) > 7) this.tutorialStep = 7;
     if (this.nightTime > 90) this.tutorialStep = 7;
 
@@ -347,6 +350,16 @@ export default class GameScene extends Phaser.Scene {
     if (visible) this.hintText.setText(t('hint_' + this.tutorialStep));
     this.hintBox.setVisible(visible);
     this.hintText.setVisible(visible);
+
+    // к каждому шагу - живой жест курсора; на уровнях без обучения ком показываем при первом шахтёре
+    const gestures = { 1: 'flake', 2: 'snowman', 3: 'wall', 4: 'repair', 5: 'ball' };
+    let gesture = gestures[this.tutorialStep] ?? null;
+    if (!gesture && this.ballDemoTime > 0) {
+      this.ballDemoTime -= dt;
+      gesture = 'ball';
+    }
+    this.tutorialHand.show(this.gameOver ? null : gesture);
+    this.tutorialHand.update(dt);
   }
 
   // ---------- снег ----------
@@ -641,6 +654,7 @@ export default class GameScene extends Phaser.Scene {
     }
     if (type === 'miner' && !this.minerHintShown) {
       this.minerHintShown = true;
+      this.ballDemoTime = 9;
       const hint = this.add.text(WIDTH / 2, 236, '⛑ ' + t('miner_hint'), outlined(20, '#ffd34d', { fontStyle: 'bold', strokeThickness: 4 }))
         .setOrigin(0.5).setDepth(1003);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6000, duration: 600, onComplete: () => hint.destroy() });
@@ -771,6 +785,7 @@ export default class GameScene extends Phaser.Scene {
 
   releaseBall() {
     this.ball.dragging = false;
+    this.ballDemoTime = 0;
     if (this.tutorialStep === 5) this.tutorialStep = 6;
   }
 
