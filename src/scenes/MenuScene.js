@@ -150,15 +150,15 @@ export default class MenuScene extends Phaser.Scene {
       });
     }
 
-    // рекорд
+    // рекорд выбранного уровня
     let best = 0;
     try {
-      best = Number(localStorage.getItem('nutcracker-best')) || 0;
+      best = Number(localStorage.getItem('nutcracker-best-' + this.level)) || 0;
     } catch (e) {
       best = 0;
     }
     if (best > 0) {
-      this.add.text(WIDTH / 2, 648, '🏆 ' + t('hud_best') + ': ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
+      this.add.text(WIDTH / 2, 648, '🏆 ' + t('hud_best') + ' (' + t('level_n', this.level) + '): ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
     }
 
     // звук

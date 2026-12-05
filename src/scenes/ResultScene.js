@@ -98,9 +98,11 @@ export default class ResultScene extends Phaser.Scene {
     }
 
     // счёт и рекорд (localStorage может не работать, поэтому try)
+    // у каждого уровня свой рекорд
+    const bestKey = 'nutcracker-best-' + (data.level || 1);
     let best = 0;
     try {
-      best = Number(localStorage.getItem('nutcracker-best')) || 0;
+      best = Number(localStorage.getItem(bestKey)) || 0;
     } catch (e) {
       best = 0;
     }
@@ -109,7 +111,7 @@ export default class ResultScene extends Phaser.Scene {
       best = data.score;
       newBest = true;
       try {
-        localStorage.setItem('nutcracker-best', String(best));
+        localStorage.setItem(bestKey, String(best));
       } catch (e) {
         // ничего
       }
