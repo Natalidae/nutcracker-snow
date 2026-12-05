@@ -30,6 +30,13 @@ const cellY = row => GRID_Y + row * CELL + CELL / 2;
 const outlined = (size, color, extra = {}) =>
   ({ fontFamily: FONT, fontSize: size + 'px', color, stroke: '#0b1d3a', strokeThickness: 3, ...extra });
 
+const BUBBLE_TIME = 3.6;   // сколько секунд висит реплика
+// реплики обычных мышей: с какой секунды ночи
+const MOUSE_LINES = [
+  { key: 'mouse_belka', at: 17 },
+  { key: 'mouse_maikuduk', at: 35 }
+];
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
@@ -83,7 +90,7 @@ export default class GameScene extends Phaser.Scene {
       minerHintShown: false,
       minerMidTalk: false,  // шахтёр повторяет про тормозок в середине ночи
       minerTalkAt: Infinity,
-      mouseTalked: false,   // обычная мышь зовёт всех в «Белку»
+      mouseLine: 0,         // какую реплику обычной мыши говорить следующей
       ballDemoTime: 0,
       cartMode: false,     // выбираем ряд для вагонетки
       cart: null,
@@ -256,9 +263,9 @@ export default class GameScene extends Phaser.Scene {
     this.makeToolButton('snowman', 'snowman', SNOWMAN_PRICE, '1', WIDTH - 130, 0.38);
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
     this.createCartButton(WIDTH - 210);
-    // в начале боя шутка звучит дважды: на 2-й и 7-й секунде
+    // в начале боя шутка звучит дважды: на 2-й и 8-й секунде
     this.cartTalk = this.mariBubble = null;
-    for (const at of [2, 7]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
+    for (const at of [2, 8]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
     this.toolHint = this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
     this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.45).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
@@ -1048,7 +1055,7 @@ export default class GameScene extends Phaser.Scene {
     this.kingBubble = this.add.text(this.king.x, this.king.y - 105, t(key), {
       fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#5a0010', backgroundColor: '#fff4e0'
     }).setOrigin(0.5, 1).setPadding(10, 6).setDepth(1003);
-    this.kingBubble.timeLeft = 2.4;
+    this.kingBubble.timeLeft = BUBBLE_TIME;
     this.placeBubble();
   }
 
@@ -1263,7 +1270,7 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: bubble, scale: 1, duration: 180, ease: 'Back.Out' });
       playSound(this, 'click');
     });
-    this.time.delayedCall((delay + 2.2) * 1000, () => bubble.destroy());
+    this.time.delayedCall((delay + BUBBLE_TIME) * 1000, () => bubble.destroy());
     return bubble;
   }
 
@@ -1496,12 +1503,13 @@ export default class GameScene extends Phaser.Scene {
     this.updateSnowballs(dt);
     this.updateBall(dt);
     this.updateCart(dt);
-    // раз за уровень, после диалога про вагонетку: обычная мышь на поле зовёт в «Белку»
-    if (!this.mouseTalked && this.nightTime > 12) {
+    // обычные мыши болтают: каждая реплика раз за уровень, после диалога про вагонетку
+    const line = MOUSE_LINES[this.mouseLine];
+    if (line && this.nightTime > line.at) {
       const mouse = this.mice.find(m => m.type === 'mouse' && !m.dead && !m.running && m.x < WIDTH - 80);
       if (mouse) {
-        this.mouseTalked = true;
-        this.speech(mouse.image, t('mouse_belka'), '#3a2a00', 0);
+        this.mouseLine++;
+        this.speech(mouse.image, t(line.key), '#3a2a00', 0);
       }
     }
     // второй раз - в середине ночи, но не сразу после первого

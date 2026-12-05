@@ -99,7 +99,8 @@
     "mari_gena_1": "Гена — чемпион, а ты так, грызун!",
     "mari_gena_2": "Гена бы так не пропустил!",
     "miner_lunch": "Все тормозок взяли?",
-    "mouse_belka": "Пойдёмте в «Белку», после того как заберём звезду!"
+    "mouse_belka": "Пойдёмте в «Белку», после того как заберём звезду!",
+    "mouse_maikuduk": "Это разве бой? Это мой обычный день в Майкудуке!"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -201,7 +202,8 @@
     "mari_gena_1": "Гена — чемпион, ал сен жай кеміргішсің!",
     "mari_gena_2": "Гена мұндайды өткізбес еді!",
     "miner_lunch": "Бәрі тормозок алдыңдар ма?",
-    "mouse_belka": "Жұлдызды алған соң «Белка» ойнайық!"
+    "mouse_belka": "Жұлдызды алған соң «Белка» ойнайық!",
+    "mouse_maikuduk": "Бұл шайқас па? Бұл менің Майқұдықтағы әдеттегі күнім!"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -303,6 +305,7 @@
     "mari_gena_1": "Gena is the champion, you're just a rodent!",
     "mari_gena_2": "Gena would never miss that one!",
     "miner_lunch": "Everyone got their lunch box?",
-    "mouse_belka": "Let's go to «Belka» once we grab the star!"
+    "mouse_belka": "Let's go to «Belka» once we grab the star!",
+    "mouse_maikuduk": "Call this a fight? It's just a normal day in Maikuduk!"
   }
 }
