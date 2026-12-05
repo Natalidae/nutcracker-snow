@@ -54,7 +54,8 @@ export default class BootScene extends Phaser.Scene {
     for (const [key, file] of Object.entries(ALIASES)) this.load.image(key, `assets/sprites/${file}.png`);
 
     for (const name of SOUNDS) this.load.audio(name, `assets/audio/${name}.wav`);
-    this.load.audio('music', 'assets/audio/music.mp3');
+    // «Щелкунчик»: бой - Трепак, меню - Фея Драже, победа - Вальс цветов
+    for (const name of ['music', 'menu', 'win_music', 'lose_music']) this.load.audio(name, `assets/audio/${name}.mp3`);
     this.load.audio('boss_music', 'assets/audio/boss_music.wav');
     this.load.audio('musicbox', 'assets/audio/musicbox.mp3');  // Чайковский, «Декабрь», для шкатулки
 

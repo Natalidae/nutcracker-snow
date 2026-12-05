@@ -12,7 +12,7 @@ export default class Building {
 
     const isSnowman = type === 'snowman';
     this.hp = this.maxHp = isSnowman ? SNOWMAN_HP : WALL_HP;
-    this.normalScale = isSnowman ? 0.64 : 0.72;
+    this.normalScale = isSnowman ? 0.78 : 0.86;
     this.image = isSnowman
       ? scene.add.image(this.x, this.y + 28, 'snowman').setOrigin(0.5, 0.97)
       : scene.add.image(this.x, this.y + 22, 'snow_wall').setOrigin(0.5, 0.95);
@@ -24,6 +24,8 @@ export default class Building {
     // тает - уменьшается, но не меньше 55% размера, чтобы было видно
     const part = this.hp / this.maxHp;
     this.image.setScale(this.normalScale * (0.55 + 0.45 * part));
+    // почти растаяла - мигает, чтобы игрок успел подсыпать снега
+    this.image.setAlpha(part < 0.3 ? 0.65 + 0.35 * Math.sin(this.scene.time.now / 90) : 1);
 
     this.bar.clear();
     if (this.hp >= this.maxHp) return;

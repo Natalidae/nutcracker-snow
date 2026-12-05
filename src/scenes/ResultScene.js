@@ -22,6 +22,7 @@ export default class ResultScene extends Phaser.Scene {
   create(data) {
     const { win, score, level = 1 } = data;
     this.add.image(CX, HEIGHT / 2, 'bg');
+    playMusic(this, win ? 'win_music' : 'lose_music');
 
     // NB: тут нельзя setDepth на повёрнутых/твинящихся спрайтах -
     // в Phaser 4 они тогда рисуются обрезанными по диагонали

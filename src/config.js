@@ -34,6 +34,7 @@ export const FLAKE_SNOW = 4;
 export const FLAKE_EVERY = 1.5;
 export const MAX_FLAKES = 12;
 export const FLAKE_CATCH_RADIUS = 45;
+export const FLAKE_HOVER_RADIUS = 30;   // навёл мышь - снежинка собралась сама
 export const SKY_BOTTOM = 252;      // ниже этой линии снежинка тает в сугробе
 
 export const SNOWMAN_PRICE = 20;
@@ -51,6 +52,10 @@ export const REPAIR_HP = 4;
 
 export const MELT_SPEED = 0.15;     // hp/сек, т.е. ~1 hp за 7 сек
 export const CANDLE_MELT = 5;       // множитель рядом со свечой
+// твист ночи: в начале снег валит гуще, к рассвету реже, а постройки тают быстрее
+export const NIGHT_FLAKES = [0.8, 1];    // множитель паузы между снежинками: начало ночи, рассвет
+export const DAWN_MELT = 0.15;            // к рассвету таяние +15%
+export const KILL_SNOW = 2;                // снег за каждую мышь
 
 export const BALL_PIXELS_PER_SNOW = 16;
 export const BALL_START_RADIUS = 10;
@@ -163,8 +168,9 @@ export const LEVELS = [
 // speed - ночь быстрее (НЕ легче: снежинки падают в реальном времени, снега за волну меньше)
 // skip - не выпускаем каждую N-ю мышь (0 = всех)
 export const DIFFICULTIES = {
-  easy: { speed: 1.3, skip: 5, mouseHp: 0.9, kingHp: 0.8, snow: 10, lives: 6, mouseSpeed: 1 },
-  normal: { speed: 1, skip: 0, mouseHp: 0.9, kingHp: 0.85, snow: 10, lives: 5, mouseSpeed: 1 },
+  // shield - на обучающем уровне последнее сердце ёлки не отнять
+  easy: { speed: 1.3, skip: 5, mouseHp: 0.9, kingHp: 0.8, snow: 10, lives: 6, mouseSpeed: 1, shield: true },
+  normal: { speed: 1, skip: 0, mouseHp: 0.9, kingHp: 0.85, snow: 10, lives: 5, mouseSpeed: 1, shield: true },
   hard: { speed: 1, skip: 0, mouseHp: 1, kingHp: 1, snow: 0, lives: 5, mouseSpeed: 1 },
   super: { speed: 1, skip: 0, mouseHp: 1.1, kingHp: 1.1, snow: 10, lives: 5, mouseSpeed: 1.05 }
 };

@@ -40,8 +40,13 @@
 | boss_music.wav | Boss Battle Music (Epic Boss Battle, бесшовная петля) | SubspaceAudio (Juhani Junkala) | https://opengameart.org/content/boss-battle-music |
 | win.wav | Victory Fanfare | ARoachIFoundOnMyPillow | https://opengameart.org/content/victory-fanfare |
 
-## Свои
+## Wikimedia Commons: «Щелкунчик» П. И. Чайковского
 
-| Файл | Что |
-|---|---|
-| music.mp3 | Фоновая музыка, сведена из записей с zvukipro.com (см. README) |
+Громкость выровнена, переведено в mp3.
+
+| Файл | Где звучит | Запись | Лицензия |
+|---|---|---|---|
+| music.mp3 | Бой | Russian Dance (Трепак), дирижёр Philip Milman, Lud and Schlatts Musical Emporium. https://commons.wikimedia.org/wiki/File:Tchaikovsky_-_Nutcracker_Suite_-_Russian_Dance_-_Philip_Milman_-_Lud_and_Schlatts_Musical_Emporium.wav | CC BY 3.0 |
+| menu.mp3 | Главное меню | Kevin MacLeod (incompetech.com), Dance of the Sugar Plum Fairy. https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy.ogg | CC BY 3.0 |
+| lose_music.mp3 | Экран поражения | Та же запись Kevin MacLeod, замедлена и приглушена (наше изменение, CC BY 3.0) | CC BY 3.0 |
+| win_music.mp3 | Победа | Вальс цветов (первые 2 минуты, затухание). https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_Valzer_dei_fiori.ogg | Общественное достояние |

@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import {
   FONT, WIDTH, HEIGHT,
   CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL,
-  FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS,
+  FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS, FLAKE_HOVER_RADIUS,
+  NIGHT_FLAKES, DAWN_MELT, KILL_SNOW,
   SNOWMAN_PRICE, SNOWMAN_RANGE, SNOWMAN_RELOAD, SNOWMAN_DAMAGE, SNOWBALL_SPEED,
   WALL_PRICE, REPAIR_PRICE, REPAIR_HP,
   MELT_SPEED, CANDLE_MELT,
@@ -85,13 +86,13 @@ export default class GameScene extends Phaser.Scene {
     // grid[row][col] - постройка или null; картинка-подложка только у льда
     this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     this.tiles = this.grid.map((line, row) => line.map((_, col) =>
-      this.isIce(col, row) ? this.add.image(cellX(col), cellY(row), 'tile_ice').setDepth(-5) : null));
+      this.isIce(col, row) ? this.add.image(cellX(col), cellY(row), 'tile_ice').setDepth(-5).setTint(0x4a6fa8) : null));
 
     const lines = this.add.graphics().setDepth(-6).lineStyle(1, 0xffffff, 0.1);
     for (let col = 0; col <= COLS; col++) lines.lineBetween(GRID_X + col * CELL, GRID_Y, GRID_X + col * CELL, GRID_Y + ROWS * CELL);
     for (let row = 0; row <= ROWS; row++) lines.lineBetween(GRID_X, GRID_Y + row * CELL, GRID_X + COLS * CELL, GRID_Y + row * CELL);
 
-    const iceFrame = this.add.graphics().setDepth(-4).lineStyle(2, 0xdff4ff, 0.85);
+    const iceFrame = this.add.graphics().setDepth(-4).lineStyle(2, 0x9ad8ff, 0.9);
     for (const { col, row } of this.levelInfo.ice) {
       iceFrame.strokeRect(GRID_X + col * CELL + 2, GRID_Y + row * CELL + 2, CELL - 4, CELL - 4);
     }
@@ -146,7 +147,7 @@ export default class GameScene extends Phaser.Scene {
       ONE: () => this.selectTool('snowman'),
       TWO: () => this.selectTool('wall'),
       M: () => toggleSound(this),
-      Q: () => this.useUlt(),
+      Q: () => this.useUlt(this.rowUnderPointer()),
       SPACE: () => this.toggleSpeed(),
       ESC: () => { stopMusic(); this.scene.start('Menu'); }
     };
@@ -171,7 +172,7 @@ export default class GameScene extends Phaser.Scene {
     this.hearts = Array.from({ length: this.maxLives }, (_, i) =>
       this.add.image(24 + i * heartStep, 112, 'heart').setScale(0.75).setDepth(1001));
 
-    panel(8, 130, 236, 42);
+    panel(8, 130, 236, 42).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.useUlt());
     this.ultText = this.add.text(16, 134, '', { fontFamily: FONT, fontSize: '13px', color: '#ffe7a8' }).setDepth(1001);
     this.add.rectangle(16, 155, 220, 9, 0x000000, 0.5).setOrigin(0, 0).setDepth(1000);
     this.ultBar = this.add.rectangle(16, 155, 0, 9, 0xbfe3ff).setOrigin(0, 0).setDepth(1001);
@@ -180,7 +181,7 @@ export default class GameScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#1c2b4a'
     }).setOrigin(0.5).setPadding(10, 4).setDepth(1001).setInteractive({ useHandCursor: true });
     this.speedButton.on('pointerdown', () => this.toggleSpeed());
-    this.add.text(WIDTH - 90, 174, t('speed_key'), { fontFamily: FONT, fontSize: '11px', color: '#9fb8ff' }).setOrigin(0.5, 0).setDepth(1001);
+    this.add.text(WIDTH - 90, 174, t('speed_key'), { fontFamily: FONT, fontSize: '13px', color: '#9fb8ff' }).setOrigin(0.5, 0).setDepth(1001);
 
     this.waveText = this.add.text(cx, 12, '', outlined(20, '#ffe7a8', { fontStyle: 'bold', strokeThickness: 4 })).setOrigin(0.5, 0).setDepth(1001);
     this.add.rectangle(cx - 100, 42, 200, 10, 0x000000, 0.5).setOrigin(0, 0).setDepth(1000);
@@ -195,11 +196,12 @@ export default class GameScene extends Phaser.Scene {
     this.toolButtons = [];
     this.makeToolButton('snowman', 'snowman', SNOWMAN_PRICE, '1', WIDTH - 130, 0.38);
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
-    this.add.text(cx, 206, t('tool_hint'), outlined(12, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
+    this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
-    this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.75).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
+    this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.45).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
     this.hintText = this.add.text(cx, 150, '', {
-      fontFamily: FONT, fontSize: '17px', color: '#ffffff', align: 'center', wordWrap: { width: 610 }
+      fontFamily: FONT, fontSize: '17px', color: '#ffffff', align: 'center', wordWrap: { width: 610 },
+      stroke: '#0b1d3a', strokeThickness: 3
     }).setOrigin(0.5).setDepth(1001);
 
     this.bannerText = this.add.text(cx, 330, '', outlined(52, '#ffe7a8', { fontStyle: 'bold', strokeThickness: 6, align: 'center' }))
@@ -333,11 +335,22 @@ export default class GameScene extends Phaser.Scene {
       this.flakeTimer -= dt;
       if (this.flakeTimer <= 0 && this.flakes.length < MAX_FLAKES) {
         this.flakes.push(new Snowflake(this));
-        this.flakeTimer = FLAKE_EVERY;
+        const [early, late] = NIGHT_FLAKES;
+        this.flakeTimer = FLAKE_EVERY * (early + (late - early) * this.nightPart());
       }
     }
     for (const f of this.flakes) f.update(delta);
     this.flakes = this.flakes.filter(f => !f.dead);
+  }
+
+  // 0 - начало ночи, 1 - рассвет
+  nightPart() {
+    return Math.min(1, this.nightTime / this.levelInfo.dawn);
+  }
+
+  rowUnderPointer() {
+    const row = Math.floor((this.input.activePointer.worldY - GRID_Y) / CELL);
+    return row >= 0 && row < ROWS ? row : null;
   }
 
   // ---------- сетка и постройки ----------
@@ -510,6 +523,13 @@ export default class GameScene extends Phaser.Scene {
       image.destroy();
       s.dead = true;
       playSound(this, 'hit', 0.4);
+      if (target.helmet) {
+        // каска шахтёра держит один снежок, потом слетает
+        target.helmet = false;
+        this.floatText(target.x, target.y - 40, t('helmet'), '#ffd34d');
+        this.puff(target.x, target.y - 30, 0xffd34d, 6);
+        continue;
+      }
       this.damageMouse(target, SNOWMAN_DAMAGE);
     }
     this.snowballs = this.snowballs.filter(s => !s.dead);
@@ -557,8 +577,9 @@ export default class GameScene extends Phaser.Scene {
     if (!mouse.hit(damage)) return;
     if (mouse === this.king) return this.kingDefeated();
     this.score += mouse.score;
+    this.snow += KILL_SNOW;
     this.stats.kills++;
-    this.floatText(mouse.x, mouse.y - 20, '+' + mouse.score, '#ffe7a8');
+    this.floatText(mouse.x, mouse.y - 20, `+${mouse.score}  +${KILL_SNOW}❄`, '#ffe7a8');
     this.puff(mouse.x, mouse.y, 0xdddddd, 8);
     playSound(this, 'squeak');
     mouse.destroy();
@@ -566,6 +587,11 @@ export default class GameScene extends Phaser.Scene {
 
   mouseReachedTree(mouse) {
     this.lives = Math.max(0, this.lives - mouse.damage);
+    if (this.lives === 0 && this.diff.shield && this.levelInfo.tutorial) {
+      this.lives = 1;
+      this.showBanner(t('star_shield'), 2);
+      this.tweens.add({ targets: this.star, scale: this.star.scale * 1.6, duration: 250, yoyo: true });
+    }
     this.floatText(this.tree.x, this.tree.y - 140, '-' + mouse.damage, '#ff5a5a');
     this.flashRed(0.25);
     mouse.destroy();
@@ -591,8 +617,11 @@ export default class GameScene extends Phaser.Scene {
         speed += FIRE_MELT;
         b.melting = true;
       }
-      b.hp -= speed * dt;
+      b.hp -= speed * (1 + DAWN_MELT * this.nightPart()) * dt;
       somethingMelts ||= b.melting;
+      const low = b.hp < b.maxHp * 0.3;
+      if (low && !b.warned && b.hp > 0) this.floatText(b.x, b.y - 50, t('melting'), '#ff9a6a');
+      b.warned = low;
     }
 
     this.steamTimer -= dt;
@@ -603,6 +632,8 @@ export default class GameScene extends Phaser.Scene {
       if (!b.melting) continue;
       const steam = this.add.circle(b.x + Between(-12, 12), b.y - 20, 5, 0xffffff, 0.5).setDepth(940);
       this.tweens.add({ targets: steam, y: steam.y - 30, alpha: 0, scale: 2, duration: 900, onComplete: () => steam.destroy() });
+      const drop = this.add.ellipse(b.x + Between(-14, 14), b.y + 4, 4, 7, 0x6ec6ff, 0.9).setDepth(b.y + 1);
+      this.tweens.add({ targets: drop, y: drop.y + 22, alpha: 0, duration: 600, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
     }
   }
 
@@ -835,15 +866,18 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // ---------- супер-удар: рывок по самому людному ряду ----------
-  useUlt() {
+  // row - ряд под курсором (клавиша Q); без него - самый людный ряд
+  useUlt(aimRow = null) {
     const nut = this.nutcracker;
     if (this.gameOver || this.ultCharge < ULT_CHARGE || nut.dashing || nut.toy) return;
 
-    let bestRow = Math.floor((nut.y - 16 - GRID_Y) / CELL);
-    let bestCount = 0;
-    for (let row = 0; row < ROWS; row++) {
-      const count = this.mice.filter(m => !m.dead && !m.running && m.currentRow() === row).length;
-      if (count > bestCount) [bestCount, bestRow] = [count, row];
+    let bestRow = aimRow ?? Math.floor((nut.y - 16 - GRID_Y) / CELL);
+    if (aimRow === null) {
+      let bestCount = 0;
+      for (let row = 0; row < ROWS; row++) {
+        const count = this.mice.filter(m => !m.dead && !m.running && m.currentRow() === row).length;
+        if (count > bestCount) [bestCount, bestRow] = [count, row];
+      }
     }
     bestRow = Phaser.Math.Clamp(bestRow, 0, ROWS - 1);
 
@@ -1033,7 +1067,7 @@ export default class GameScene extends Phaser.Scene {
     this.score += this.lives * 50 + Math.floor(this.snow / 5);
     if (!this.king?.running) this.showBanner(t('dawn'), 3);
     playSound(this, 'win');
-    playMusic(this, 'music');
+    playMusic(this, 'win_music');
     for (const m of this.mice) m.running = true;
     // рассвет: небо теплеет, Щелкунчик снова игрушка, на ёлке снежинка
     this.removeBossLight();
@@ -1104,6 +1138,10 @@ export default class GameScene extends Phaser.Scene {
   update(time, delta) {
     // после подвисшей вкладки не прыгаем вперёд; 2× - просто два шага за кадр
     delta = Math.min(delta, 50);
+    if (!this.gameOver) {
+      const { worldX, worldY } = this.input.activePointer;
+      this.collectFlakeNear(worldX, worldY, FLAKE_HOVER_RADIUS);
+    }
     this.step(delta);
     if (this.gameSpeed === 2 && !this.gameOver) this.step(delta);
   }

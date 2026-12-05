@@ -17,6 +17,7 @@ export default class Mouse {
     this.running = false;    // король побеждён - бегут обратно в шахту
     this.stun = 0;
     this.frozen = false;
+    this.helmet = type === 'miner';  // каска держит первый снежок снеговика
 
     // появляется за правым краем поля и идёт в клетку SPAWN_COL
     this.x = GRID_X + COLS * CELL + 30;

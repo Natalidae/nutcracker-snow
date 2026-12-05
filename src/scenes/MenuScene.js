@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { t, setLanguage, getLanguage } from '../i18n.js';
-import { playSound, toggleSound, loadSoundSetting } from '../sound.js';
+import { playSound, playMusic, toggleSound, loadSoundSetting } from '../sound.js';
 import { load } from '../storage.js';
 import Mari from '../objects/Mari.js';
 import { getDifficulty, setDifficulty } from '../difficulty.js';
@@ -16,6 +16,9 @@ export default class MenuScene extends Phaser.Scene {
 
   create() {
     loadSoundSetting(this);
+    // до первого клика браузер молчит - тогда ждём разблокировки
+    if (this.sound.locked) this.sound.once('unlocked', () => playMusic(this, 'menu'));
+    else playMusic(this, 'menu');
     this.settings = null;
 
     this.add.image(CX, HEIGHT / 2, 'menu_bg');
