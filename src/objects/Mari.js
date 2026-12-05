@@ -1,3 +1,5 @@
+import { GRID_X } from '../config.js';
+
 // Мари стоит у ёлки слева, за пределами клеток, и реагирует на бой:
 // покачивается и машет Щелкунчику, пугается мышей у ёлки и огня короля
 const SCALE = 0.8;
@@ -8,7 +10,7 @@ const WAVE_EVERY = 7;
 export default class Mari {
   constructor(scene, x, y) {
     Object.assign(this, { scene, x, y });
-    this.state = 'idle';   // idle | wave | scared | win | lose
+    this.state = 'idle';   // idle | wave | scared | push | win | lose
     this.timer = 0;
     this.frameTimer = 0;
     this.frame = 1;
@@ -22,6 +24,14 @@ export default class Mari {
   update(dt) {
     this.time += dt;
     if (this.state === 'win' || this.state === 'lose') return;
+
+    if (this.state === 'push') {
+      // два кадра: встала за вагонеткой, потом толкнула
+      this.timer -= dt;
+      if (this.timer < 0.65) this.image.setTexture('mari_walk2');
+      if (this.timer <= 0) this.goHome();
+      return;
+    }
 
     const danger = this.scene.mice.some((m) => !m.dead && !m.running && m.currentCol() <= DANGER_COLS);
     if (danger) this.scare();
@@ -55,8 +65,26 @@ export default class Mari {
     }
   }
 
-  scare() {
+  // встаёт в начало ряда rowY и толкает вагонетку
+  push(rowY) {
     if (this.state === 'win' || this.state === 'lose') return;
+    this.scene.tweens.killTweensOf(this.image);
+    this.state = 'push';
+    this.timer = 0.9;
+    // стоит у ёлки, но рисуется поверх неё, иначе за ветками не видно
+    const x = GRID_X + 50, y = rowY + 30;
+    this.image.setTexture('mari_idle1').setAngle(0).setPosition(x, y).setDepth(y + 1000);
+    this.shadow.setPosition(x, y - 2).setDepth(y + 999);
+  }
+
+  goHome() {
+    this.image.setPosition(this.x, this.y).setDepth(this.y);
+    this.shadow.setPosition(this.x, this.y - 2).setDepth(this.y - 1);
+    this.setState('idle');
+  }
+
+  scare() {
+    if (this.state === 'win' || this.state === 'lose' || this.state === 'push') return;
     if (this.state !== 'scared') {
       this.setState('scared');
       this.jump(14, 1);
@@ -87,6 +115,7 @@ export default class Mari {
   }
 
   win() {
+    if (this.state === 'push') this.goHome();
     this.state = 'win';
     this.image.angle = 0;
     this.image.setTexture('mari_cheer');
@@ -94,6 +123,7 @@ export default class Mari {
   }
 
   lose() {
+    if (this.state === 'push') this.goHome();
     this.state = 'lose';
     this.scene.tweens.killTweensOf(this.image);
     this.image.y = this.y;

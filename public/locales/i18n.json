@@ -39,7 +39,7 @@
     "king_runs": "Король бежит!",
     "wave_clear": "Мыши идут ещё...",
     "tutorial": "Обучение",
-    "tool_hint": "1 — снеговик (20 ❄)   2 — стена (10 ❄)   зажми и тяни вправо — ком",
+    "tool_hint": "1 — снеговик (20 ❄)  2 — стена (10 ❄)  3 — вагонетка (15 ❄)  зажми и тяни вправо — ком",
     "sound": "Звук",
     "stat_flakes": "Поймано снежинок",
     "stat_kills": "Прогнано мышей",
@@ -89,7 +89,9 @@
     "credits_sounds": "Звуки",
     "credits_engine": "Движок",
     "credits_back": "В меню",
-    "miner_hint": "Шахтёры в касках! Снежки отскакивают — бей комом или супер-ударом"
+    "miner_hint": "Шахтёры в касках! Снежки отскакивают — бей комом или супер-ударом",
+    "cart_pick_row": "Кликни по ряду — Мари пустит вагонетку (Esc — отмена)",
+    "cart_wait": "Вагонетка через {n} с"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -131,7 +133,7 @@
     "king_runs": "Патша қашып барады!",
     "wave_clear": "Тышқандар әлі келеді...",
     "tutorial": "Үйрену",
-    "tool_hint": "1 — қар адам (20 ❄)   2 — қабырға (10 ❄)   басып оңға тарт — домалақ",
+    "tool_hint": "1 — қар адам (20 ❄)  2 — қабырға (10 ❄)  3 — вагонетка (15 ❄)  басып оңға тарт — домалақ",
     "sound": "Дыбыс",
     "stat_flakes": "Ұсталған қар ұлпалары",
     "stat_kills": "Қуылған тышқандар",
@@ -181,7 +183,9 @@
     "credits_sounds": "Дыбыстар",
     "credits_engine": "Қозғалтқыш",
     "credits_back": "Мәзірге",
-    "miner_hint": "Каскалы кеншілер! Қар лақтыру өтпейді — домалақпен не супер-соққымен ұр"
+    "miner_hint": "Каскалы кеншілер! Қар лақтыру өтпейді — домалақпен не супер-соққымен ұр",
+    "cart_pick_row": "Қатарды бас — Мари вагонеткасын жібереді (Esc — болдырмау)",
+    "cart_wait": "Вагонетка {n} с кейін"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -223,7 +227,7 @@
     "king_runs": "The King runs away!",
     "wave_clear": "More mice are coming...",
     "tutorial": "Tutorial",
-    "tool_hint": "1 — snowman (20 ❄)   2 — wall (10 ❄)   hold and drag right — snowball",
+    "tool_hint": "1 — snowman (20 ❄)  2 — wall (10 ❄)  3 — cart (15 ❄)  hold and drag right — snowball",
     "sound": "Sound",
     "stat_flakes": "Snowflakes caught",
     "stat_kills": "Mice chased away",
@@ -273,6 +277,8 @@
     "credits_sounds": "Sounds",
     "credits_engine": "Engine",
     "credits_back": "Back to menu",
-    "miner_hint": "Miners in helmets! Snowballs bounce off — use a snowball roll or the super strike"
+    "miner_hint": "Miners in helmets! Snowballs bounce off — use a snowball roll or the super strike",
+    "cart_pick_row": "Click a row — Marie pushes the cart (Esc to cancel)",
+    "cart_wait": "Cart ready in {n}s"
   }
 }

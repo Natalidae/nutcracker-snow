@@ -10,7 +10,7 @@ import {
   BALL_PIXELS_PER_SNOW, BALL_START_RADIUS, BALL_MAX_RADIUS, BALL_SPEED,
   KING_FIRE_EVERY, FIRE_TIME, FIRE_MELT,
   LEVELS, DIFFICULTIES,
-  ULT_CHARGE, BLIZZARD_TIME, FREEZE_TIME, FREEZE_RADIUS
+  ULT_CHARGE, CART_PRICE, CART_COOLDOWN, CART_SPEED, CART_KING_DAMAGE, BLIZZARD_TIME, FREEZE_TIME, FREEZE_RADIUS
 } from '../config.js';
 import { getDifficulty } from '../difficulty.js';
 import { t } from '../i18n.js';
@@ -81,7 +81,10 @@ export default class GameScene extends Phaser.Scene {
       pauseBox: null,
       shieldShown: false,
       minerHintShown: false,
-      ballDemoTime: 0
+      ballDemoTime: 0,
+      cartMode: false,     // выбираем ряд для вагонетки
+      cart: null,
+      cartCooldown: 0
     });
 
     // на лёгкой выкидываем каждую skip-ю мышь (короля никогда)
@@ -158,6 +161,7 @@ export default class GameScene extends Phaser.Scene {
       F: () => this.catchFlake(),
       ONE: () => this.selectTool('snowman'),
       TWO: () => this.selectTool('wall'),
+      THREE: () => this.toggleCartMode(),
       M: () => toggleSound(this),
       Q: () => this.useUlt(this.rowUnderPointer()),
       SPACE: () => this.toggleSpeed(),
@@ -248,7 +252,8 @@ export default class GameScene extends Phaser.Scene {
     this.toolButtons = [];
     this.makeToolButton('snowman', 'snowman', SNOWMAN_PRICE, '1', WIDTH - 130, 0.38);
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
-    this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
+    this.createCartButton(WIDTH - 210);
+    this.toolHint = this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
     this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.45).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
     this.hintText = this.add.text(cx, 150, '', {
@@ -269,7 +274,22 @@ export default class GameScene extends Phaser.Scene {
     this.toolButtons.push({ tool, box, price, priceText });
   }
 
+  // кнопка вагонетки: как постройки, но поверх - шторка перезарядки с секундами
+  createCartButton(x) {
+    this.cartBox = this.add.rectangle(x, 100, 70, 70, 0x050f24, 0.7).setDepth(1000).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleCartMode());
+    this.add.image(x, 94, 'cart').setScale(0.62).setDepth(1001);
+    this.add.text(x - 30, 68, '3', { fontFamily: FONT, fontSize: '13px', color: '#9fb8ff' }).setDepth(1001);
+    this.cartPrice = this.add.text(x, 122, CART_PRICE + ' ❄', outlined(14, '#ffffff')).setOrigin(0.5).setDepth(1001);
+    this.cartShade = this.add.rectangle(x - 35, 65, 70, 0, 0x000000, 0.6).setOrigin(0, 0).setDepth(1002);
+    this.cartTimer = this.add.text(x, 98, '', outlined(22, '#ffffff', { fontStyle: 'bold' })).setOrigin(0.5).setDepth(1003);
+    // на время выбора ряда встаёт на место строки с клавишами
+    this.cartLabel = this.add.text(WIDTH / 2, 206, '🛒 ' + t('cart_pick_row'), outlined(20, '#ffd34d', { fontStyle: 'bold', strokeThickness: 4 }))
+      .setOrigin(0.5).setDepth(1003).setVisible(false);
+  }
+
   selectTool(tool) {
+    this.cartMode = false;
     this.selectedTool = tool;
     playSound(this, 'click');
   }
@@ -299,8 +319,16 @@ export default class GameScene extends Phaser.Scene {
     this.scoreText.setText(`${t('hud_score')}: ${this.score}`);
     this.soundButton.setText(this.sound.mute ? '🔇' : '🔊');
 
+    const busy = this.cart || this.cartCooldown > 0;
+    this.cartBox.setStrokeStyle(this.cartMode ? 3 : 1, this.cartMode ? 0xffd34d : 0x4a6fd8);
+    this.cartShade.height = this.cart ? 70 : 70 * this.cartCooldown / CART_COOLDOWN;
+    this.cartTimer.setText(this.cart ? '…' : busy ? String(Math.ceil(this.cartCooldown)) : '');
+    this.cartPrice.setColor(this.snow >= CART_PRICE ? '#ffffff' : '#ff8a8a');
+    this.cartLabel.setVisible(this.cartMode);
+    this.toolHint.setVisible(!this.cartMode);
+
     for (const { tool, box, price, priceText } of this.toolButtons) {
-      if (tool === this.selectedTool) box.setStrokeStyle(3, 0xffe7a8);
+      if (tool === this.selectedTool && !this.cartMode) box.setStrokeStyle(3, 0xffe7a8);
       else box.setStrokeStyle(1, 0x4a6fd8);
       priceText.setColor(this.snow >= price ? '#ffffff' : '#ff8a8a');
     }
@@ -1149,7 +1177,7 @@ export default class GameScene extends Phaser.Scene {
   // ---------- конец партии ----------
   endGame(win) {
     if (this.gameOver) return;
-    Object.assign(this, { gameOver: true, gameSpeed: 1, win, endTimer: 0 });
+    Object.assign(this, { gameOver: true, gameSpeed: 1, win, endTimer: 0, cartMode: false });
     this.hintBox.setVisible(false);
     this.hintText.setVisible(false);
 
@@ -1178,10 +1206,89 @@ export default class GameScene extends Phaser.Scene {
     this.mari.win();
   }
 
+  // ---------- вагонетка Мари ----------
+  toggleCartMode() {
+    if (this.gameOver) return;
+    const say = (text, color) => this.floatText(this.cartBox.x, 150, text, color);
+    if (this.cartMode) {
+      this.cartMode = false;
+    } else if (this.cart || this.cartCooldown > 0) {
+      say(t('cart_wait', Math.ceil(this.cartCooldown)), '#bfe3ff');
+      return playSound(this, 'deny');
+    } else if (this.snow < CART_PRICE) {
+      say(t('need_snow'), '#9fd0ff');
+      return playSound(this, 'deny');
+    } else {
+      this.cartMode = true;
+    }
+    playSound(this, 'click');
+  }
+
+  launchCart(row) {
+    this.cartMode = false;
+    this.snow -= CART_PRICE;
+    const y = cellY(row);
+    this.mari.push(y);
+    this.cart = {
+      x: GRID_X + CELL + 20, y, row, hits: [],
+      wait: 0.3,          // Мари сначала встаёт за вагонетку, потом толкает
+      rumble: 0,
+      image: this.add.image(GRID_X + CELL + 20, y + 24, 'cart').setOrigin(0.5, 1).setScale(0.95).setDepth(y + 24)
+    };
+    playSound(this, 'build');
+  }
+
+  updateCart(dt) {
+    const { cart } = this;
+    if (!cart) {
+      this.cartCooldown = Math.max(0, this.cartCooldown - dt);
+      return;
+    }
+    if ((cart.wait -= dt) > 0) return;
+
+    cart.x += CART_SPEED * dt;
+    // трясётся на шпалах; без поворота - в Phaser 4 повёрнутый спрайт с depth режется
+    cart.image.setPosition(cart.x, cart.y + 24 + Between(-2, 1));
+    if ((cart.rumble -= dt) <= 0) {
+      cart.rumble = 0.12;
+      playSound(this, 'roll', 0.6);
+      this.puff(cart.x - 30, cart.y + 20, 0xffffff, 2);   // снег сыплется
+      this.puff(cart.x - 22, cart.y + 24, 0xffd34d, 1);   // искры из-под колёс
+    }
+
+    // сбивает каждую мышь в ряду один раз; свои постройки не трогает
+    for (const m of this.mice) {
+      if (m.dead || m.running || cart.hits.includes(m)) continue;
+      if (Math.abs(m.y - cart.y) > 30 || Math.abs(m.x - cart.x) > 44) continue;
+      cart.hits.push(m);
+      playSound(this, 'smash', 0.6);
+      this.cameras.main.shake(120, 0.006);
+      this.puff(m.x, m.y - 10, 0xffffff, 12);
+      if (m === this.king) {
+        m.stun = Math.max(m.stun, 1);
+        this.floatText(m.x, m.y - 80, String(CART_KING_DAMAGE), '#ffe7a8');
+        this.damageMouse(m, CART_KING_DAMAGE);
+      } else {
+        this.damageMouse(m, m.hp);
+      }
+      if (cart.hits.length >= 2) this.comboText(m.x, m.y - 55, cart.hits.length);
+    }
+
+    if (cart.x > WIDTH + 60) {
+      cart.image.destroy();
+      this.cart = null;
+      this.cartCooldown = CART_COOLDOWN;
+    }
+  }
+
   // ---------- пауза ----------
   // Esc сначала отменяет начатый ком/постройку и только потом ставит паузу
   onEsc() {
     if (this.pauseBox) return this.togglePause();
+    if (this.cartMode) {
+      this.cartMode = false;
+      return;
+    }
     if (this.ball?.dragging) return this.releaseBall();
     if (this.pressCell) {
       this.pressCell = null;
@@ -1225,6 +1332,8 @@ export default class GameScene extends Phaser.Scene {
   onPointerDown(pointer) {
     if (this.gameOver || this.paused) return;
     const { x, y } = pointer;
+    const pointerRow = Math.floor((y - GRID_Y) / CELL);
+    if (this.cartMode && y >= GRID_Y && pointerRow < ROWS) return this.launchCart(pointerRow);
     // в небе снежинку можно просто ткнуть - удобно на телефоне
     if (y < GRID_Y) return void this.collectFlakeNear(x, y, 24);
 
@@ -1263,6 +1372,14 @@ export default class GameScene extends Phaser.Scene {
     const { worldX, worldY } = this.input.activePointer;
     const col = this.cellOfX(worldX);
     const row = Math.floor((worldY - GRID_Y) / CELL);
+    if (this.cartMode) {
+      // все ряды подсвечены слабо, ряд под курсором - ярко
+      for (let r = 0; r < ROWS; r++) {
+        const on = r === row && worldY >= GRID_Y;
+        hover.fillStyle(0xffd34d, on ? 0.28 : 0.07).fillRect(GRID_X, GRID_Y + r * CELL + 3, COLS * CELL, CELL - 6);
+      }
+      return;
+    }
     if (worldY < GRID_Y || !this.insideGrid(col, row)) return;
 
     const x = GRID_X + col * CELL;
@@ -1314,6 +1431,7 @@ export default class GameScene extends Phaser.Scene {
     this.updateBuildings(dt);
     this.updateSnowballs(dt);
     this.updateBall(dt);
+    this.updateCart(dt);
     this.updateTutorial(dt);
     this.updateHud();
     this.drawHover();

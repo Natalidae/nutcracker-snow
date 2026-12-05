@@ -81,6 +81,11 @@ export const FIRE_TIME = 4;
 export const FIRE_MELT = 2;
 
 export const ULT_CHARGE = 25;
+// вагонетка со снегом: Мари толкает по ряду, сбивает всех мышей, сквозь свои постройки проходит
+export const CART_PRICE = 15;
+export const CART_COOLDOWN = 25;  // сек, отсчёт - когда вагонетка уехала за край
+export const CART_SPEED = 380;
+export const CART_KING_DAMAGE = 15;  // короля не сбить целиком, только ранить
 export const ULT_DAMAGE = 8;
 export const BLIZZARD_TIME = 5;
 export const FREEZE_TIME = 4;

@@ -12,7 +12,7 @@ const SPRITES = [
   'drift_mid', 'drift_big', 'bush1', 'bush2', 'rocks1', 'sign', 'lamp', 'mine', 'crate', 'barrel',
   'mari_idle1', 'mari_idle2', 'mari_walk1', 'mari_walk2', 'mari_walk3', 'mari_scared', 'mari_cheer',
   'mari_sad', 'mari_faint', 'mari_e1', 'mari_e2', 'mari_e3', 'mari_e4', 'mari_e5', 'mari_e6',
-  'tree', 'tree_nostar', 'star', 'tile_ice', 'snowball', 'snowflake', 'heart', 'candle'
+  'tree', 'tree_nostar', 'star', 'cart', 'tile_ice', 'snowball', 'snowflake', 'heart', 'candle'
 ];
 
 // _big нарезаны с пикселем в 2 раза мельче - для крупных героев в меню и на финале
