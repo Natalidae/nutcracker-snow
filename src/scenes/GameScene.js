@@ -1337,7 +1337,9 @@ export default class GameScene extends Phaser.Scene {
         if (!m.dead) {
           this.kingSay('king_champion');
           this.mariBubble?.destroy();
-          this.mariSay(Math.random() < 0.5 ? 'mari_gena_1' : 'mari_gena_2', 0.9);
+          // отвечает королю всегда, даже если ещё висит диалог про Караганду
+          this.cartTalk?.[1]?.destroy();
+          this.mariBubble = this.speech(this.mari.image, t(Math.random() < 0.5 ? 'mari_gena_1' : 'mari_gena_2'), '#5a0040', 0.9);
         }
       } else {
         this.damageMouse(m, m.hp);
