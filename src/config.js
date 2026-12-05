@@ -201,7 +201,7 @@ export const LEVELS = [
 ];
 
 // новые штуки для веселья
-export const ULT_CHARGE = 25;        // секунд до супер-удара Щелкунчика
+export const ULT_CHARGE = 35;        // секунд до супер-удара Щелкунчика
 export const ULT_DAMAGE = 8;         // урон супер-удара (обычной мыши хватает)
 export const BLIZZARD_TIME = 5;      // золотая метель: столько секунд снеговики стреляют в 2 раза быстрее
 export const FREEZE_TIME = 4;        // бочка взорвалась - мыши стоят замёрзшие
@@ -227,8 +227,8 @@ function makeGroups(type, groups, size, firstTime, step) {
 // lives    - сколько жизней у ёлки
 // mouseSpeed - во сколько раз быстрее бегают мыши
 export const DIFFICULTIES = {
-  easy: { speed: 1.6, skip: 2, mouseHp: 0.6, kingHp: 0.5, snow: 40, lives: 10, mouseSpeed: 1 },
-  normal: { speed: 1.3, skip: 4, mouseHp: 0.8, kingHp: 0.75, snow: 20, lives: 7, mouseSpeed: 1 },
+  easy: { speed: 1.3, skip: 5, mouseHp: 0.9, kingHp: 0.8, snow: 10, lives: 6, mouseSpeed: 1 },
+  normal: { speed: 1, skip: 0, mouseHp: 0.9, kingHp: 0.85, snow: 10, lives: 5, mouseSpeed: 1 },
   hard: { speed: 1, skip: 0, mouseHp: 1, kingHp: 1, snow: 0, lives: 5, mouseSpeed: 1 },
   super: { speed: 1, skip: 0, mouseHp: 1.1, kingHp: 1.1, snow: 10, lives: 5, mouseSpeed: 1.05 }
 };
