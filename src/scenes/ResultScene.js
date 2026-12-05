@@ -50,8 +50,9 @@ export default class ResultScene extends Phaser.Scene {
       this.add.image(200, 680, 'tree_nostar_big').setOrigin(0.5, 1).setScale(1.7).setTint(0x4a4560);   // звезду утащили
 
       // Мари со сломанным Щелкунчиком сидит в сугробе
-      this.add.image(300, 700, 'mari_sad_big').setOrigin(0.5, 1).setScale(1.6).setTint(0xc8c0e0);
-      this.add.image(300, 722, 'drift_mid_big').setOrigin(0.5, 1).setScale(1.9).setTint(0xb8b0d8);
+      // сугроб сзади, чтобы не закрывать Мари и сломанного Щелкунчика рядом с ней
+      this.add.image(270, 712, 'drift_mid_big').setOrigin(0.5, 1).setScale(1.9).setTint(0xb8b0d8);
+      this.add.image(300, 704, 'mari_sad_big').setOrigin(0.5, 1).setScale(1.6).setTint(0xc8c0e0);
 
       // Мышиный король торжествует с похищенной звездой
       this.add.image(925, 704, 'mouse7_big').setFlipX(true).setOrigin(0.5, 1).setScale(1.45);
