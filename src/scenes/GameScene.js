@@ -1214,6 +1214,7 @@ export default class GameScene extends Phaser.Scene {
       this.cartMode = false;
     } else if (this.cart || this.cartCooldown > 0) {
       say(t('cart_wait', Math.ceil(this.cartCooldown)), '#bfe3ff');
+      this.whereIsCart();
       return playSound(this, 'deny');
     } else if (this.snow < CART_PRICE) {
       say(t('need_snow'), '#9fd0ff');
@@ -1222,6 +1223,31 @@ export default class GameScene extends Phaser.Scene {
       this.cartMode = true;
     }
     playSound(this, 'click');
+  }
+
+  // «Мари, где вагонетка?!» - «Где? Где? В Караганде!»; новый диалог, только когда старый закончился
+  whereIsCart() {
+    if (this.cartTalk?.some(b => b.active)) return;
+    const nut = this.nutcracker.image, mari = this.mari.image;
+    this.cartTalk = [
+      this.speech(nut.x, nut.y - nut.displayHeight - 6, t('cart_where'), '#3a1a00', 0),
+      this.speech(mari.x, mari.y - mari.displayHeight - 6, t('cart_karaganda'), '#5a0040', 1.1)
+    ];
+  }
+
+  speech(x, y, text, color, delay) {
+    const bubble = this.add.text(0, 0, text, {
+      fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color, backgroundColor: '#fff4e0'
+    }).setOrigin(0.5, 1).setPadding(10, 6).setDepth(1003).setVisible(false);
+    const half = bubble.width / 2 + 8;
+    bubble.setPosition(Phaser.Math.Clamp(x, half, WIDTH - half), Math.max(y, bubble.height + 4));
+    this.time.delayedCall(delay * 1000, () => {
+      bubble.setVisible(true).setScale(0.6);
+      this.tweens.add({ targets: bubble, scale: 1, duration: 180, ease: 'Back.Out' });
+      playSound(this, 'click');
+    });
+    this.time.delayedCall((delay + 2.2) * 1000, () => bubble.destroy());
+    return bubble;
   }
 
   launchCart(row) {

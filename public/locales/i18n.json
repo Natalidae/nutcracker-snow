@@ -91,7 +91,9 @@
     "credits_back": "В меню",
     "miner_hint": "Шахтёры в касках! Снежки отскакивают — бей комом или супер-ударом",
     "cart_pick_row": "Кликни по ряду — Мари пустит вагонетку (Esc — отмена)",
-    "cart_wait": "Вагонетка через {n} с"
+    "cart_wait": "Вагонетка через {n} с",
+    "cart_where": "Мари, где вагонетка?!",
+    "cart_karaganda": "Где? Где? В Караганде!"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -185,7 +187,9 @@
     "credits_back": "Мәзірге",
     "miner_hint": "Каскалы кеншілер! Қар лақтыру өтпейді — домалақпен не супер-соққымен ұр",
     "cart_pick_row": "Қатарды бас — Мари вагонеткасын жібереді (Esc — болдырмау)",
-    "cart_wait": "Вагонетка {n} с кейін"
+    "cart_wait": "Вагонетка {n} с кейін",
+    "cart_where": "Мари, вагонетка қайда?!",
+    "cart_karaganda": "Қайда? Қайда? Қарағандыда!"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -279,6 +283,8 @@
     "credits_back": "Back to menu",
     "miner_hint": "Miners in helmets! Snowballs bounce off — use a snowball roll or the super strike",
     "cart_pick_row": "Click a row — Marie pushes the cart (Esc to cancel)",
-    "cart_wait": "Cart ready in {n}s"
+    "cart_wait": "Cart ready in {n}s",
+    "cart_where": "Marie, where is the cart?!",
+    "cart_karaganda": "Where? Where? In Karaganda!"
   }
 }
