@@ -126,16 +126,16 @@ export const WAVES_2 = [
   },
   {
     name: 3, start: 146,
-    mice: makeGroups('mouse', 5, 5, 148, 10).concat(makeGroups('miner', 4, 3, 151, 11), makeGroups('candle', 3, 2, 154, 12))
+    mice: makeGroups('mouse', 4, 5, 148, 11).concat(makeGroups('miner', 3, 3, 151, 12), makeGroups('candle', 3, 2, 154, 12))
   },
   {
     name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 5, 5, 214, 9), makeGroups('candle', 4, 2, 218, 11), makeGroups('miner', 4, 3, 222, 10))
+    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 4, 4, 214, 10), makeGroups('candle', 3, 2, 218, 12), makeGroups('miner', 3, 2, 222, 12))
   }
 ];
 
 // ---------- уровень 3 (самый сложный) ----------
-// 4 волны, много мышей со свечами, король крепче. Снега на старте больше,
+// 3 волны, потом король. Мышей со свечами больше, король крепче. Снега на старте больше,
 // чтобы можно было сразу поставить защиту.
 export const ICE_CELLS_3 = [
   { col: 2, row: 1 },
@@ -151,22 +151,19 @@ export const ICE_CELLS_3 = [
 
 export const WAVES_3 = [
   { name: 0, start: 0, mice: [{ type: 'mouse', time: 18 }, { type: 'mouse', time: 21 }, { type: 'mouse', time: 24 }] },
-  { name: 1, start: 32, mice: makeGroups('mouse', 4, 5, 34, 9).concat(makeGroups('miner', 2, 2, 50, 10)) },
+  { name: 1, start: 34, mice: makeGroups('mouse', 4, 5, 36, 10).concat(makeGroups('miner', 2, 2, 52, 10)) },
   {
-    name: 2, start: 80,
-    mice: makeGroups('mouse', 4, 5, 82, 11).concat(makeGroups('miner', 3, 3, 86, 12), makeGroups('candle', 2, 2, 98, 12))
+    name: 2, start: 86,
+    mice: makeGroups('mouse', 4, 5, 88, 11).concat(makeGroups('miner', 3, 3, 92, 12), makeGroups('candle', 2, 2, 104, 12))
   },
   {
-    name: 3, start: 130,
-    mice: makeGroups('mouse', 4, 6, 132, 10).concat(makeGroups('miner', 3, 3, 135, 11), makeGroups('candle', 3, 2, 139, 11))
+    name: 3, start: 142,
+    mice: makeGroups('mouse', 5, 5, 144, 11).concat(makeGroups('miner', 4, 3, 147, 11), makeGroups('candle', 3, 2, 152, 12))
   },
   {
-    name: 4, start: 174,
-    mice: makeGroups('mouse', 3, 6, 176, 10).concat(makeGroups('miner', 3, 3, 179, 10), makeGroups('candle', 3, 2, 182, 10))
-  },
-  {
+    // после третьей волны выходит король
     name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 5, 4, 214, 9), makeGroups('candle', 4, 2, 218, 11), makeGroups('miner', 3, 3, 222, 11))
+    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 4, 4, 214, 10), makeGroups('candle', 3, 2, 218, 12), makeGroups('miner', 3, 2, 222, 12))
   }
 ];
 
@@ -175,7 +172,7 @@ export const WAVES_3 = [
 export const LEVELS = [
   { number: 1, startSnow: START_SNOW, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: WAVES },
   { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: WAVES_2 },
-  { number: 3, startSnow: 45, kingHp: 90, tutorial: false, ice: ICE_CELLS_3, waves: WAVES_3 }
+  { number: 3, startSnow: 50, kingHp: 85, tutorial: false, ice: ICE_CELLS_3, waves: WAVES_3 }
 ];
 
 // помощник: groups пачек по size мышей, пачка каждые step секунд, внутри пачки через 0.7 сек

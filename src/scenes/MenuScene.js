@@ -133,17 +133,15 @@ export default class MenuScene extends Phaser.Scene {
         this.scene.restart();
       });
     }
-    // подпись: какой уровень какой
-    this.add.text(WIDTH / 2, 568, t('level_desc_' + this.level), { fontFamily: FONT, fontSize: '13px', color: '#b8a8e8' }).setOrigin(0.5);
 
     // выбор языка
-    this.add.text(WIDTH / 2 - 75, 610, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
+    this.add.text(WIDTH / 2 - 75, 595, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
     const langs = ['ru', 'kk', 'en'];
     for (let i = 0; i < langs.length; i++) {
       const lang = langs[i];
       let color = '#1c1438';
       if (lang === getLanguage()) color = '#5a43b0';
-      const button = this.add.text(WIDTH / 2 - 40 + i * 55, 610, lang.toUpperCase(), {
+      const button = this.add.text(WIDTH / 2 - 40 + i * 55, 595, lang.toUpperCase(), {
         fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: color
       }).setOrigin(0.5).setPadding(8, 5).setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => {
