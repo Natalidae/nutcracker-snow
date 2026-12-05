@@ -77,7 +77,12 @@
     "king_say_4": "Ха-ха! Ваш снег растает!",
     "star_shield": "Звезда защитила ёлку!",
     "melting": "Тает!",
-    "helmet": "Каска!"
+    "helmet": "Каска!",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "quit_menu": "Выйти в меню",
+    "quit_warn": "Если выйти, прогресс уровня пропадёт",
+    "on_ice": "Лёд — тут не построишь"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -157,7 +162,12 @@
     "king_say_4": "Ха-ха! Қарларың ериді!",
     "star_shield": "Жұлдыз шыршаны қорғады!",
     "melting": "Еріп жатыр!",
-    "helmet": "Каска!"
+    "helmet": "Каска!",
+    "pause": "Үзіліс",
+    "resume": "Жалғастыру",
+    "quit_menu": "Мәзірге шығу",
+    "quit_warn": "Шықсаң, деңгей прогресі жоғалады",
+    "on_ice": "Мұз — мұнда салуға болмайды"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -237,6 +247,11 @@
     "king_say_4": "Ha-ha! Your snow will melt!",
     "star_shield": "The star shielded the tree!",
     "melting": "Melting!",
-    "helmet": "Helmet!"
+    "helmet": "Helmet!",
+    "pause": "Paused",
+    "resume": "Resume",
+    "quit_menu": "Quit to menu",
+    "quit_warn": "Quitting loses this level’s progress",
+    "on_ice": "Ice — can’t build here"
   }
 }

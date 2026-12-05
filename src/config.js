@@ -55,7 +55,6 @@ export const CANDLE_MELT = 5;       // множитель рядом со све
 // твист ночи: в начале снег валит гуще, к рассвету реже, а постройки тают быстрее
 export const NIGHT_FLAKES = [0.8, 1];    // множитель паузы между снежинками: начало ночи, рассвет
 export const DAWN_MELT = 0.15;            // к рассвету таяние +15%
-export const KILL_SNOW = 2;                // снег за каждую мышь
 
 export const BALL_PIXELS_PER_SNOW = 16;
 export const BALL_START_RADIUS = 10;
@@ -98,19 +97,6 @@ function makeGroups(type, groups, size, firstTime, step) {
 
 // time - секунда ночи, когда выходит мышь.
 // Выход босса длится 3.6 сек (темнеет, гром), поэтому король на 3.6 позже start
-export const WAVES = [
-  { name: 0, start: 0, mice: [{ type: 'mouse', time: 15 }, { type: 'mouse', time: 18 }, { type: 'mouse', time: 21 }] },
-  { name: 1, start: 40, mice: makeGroups('mouse', 4, 5, 42, 11) },
-  { name: 2, start: 92, mice: [...makeGroups('mouse', 4, 6, 94, 12), ...makeGroups('miner', 4, 3, 98, 12)] },
-  {
-    name: 3, start: 148,
-    mice: [...makeGroups('mouse', 5, 6, 150, 10), ...makeGroups('miner', 5, 3, 153, 10), ...makeGroups('candle', 5, 2, 156, 10)]
-  },
-  {
-    name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }, ...makeGroups('mouse', 5, 5, 214, 9), ...makeGroups('candle', 4, 2, 218, 11), ...makeGroups('miner', 4, 3, 222, 10)]
-  }
-];
 
 // 2 уровень: без обучения, шахтёры раньше
 export const WAVES_2 = [
@@ -125,8 +111,8 @@ export const WAVES_2 = [
     mice: [...makeGroups('mouse', 4, 5, 148, 11), ...makeGroups('miner', 3, 3, 151, 12), ...makeGroups('candle', 3, 2, 154, 12)]
   },
   {
-    name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }, ...makeGroups('mouse', 4, 4, 214, 10), ...makeGroups('candle', 3, 2, 218, 12), ...makeGroups('miner', 3, 2, 222, 12)]
+    name: 4, start: 206,
+    mice: [...makeGroups('mouse', 4, 4, 208, 10), ...makeGroups('candle', 3, 2, 212, 12), ...makeGroups('miner', 3, 2, 216, 12)]
   }
 ];
 
@@ -158,9 +144,16 @@ const earlier = (waves, seconds, keepFirst) => waves.map((wave, i) => {
   };
 });
 
-// на 1 уровне волны раньше на 14 сек, поэтому +30 снега на старте
+// 1 уровень - спокойное обучение на ~2 минуты, без босса: 3 мыши, потом две лёгкие волны
+export const WAVES_1 = [
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 12 }, { type: 'mouse', time: 15 }, { type: 'mouse', time: 18 }] },
+  { name: 1, start: 32, mice: makeGroups('mouse', 3, 4, 34, 10) },
+  { name: 2, start: 72, mice: [...makeGroups('mouse', 4, 5, 74, 9), ...makeGroups('miner', 3, 2, 78, 10), ...makeGroups('candle', 2, 1, 88, 12)] }
+];
+
+// Мышиный король - только на 3 уровне
 export const LEVELS = [
-  { number: 1, startSnow: START_SNOW + 30, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: earlier(WAVES, 14, true), dawn: DAWN_TIME - 14, barrels: BARRELS_1 },
+  { number: 1, startSnow: START_SNOW + 30, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: WAVES_1, dawn: 125, barrels: BARRELS_1 },
   { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: earlier(WAVES_2, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_2 },
   { number: 3, startSnow: 50, kingHp: 85, tutorial: false, ice: ICE_CELLS_3, waves: earlier(WAVES_3, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_3 }
 ];
@@ -168,9 +161,9 @@ export const LEVELS = [
 // speed - ночь быстрее (НЕ легче: снежинки падают в реальном времени, снега за волну меньше)
 // skip - не выпускаем каждую N-ю мышь (0 = всех)
 export const DIFFICULTIES = {
-  // shield - на обучающем уровне последнее сердце ёлки не отнять
-  easy: { speed: 1.3, skip: 5, mouseHp: 0.9, kingHp: 0.8, snow: 10, lives: 6, mouseSpeed: 1, shield: true },
-  normal: { speed: 1, skip: 0, mouseHp: 0.9, kingHp: 0.85, snow: 10, lives: 5, mouseSpeed: 1, shield: true },
-  hard: { speed: 1, skip: 0, mouseHp: 1, kingHp: 1, snow: 0, lives: 5, mouseSpeed: 1 },
-  super: { speed: 1, skip: 0, mouseHp: 1.1, kingHp: 1.1, snow: 10, lives: 5, mouseSpeed: 1.05 }
+  // shield - на обучающем уровне последнее сердце ёлки не отнять; killSnow - снег за каждую мышь
+  easy: { speed: 1.3, skip: 5, mouseHp: 0.9, kingHp: 0.8, snow: 10, lives: 6, mouseSpeed: 1, shield: true, killSnow: 2 },
+  normal: { speed: 1, skip: 0, mouseHp: 0.9, kingHp: 0.85, snow: 10, lives: 5, mouseSpeed: 1, shield: true, killSnow: 2 },
+  hard: { speed: 1, skip: 0, mouseHp: 1, kingHp: 1, snow: 0, lives: 5, mouseSpeed: 1, killSnow: 1 },
+  super: { speed: 1, skip: 0, mouseHp: 1.1, kingHp: 1.1, snow: 10, lives: 5, mouseSpeed: 1.05, killSnow: 1 }
 };

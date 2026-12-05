@@ -3,7 +3,7 @@ import {
   FONT, WIDTH, HEIGHT,
   CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL,
   FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS, FLAKE_HOVER_RADIUS,
-  NIGHT_FLAKES, DAWN_MELT, KILL_SNOW,
+  NIGHT_FLAKES, DAWN_MELT,
   SNOWMAN_PRICE, SNOWMAN_RANGE, SNOWMAN_RELOAD, SNOWMAN_DAMAGE, SNOWBALL_SPEED,
   WALL_PRICE, REPAIR_PRICE, REPAIR_HP,
   MELT_SPEED, CANDLE_MELT,
@@ -42,6 +42,9 @@ export default class GameScene extends Phaser.Scene {
     this.levelInfo = LEVELS[this.level - 1];
     this.waves = this.levelInfo.waves;
     this.diff = DIFFICULTIES[getDifficulty()];
+    // часы и твины сцены переживают restart - после выхода из паузы в меню они остались бы стоять
+    this.time.paused = false;
+    this.tweens.resumeAll();
 
     Object.assign(this, {
       nightTime: 0,
@@ -72,7 +75,10 @@ export default class GameScene extends Phaser.Scene {
       blizzardTime: 0,
       magicTimer: -1,       // -1 = в этой волне особая снежинка уже была
       kingTalkTimer: 3,
-      kingBubble: null
+      kingBubble: null,
+      paused: false,
+      pauseBox: null,
+      shieldShown: false
     });
 
     // на лёгкой выкидываем каждую skip-ю мышь (короля никогда)
@@ -104,7 +110,7 @@ export default class GameScene extends Phaser.Scene {
       return { col, row, x, y, image, dead: false };
     });
 
-    this.pathDots = this.add.graphics().setDepth(-4);
+    this.pathArrows = this.add.graphics().setDepth(-4);
     this.distance = this.countDistance();
     this.showPath();
 
@@ -113,7 +119,8 @@ export default class GameScene extends Phaser.Scene {
     const treeScale = 1.1;
     this.tree = this.add.image(treeX, treeBottom, 'tree_nostar').setOrigin(0.5, 1).setScale(treeScale).setDepth(treeBottom);
     // центр звезды - 16px от верха картинки ёлки (высота 249)
-    this.star = this.add.image(treeX, treeBottom - (249 - 16) * treeScale, 'star').setScale(treeScale * 1.2).setDepth(treeBottom + 1);
+    this.starScale = treeScale * 1.2;
+    this.star = this.add.image(treeX, treeBottom - (249 - 16) * treeScale, 'star').setScale(this.starScale).setDepth(treeBottom + 1);
     this.nutcracker = new Nutcracker(this, GRID_X + CELL * 1.6, GRID_Y + 3 * CELL + 50);
     this.mari = new Mari(this, 36, treeBottom + 34);
 
@@ -149,9 +156,14 @@ export default class GameScene extends Phaser.Scene {
       M: () => toggleSound(this),
       Q: () => this.useUlt(this.rowUnderPointer()),
       SPACE: () => this.toggleSpeed(),
-      ESC: () => { stopMusic(); this.scene.start('Menu'); }
+      ESC: () => this.onEsc(),
+      P: () => this.togglePause()
     };
-    for (const [key, action] of Object.entries(keys)) this.input.keyboard.on('keydown-' + key, action);
+    for (const [key, action] of Object.entries(keys)) {
+      this.input.keyboard.on('keydown-' + key, () => {
+        if (!this.paused || key === 'ESC' || key === 'P') action();
+      });
+    }
 
     playMusic(this, 'music');
   }
@@ -189,6 +201,10 @@ export default class GameScene extends Phaser.Scene {
     this.dawnText = this.add.text(cx, 56, '', outlined(16, '#ffffff')).setOrigin(0.5, 0).setDepth(1001);
 
     this.scoreText = this.add.text(WIDTH - 48, 12, '', outlined(16, '#ffffff')).setOrigin(1, 0).setDepth(1001);
+    this.add.text(WIDTH - 185, 150, '⏸', {
+      fontFamily: FONT, fontSize: '18px', color: '#ffffff', backgroundColor: '#1c2b4a'
+    }).setOrigin(0.5).setPadding(10, 4).setDepth(1001).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.togglePause());
     this.soundButton = this.add.text(WIDTH - 10, 8, '🔊', { fontFamily: FONT, fontSize: '22px' }).setOrigin(1, 0).setDepth(1001)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => toggleSound(this));
@@ -384,9 +400,9 @@ export default class GameScene extends Phaser.Scene {
     return distance;
   }
 
-  // точками рисуем, куда пойдут мыши от каждого входа
+  // шевроны «‹» показывают, куда пойдут мыши от каждого входа
   showPath() {
-    const dots = this.pathDots.clear().fillStyle(0x8a6a4a, 0.4);
+    const arrows = this.pathArrows.clear().lineStyle(3, 0xffd38a, 0.5);
     for (let startRow = 0; startRow < ROWS; startRow++) {
       let col = SPAWN_COL, row = startRow;
       for (let guard = 0; col !== TREE_COL && guard < 100; guard++) {
@@ -401,8 +417,11 @@ export default class GameScene extends Phaser.Scene {
           }
         }
         if (!next) break;
-        const x1 = cellX(col), y1 = cellY(row), x2 = cellX(next.c), y2 = cellY(next.r);
-        dots.fillCircle(x1, y1, 3.5).fillCircle((x1 + x2) / 2, (y1 + y2) / 2, 2.5);
+        // остриё смотрит на следующую клетку, усы назад под 45°
+        const dx = next.c - col, dy = next.r - row;
+        const tipX = cellX(col) + dx * 6, tipY = cellY(row) + dy * 6;
+        arrows.lineBetween(tipX, tipY, tipX - dx * 8 - dy * 8, tipY - dy * 8 - dx * 8);
+        arrows.lineBetween(tipX, tipY, tipX - dx * 8 + dy * 8, tipY - dy * 8 + dx * 8);
         [col, row] = [next.c, next.r];
       }
     }
@@ -410,7 +429,8 @@ export default class GameScene extends Phaser.Scene {
 
   // '' - строить можно, иначе ключ текста с причиной
   checkBuild(col, row) {
-    if (col <= TREE_COL || col >= SPAWN_COL || this.isIce(col, row) || this.barrelAt(col, row)) return 'cant_build';
+    if (this.isIce(col, row)) return 'on_ice';
+    if (col <= TREE_COL || col >= SPAWN_COL || this.barrelAt(col, row)) return 'cant_build';
     if (this.grid[row][col] || (this.ball?.row === row && this.cellOfX(this.ball.x) === col)) return 'busy';
 
     const walking = this.mice.filter(m => !m.running);
@@ -427,11 +447,7 @@ export default class GameScene extends Phaser.Scene {
     const price = PRICE[type] ?? SNOWMAN_PRICE;
     const x = cellX(col), y = cellY(row);
     const problem = this.snow < price ? 'need_snow' : this.checkBuild(col, row);
-    if (problem) {
-      this.floatText(x, y, t(problem), problem === 'need_snow' ? '#9fd0ff' : '#ff9a9a');
-      playSound(this, 'deny');
-      return;
-    }
+    if (problem) return this.refuse(col, row, problem);
 
     const building = new Building(this, type, col, row);
     this.grid[row][col] = building;
@@ -444,14 +460,22 @@ export default class GameScene extends Phaser.Scene {
     playSound(this, 'build');
   }
 
+  // нельзя: красная рамка на клетке и крупная причина, чтобы клик не пропадал молча
+  refuse(col, row, reason) {
+    const x = cellX(col), y = cellY(row);
+    const frame = this.add.rectangle(x, y, CELL - 4, CELL - 4).setStrokeStyle(3, 0xff5a5a).setDepth(1002);
+    this.tweens.add({ targets: frame, alpha: 0, duration: 900, delay: 300, onComplete: () => frame.destroy() });
+    const label = this.add.text(x, y - 30, t(reason), outlined(20, reason === 'need_snow' ? '#9fd0ff' : '#ff9a9a', { fontStyle: 'bold', strokeThickness: 4 }))
+      .setOrigin(0.5).setDepth(1003);
+    label.x = Phaser.Math.Clamp(x, label.width / 2 + 8, WIDTH - label.width / 2 - 8);
+    this.tweens.add({ targets: label, y: y - 50, alpha: 0, duration: 600, delay: 900, onComplete: () => label.destroy() });
+    playSound(this, 'deny');
+  }
+
   repair(building) {
     const { x, y } = building;
     if (building.hp >= building.maxHp) return this.floatText(x, y - 20, t('full_hp'), '#bfe3ff');
-    if (this.snow < REPAIR_PRICE) {
-      this.floatText(x, y - 20, t('need_snow'), '#9fd0ff');
-      playSound(this, 'deny');
-      return;
-    }
+    if (this.snow < REPAIR_PRICE) return this.refuse(building.col, building.row, 'need_snow');
     this.snow -= REPAIR_PRICE;
     building.hp = Math.min(building.maxHp, building.hp + REPAIR_HP);
     this.floatText(x, y - 20, '+' + REPAIR_HP, '#bfe3ff');
@@ -577,25 +601,34 @@ export default class GameScene extends Phaser.Scene {
     if (!mouse.hit(damage)) return;
     if (mouse === this.king) return this.kingDefeated();
     this.score += mouse.score;
-    this.snow += KILL_SNOW;
+    this.snow += this.diff.killSnow;
     this.stats.kills++;
-    this.floatText(mouse.x, mouse.y - 20, `+${mouse.score}  +${KILL_SNOW}❄`, '#ffe7a8');
+    this.floatText(mouse.x, mouse.y - 20, `+${mouse.score}  +${this.diff.killSnow}❄`, '#ffe7a8');
     this.puff(mouse.x, mouse.y, 0xdddddd, 8);
     playSound(this, 'squeak');
     mouse.destroy();
   }
 
   mouseReachedTree(mouse) {
-    this.lives = Math.max(0, this.lives - mouse.damage);
-    if (this.lives === 0 && this.diff.shield && this.levelInfo.tutorial) {
-      this.lives = 1;
-      this.showBanner(t('star_shield'), 2);
-      this.tweens.add({ targets: this.star, scale: this.star.scale * 1.6, duration: 250, yoyo: true });
-    }
-    this.floatText(this.tree.x, this.tree.y - 140, '-' + mouse.damage, '#ff5a5a');
-    this.flashRed(0.25);
     mouse.destroy();
     playSound(this, 'tree');
+    // tween от текущего размера/угла копился бы при каждой мыши - сбрасываем к исходным
+    this.tweens.killTweensOf([this.star, this.tree]);
+    this.star.setScale(this.starScale);
+    this.tree.setAngle(0);
+
+    if (this.lives - mouse.damage <= 0 && this.diff.shield && this.levelInfo.tutorial) {
+      // обучение: звезда не отдаёт последнее сердце
+      this.lives = Math.max(this.lives, 1);
+      this.puff(this.star.x, this.star.y, 0xffe08a, 10);
+      this.tweens.add({ targets: this.star, scale: this.starScale * 1.3, duration: 200, yoyo: true });
+      if (!this.shieldShown) this.showBanner(t('star_shield'), 2);
+      this.shieldShown = true;
+      return;
+    }
+    this.lives = Math.max(0, this.lives - mouse.damage);
+    this.floatText(this.tree.x, this.tree.y - 140, '-' + mouse.damage, '#ff5a5a');
+    this.flashRed(0.25);
     this.cameras.main.shake(200, 0.006);
     this.tweens.add({ targets: this.tree, angle: 4, duration: 60, yoyo: true, repeat: 2 });
     this.mari.scare();
@@ -644,11 +677,7 @@ export default class GameScene extends Phaser.Scene {
   // ---------- снежный ком: зажми клетку и тяни вправо ----------
   startBall(col, row) {
     if (col <= TREE_COL || this.grid[row][col]) return;
-    if (this.snow < 1) {
-      this.floatText(GRID_X + col * CELL + 32, GRID_Y + row * CELL, t('need_snow'), '#9fd0ff');
-      playSound(this, 'deny');
-      return;
-    }
+    if (this.snow < 1) return this.refuse(col, row, 'need_snow');
     const x = cellX(col), y = cellY(row);
     const radius = BALL_START_RADIUS;
     this.ball = {
@@ -973,8 +1002,8 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.darkness);
     this.tweens.add({ targets: this.darkness, fillAlpha: 0.15, duration: 1200 });
     this.bossLight = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x8a0010, 0).setDepth(979);
-    this.tweens.add({ targets: this.bossLight, fillAlpha: 0.22, duration: 1200 });
-    this.tweens.add({ targets: this.bossLight, fillAlpha: 0.12, duration: 1100, delay: 1200, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: this.bossLight, fillAlpha: 0.12, duration: 1200 });
+    this.tweens.add({ targets: this.bossLight, fillAlpha: 0.05, duration: 1100, delay: 1200, yoyo: true, repeat: -1 });
 
     const normalScale = king.image.scaleX;
     king.image.setScale(0.1);
@@ -984,8 +1013,8 @@ export default class GameScene extends Phaser.Scene {
     playSound(this, 'squeak', 0.6);
 
     // виньетка и три удара литавр
-    this.tweens.add({ targets: this.vignette, alpha: 0.85, duration: 800 });
-    this.tweens.add({ targets: this.vignette, alpha: 0.5, duration: 900, delay: 800, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: this.vignette, alpha: 0.6, duration: 800 });
+    this.tweens.add({ targets: this.vignette, alpha: 0.3, duration: 900, delay: 800, yoyo: true, repeat: -1 });
     for (let i = 0; i < 3; i++) this.time.delayedCall(1300 + i * 380, () => playSound(this, 'boom', 0.5));
     this.kingTalkTimer = 7;
     this.time.delayedCall(1500, () => this.kingSay('king_say_1'));
@@ -1078,15 +1107,59 @@ export default class GameScene extends Phaser.Scene {
     this.mari.win();
   }
 
+  // ---------- пауза ----------
+  // Esc сначала отменяет начатый ком/постройку и только потом ставит паузу
+  onEsc() {
+    if (this.pauseBox) return this.togglePause();
+    if (this.ball?.dragging) return this.releaseBall();
+    if (this.pressCell) {
+      this.pressCell = null;
+      return;
+    }
+    this.togglePause();
+  }
+
+  togglePause() {
+    if (this.gameOver) return;
+    this.paused = !this.paused;
+    this.time.paused = this.paused;
+    if (!this.paused) {
+      this.tweens.resumeAll();
+      this.pauseBox.destroy();
+      this.pauseBox = null;
+      return;
+    }
+    this.tweens.pauseAll();
+    this.pressCell = null;
+    const cx = WIDTH / 2, cy = HEIGHT / 2;
+    const button = (y, text, color, onClick) => this.add.text(cx, y, text, {
+      fontFamily: FONT, fontSize: '24px', color: '#ffffff', backgroundColor: color
+    }).setOrigin(0.5).setPadding(24, 10).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+      playSound(this, 'click');
+      onClick();
+    });
+    this.pauseBox = this.add.container(0, 0, [
+      this.add.rectangle(cx, cy, WIDTH, HEIGHT, 0x000000, 0.6).setInteractive(),
+      this.add.text(cx, cy - 110, t('pause'), outlined(40, '#ffe7a8', { fontStyle: 'bold', strokeThickness: 5 })).setOrigin(0.5),
+      button(cy - 20, t('resume'), '#2a7a4a', () => this.togglePause()),
+      button(cy + 50, t('quit_menu'), '#8a2a3a', () => {
+        stopMusic();
+        this.scene.start('Menu');
+      }),
+      this.add.text(cx, cy + 105, t('quit_warn'), outlined(15, '#ffb3b3')).setOrigin(0.5)
+    ]).setDepth(3000);
+  }
+
   // ---------- мышь / палец ----------
   onPointerDown(pointer) {
-    if (this.gameOver) return;
+    if (this.gameOver || this.paused) return;
     const { x, y } = pointer;
     // в небе снежинку можно просто ткнуть - удобно на телефоне
     if (y < GRID_Y) return void this.collectFlakeNear(x, y, 24);
 
     const nut = this.nutcracker;
-    if (this.ultCharge >= ULT_CHARGE && Distance.Between(x, y, nut.x, nut.y - 40) < 45) return this.useUlt();
+    const ultReady = this.ultCharge >= ULT_CHARGE && !nut.dashing && !nut.toy;
+    if (ultReady && Distance.Between(x, y, nut.x, nut.y - 40) < 45) return this.useUlt();
 
     const col = this.cellOfX(x);
     const row = Math.floor((y - GRID_Y) / CELL);
@@ -1097,7 +1170,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   onPointerMove(pointer) {
-    if (this.gameOver) return;
+    if (this.gameOver || this.paused) return;
     // зажали клетку и потянули вправо - пошёл ком
     if (this.pressCell && !this.ball && pointer.isDown && pointer.x - this.pressCell.x > 16) {
       this.startBall(this.pressCell.col, this.pressCell.row);
@@ -1107,6 +1180,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   onPointerUp() {
+    if (this.paused) return;
     if (this.ball?.dragging) this.releaseBall();
     else if (this.pressCell && !this.gameOver) this.build(this.selectedTool, this.pressCell.col, this.pressCell.row);
     this.pressCell = null;
@@ -1136,6 +1210,7 @@ export default class GameScene extends Phaser.Scene {
 
   // ---------- главный цикл ----------
   update(time, delta) {
+    if (this.paused) return;
     // после подвисшей вкладки не прыгаем вперёд; 2× - просто два шага за кадр
     delta = Math.min(delta, 50);
     if (!this.gameOver) {
