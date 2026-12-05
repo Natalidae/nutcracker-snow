@@ -15,6 +15,7 @@ export default class Mouse {
     this.dead = false;
     this.running = false; // убегает (когда короля победили)
     this.stun = 0;
+    this.frozen = false;  // заморожена (бочка взорвалась рядом)
 
     // появляется справа за краем поля
     this.x = GRID_X + COLS * CELL + 30;
@@ -65,6 +66,14 @@ export default class Mouse {
 
     if (this.stun > 0) {
       this.stun -= dt;
+      // замёрзла от взрыва бочки - голубая, пока не оттает
+      if (this.frozen) {
+        this.image.setTint(0x9ad8ff);
+        if (this.stun <= 0) {
+          this.frozen = false;
+          this.image.clearTint();
+        }
+      }
       this.draw();
       return;
     }

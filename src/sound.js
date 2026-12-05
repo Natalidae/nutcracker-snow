@@ -21,6 +21,11 @@ export function playMusic(scene, key) {
   music.play();
 }
 
+// музыка играет быстрее (с каждой волной темп растёт)
+export function setMusicRate(rate) {
+  if (music !== null && music.isPlaying) music.setRate(rate);
+}
+
 export function stopMusic() {
   if (music !== null) music.stop();
 }

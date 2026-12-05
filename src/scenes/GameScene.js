@@ -2,18 +2,18 @@ import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import {
   CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL,
-  DAWN_TIME,
   FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS,
   SNOWMAN_PRICE, SNOWMAN_RANGE, SNOWMAN_RELOAD, SNOWMAN_DAMAGE, SNOWBALL_SPEED,
   WALL_PRICE, REPAIR_PRICE, REPAIR_HP,
   MELT_SPEED, CANDLE_MELT,
   BALL_PIXELS_PER_SNOW, BALL_START_RADIUS, BALL_MAX_RADIUS, BALL_SPEED,
   KING_FIRE_EVERY, FIRE_TIME, FIRE_MELT,
-  LEVELS, DIFFICULTIES
+  LEVELS, DIFFICULTIES,
+  ULT_CHARGE, BLIZZARD_TIME, FREEZE_TIME, FREEZE_RADIUS
 } from '../config.js';
 import { getDifficulty } from '../difficulty.js';
 import { t } from '../i18n.js';
-import { playSound, playMusic, stopMusic, toggleSound } from '../sound.js';
+import { playSound, playMusic, stopMusic, toggleSound, setMusicRate } from '../sound.js';
 import Snowflake from '../objects/Snowflake.js';
 import Building from '../objects/Building.js';
 import Mouse from '../objects/Mouse.js';
@@ -71,6 +71,12 @@ export default class GameScene extends Phaser.Scene {
     this.steamTimer = 0;
     this.bossIntroTime = -1; // сколько секунд идёт выход босса (-1 = ещё не начался)
     this.bossLight = null;   // красный свет на поле, пока жив король
+    this.gameSpeed = 1;      // 1 - обычно, 2 - ускорение (кнопка 2×)
+    this.ultCharge = 0;      // шкала супер-удара Щелкунчика
+    this.blizzardTime = 0;   // сколько ещё идёт золотая метель
+    this.magicTimer = -1;    // когда упадёт особая снежинка (-1 = в этой волне уже была)
+    this.kingTalkTimer = 3;  // когда король снова что-то крикнет
+    this.kingBubble = null;  // облачко с репликой короля
 
     // список всех мышей уровня по времени выхода
     // на лёгкой сложности часть мышей не выпускаем
@@ -106,6 +112,16 @@ export default class GameScene extends Phaser.Scene {
         this.tiles[row].push(tile);
       }
     }
+    // бочки с углём (пасхалка к Караганде): ком в бочку - взрыв и заморозка
+    this.barrels = [];
+    for (let i = 0; i < this.levelInfo.barrels.length; i++) {
+      const b = this.levelInfo.barrels[i];
+      const x = GRID_X + b.col * CELL + CELL / 2;
+      const y = GRID_Y + b.row * CELL + CELL / 2;
+      const image = this.add.image(x, y + 24, 'barrel').setOrigin(0.5, 1).setScale(0.62).setDepth(y + 24);
+      this.barrels.push({ col: b.col, row: b.row, x: x, y: y, image: image, dead: false });
+    }
+
     this.pathDots = this.add.graphics().setDepth(-4);
     this.distance = this.countDistance(-1, -1);
     this.showPath();
@@ -126,6 +142,21 @@ export default class GameScene extends Phaser.Scene {
     this.darkness = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0).setDepth(980);
     this.redFlash = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xb00010, 0).setDepth(981);
     this.lightning = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xe8f0ff, 0).setDepth(982);
+    this.blizzardLight = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xbfe6ff, 0).setDepth(978);
+
+    // красная виньетка по краям экрана (когда выходит король).
+    // Рисуем один раз на canvas: в середине прозрачно, к краям красное
+    if (!this.textures.exists('vignette')) {
+      const texture = this.textures.createCanvas('vignette', WIDTH, HEIGHT);
+      const ctx = texture.getContext();
+      const gradient = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, HEIGHT * 0.35, WIDTH / 2, HEIGHT / 2, WIDTH * 0.62);
+      gradient.addColorStop(0, 'rgba(150, 0, 20, 0)');
+      gradient.addColorStop(1, 'rgba(150, 0, 20, 0.9)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      texture.refresh();
+    }
+    this.vignette = this.add.image(WIDTH / 2, HEIGHT / 2, 'vignette').setDepth(983).setAlpha(0);
 
     // подсветка клетки под мышкой
     this.hover = this.add.graphics().setDepth(2);
@@ -140,6 +171,8 @@ export default class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ONE', () => this.selectTool('snowman'));
     this.input.keyboard.on('keydown-TWO', () => this.selectTool('wall'));
     this.input.keyboard.on('keydown-M', () => toggleSound(this));
+    this.input.keyboard.on('keydown-Q', () => this.useUlt());
+    this.input.keyboard.on('keydown-SPACE', () => this.toggleSpeed());
     this.input.keyboard.on('keydown-ESC', () => {
       stopMusic();
       this.scene.start('Menu');
@@ -169,6 +202,19 @@ export default class GameScene extends Phaser.Scene {
       const heart = this.add.image(24 + i * heartStep, 112, 'heart').setScale(0.75).setDepth(1001);
       this.hearts.push(heart);
     }
+
+    // шкала супер-удара Щелкунчика
+    this.add.rectangle(8, 130, 236, 42, 0x050f24, 0.65).setOrigin(0, 0).setDepth(1000);
+    this.ultText = this.add.text(16, 134, '', { fontFamily: FONT, fontSize: '13px', color: '#ffe7a8' }).setDepth(1001);
+    this.add.rectangle(16, 155, 220, 9, 0x000000, 0.5).setOrigin(0, 0).setDepth(1000);
+    this.ultBar = this.add.rectangle(16, 155, 0, 9, 0xbfe3ff).setOrigin(0, 0).setDepth(1001);
+
+    // кнопка ускорения 1× / 2× (или пробел)
+    this.speedButton = this.add.text(WIDTH - 90, 150, '', {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#1c2b4a'
+    }).setOrigin(0.5).setPadding(10, 4).setDepth(1001).setInteractive({ useHandCursor: true });
+    this.speedButton.on('pointerdown', () => this.toggleSpeed());
+    this.add.text(WIDTH - 90, 174, t('speed_key'), { fontFamily: FONT, fontSize: '11px', color: '#9fb8ff' }).setOrigin(0.5, 0).setDepth(1001);
 
     // волна и таймер до рассвета
     const cx = WIDTH / 2;
@@ -232,13 +278,27 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver && this.win) waveName = t('dawn');
     this.waveText.setText(t('level_n', this.level) + '  ·  ' + waveName);
 
-    let left = (DAWN_TIME - this.nightTime) / this.diff.speed; // в настоящих секундах
+    const dawn = this.levelInfo.dawn;
+    let left = (dawn - this.nightTime) / this.diff.speed; // в настоящих секундах
     if (left < 0) left = 0;
     const min = Math.floor(left / 60);
     let sec = Math.floor(left % 60);
     if (sec < 10) sec = '0' + sec;
     this.dawnText.setText(t('hud_dawn') + ' ' + min + ':' + sec);
-    this.dawnBar.width = 200 * Math.min(1, this.nightTime / DAWN_TIME);
+    this.dawnBar.width = 200 * Math.min(1, this.nightTime / dawn);
+
+    // супер-удар
+    this.ultBar.width = 220 * Math.min(1, this.ultCharge / ULT_CHARGE);
+    if (this.ultCharge >= ULT_CHARGE) {
+      this.ultBar.fillColor = 0xffd34d;
+      this.ultText.setText('⚔ ' + t('ult_ready'));
+    } else {
+      this.ultBar.fillColor = 0xbfe3ff;
+      this.ultText.setText('⚔ ' + t('ult'));
+    }
+    this.speedButton.setText('⏩ ' + this.gameSpeed + '×');
+    if (this.gameSpeed === 2) this.speedButton.setBackgroundColor('#7a4ad8');
+    else this.speedButton.setBackgroundColor('#1c2b4a');
 
     this.scoreText.setText(t('hud_score') + ': ' + this.score);
     this.soundButton.setText(this.sound.mute ? '🔇' : '🔊');
@@ -306,15 +366,15 @@ export default class GameScene extends Phaser.Scene {
     if (this.tutorialStep === 3 && hasWall) this.tutorialStep = 4;
 
     const step = this.tutorialStep;
-    if (step === 3 && this.nightTime > 55) this.tutorialStep = 4;
-    if (step === 4 && this.nightTime > 75) this.tutorialStep = 5;
-    if (step === 5 && this.nightTime > 95) this.tutorialStep = 6;
+    if (step === 3 && this.nightTime > 30) this.tutorialStep = 4;
+    if (step === 4 && this.nightTime > 42) this.tutorialStep = 5;
+    if (step === 5 && this.nightTime > 55) this.tutorialStep = 6;
     if (step === 6) {
       this.tutorialTimer += dt;
       if (this.tutorialTimer > 7) this.tutorialStep = 7;
     }
     // к третьей волне обучение точно заканчиваем, чтобы не мешало
-    if (this.nightTime > 140) this.tutorialStep = 7;
+    if (this.nightTime > 90) this.tutorialStep = 7;
 
     if (this.tutorialStep >= 1 && this.tutorialStep <= 6) {
       this.hintText.setText(t('hint_' + this.tutorialStep));
@@ -357,6 +417,7 @@ export default class GameScene extends Phaser.Scene {
     this.puff(best.image.x, best.image.y, 0xffffff, 6);
     if (best.gold) playSound(this, 'gold');
     else playSound(this, 'collect');
+    if (best.magic) this.startBlizzard();
     best.destroy();
 
     if (this.tutorialStep === 1) this.tutorialStep = 2;
@@ -469,6 +530,7 @@ export default class GameScene extends Phaser.Scene {
   checkBuild(col, row) {
     if (col <= TREE_COL || col >= SPAWN_COL) return 'cant_build';
     if (this.isIce(col, row)) return 'cant_build';
+    if (this.barrelAt(col, row)) return 'cant_build';
     if (this.grid[row][col] !== null) return 'busy';
     if (this.ball !== null && this.ball.row === row && this.cellOfX(this.ball.x) === col) return 'busy';
 
@@ -557,6 +619,7 @@ export default class GameScene extends Phaser.Scene {
           if (target !== null) {
             this.throwSnowball(b, target);
             b.reload = SNOWMAN_RELOAD;
+            if (this.blizzardTime > 0) b.reload = SNOWMAN_RELOAD / 2; // золотая метель
           }
         }
       }
@@ -629,6 +692,10 @@ export default class GameScene extends Phaser.Scene {
         this.waveIndex = i;
         if (this.waves[i].name === 'boss') this.startBossIntro();
         else if (i > 0) this.startWaveEffect(this.waves[i].name);
+        // в каждой волне один раз падает особая снежинка
+        this.magicTimer = Phaser.Math.Between(6, 14);
+        // музыка с каждой волной чуть быстрее
+        if (this.waves[i].name !== 'boss') setMusicRate(1 + i * 0.06);
       }
     }
 
@@ -828,8 +895,13 @@ export default class GameScene extends Phaser.Scene {
       ball.hitList.push(m);
       const damage = Math.max(1, Math.floor(ball.radius / 4));
       this.floatText(m.x, m.y - 30, String(damage), '#ffffff');
-      m.stun = 0.5;
+      m.stun = Math.max(m.stun, 0.5);
       playSound(this, 'hit');
+      // снег разлетается, экран вздрагивает, а за несколько мышей подряд - комбо
+      const combo = ball.hitList.length;
+      this.puff(m.x, m.y - 10, 0xffffff, 12);
+      this.cameras.main.shake(90, 0.002 + 0.001 * Math.min(combo, 5));
+      if (combo >= 2) this.comboText(m.x, m.y - 55, combo);
       const wasKing = m === this.king;
       this.damageMouse(m, damage);
       // после удара ком уменьшается, о короля разбивается
@@ -838,6 +910,13 @@ export default class GameScene extends Phaser.Scene {
         this.breakBall();
         return;
       }
+    }
+
+    // ком докатился до бочки с углём - взрыв
+    for (let i = 0; i < this.barrels.length; i++) {
+      const b = this.barrels[i];
+      if (b.dead || b.row !== ball.row) continue;
+      if (Math.abs(b.x - ball.x) < ball.radius + 20) this.explodeBarrel(b);
     }
 
     ball.image.x = ball.x;
@@ -920,6 +999,175 @@ export default class GameScene extends Phaser.Scene {
     this.cameras.main.shake(300, 0.01);
   }
 
+  // надпись комбо: ×2! ×3! ... чем больше, тем крупнее
+  comboText(x, y, combo) {
+    const size = Math.min(26 + combo * 4, 46);
+    const label = this.add.text(x, y, '×' + combo + '!', {
+      fontFamily: FONT, fontSize: size + 'px', fontStyle: 'bold', color: '#ffd34d', stroke: '#0b1d3a', strokeThickness: 5
+    }).setOrigin(0.5).setDepth(1004).setScale(0.3);
+    this.tweens.add({ targets: label, scale: 1, duration: 150, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: label, y: y - 40, alpha: 0, duration: 700, delay: 350, onComplete: function () { label.destroy(); } });
+    if (combo >= 3) playSound(this, 'gold', 0.5);
+  }
+
+  barrelAt(col, row) {
+    for (let i = 0; i < this.barrels.length; i++) {
+      const b = this.barrels[i];
+      if (!b.dead && b.col === col && b.row === row) return true;
+    }
+    return false;
+  }
+
+  // бочка взрывается снегом и углём: все мыши рядом замерзают
+  explodeBarrel(barrel) {
+    barrel.dead = true;
+    barrel.image.destroy();
+    playSound(this, 'boom', 0.8);
+    playSound(this, 'smash', 0.6);
+    this.cameras.main.shake(300, 0.012);
+    this.puff(barrel.x, barrel.y, 0x333333, 14);  // уголь
+    this.puff(barrel.x, barrel.y, 0xbfe6ff, 20);  // лёд
+    // ледяное кольцо
+    const ring = this.add.circle(barrel.x, barrel.y, 10).setStrokeStyle(4, 0xbfe6ff, 1).setDepth(970);
+    this.tweens.add({
+      targets: ring, scale: FREEZE_RADIUS / 10, alpha: 0, duration: 450,
+      onComplete: function () { ring.destroy(); }
+    });
+    this.floatText(barrel.x, barrel.y - 40, t('frozen'), '#bfe6ff');
+    for (let i = 0; i < this.mice.length; i++) {
+      const m = this.mice[i];
+      if (m.dead || m.running) continue;
+      if (Phaser.Math.Distance.Between(barrel.x, barrel.y, m.x, m.y) > FREEZE_RADIUS) continue;
+      m.frozen = true;
+      if (m === this.king) m.stun = Math.max(m.stun, 1.5); // короля морозит ненадолго
+      else m.stun = Math.max(m.stun, FREEZE_TIME);
+    }
+  }
+
+  // --- золотая метель: 5 секунд снеговики стреляют в 2 раза быстрее ---
+  startBlizzard() {
+    this.blizzardTime = BLIZZARD_TIME;
+    this.showBanner(t('blizzard'), 2);
+    playSound(this, 'tree', 0.6);
+    this.tweens.killTweensOf(this.blizzardLight);
+    this.tweens.add({ targets: this.blizzardLight, fillAlpha: 0.14, duration: 300 });
+  }
+
+  updateBlizzard(dt) {
+    // особая снежинка падает раз в волну
+    if (this.magicTimer > 0 && !this.gameOver) {
+      this.magicTimer -= dt;
+      if (this.magicTimer <= 0) {
+        this.magicTimer = -1;
+        const flake = new Snowflake(this, true);
+        this.flakes.push(flake);
+        playSound(this, 'gold', 0.6);
+        this.floatText(Math.min(Math.max(flake.image.x, 120), WIDTH - 120), 235, t('magic_flake'), '#ffd34d');
+      }
+    }
+
+    if (this.blizzardTime <= 0) return;
+    this.blizzardTime -= dt;
+    // снегопад над полем
+    for (let i = 0; i < 2; i++) {
+      const x = Phaser.Math.Between(GRID_X, GRID_X + COLS * CELL);
+      const flake = this.add.circle(x, GRID_Y - 20, Phaser.Math.Between(2, 4), 0xffffff, 0.9).setDepth(975);
+      this.tweens.add({
+        targets: flake, x: x - 60, y: GRID_Y + Phaser.Math.Between(60, ROWS * CELL), alpha: 0, duration: 800,
+        onComplete: function () { flake.destroy(); }
+      });
+    }
+    if (this.blizzardTime <= 0) {
+      this.tweens.killTweensOf(this.blizzardLight);
+      this.tweens.add({ targets: this.blizzardLight, fillAlpha: 0, duration: 500 });
+    }
+  }
+
+  // --- супер-удар Щелкунчика: рывок по ряду, где больше всего мышей ---
+  useUlt() {
+    if (this.gameOver || this.ultCharge < ULT_CHARGE) return;
+    if (this.nutcracker.dashing || this.nutcracker.toy) return;
+
+    // считаем мышей в каждом ряду
+    let bestRow = Math.floor((this.nutcracker.y - 16 - GRID_Y) / CELL);
+    let bestCount = 0;
+    for (let row = 0; row < ROWS; row++) {
+      let count = 0;
+      for (let i = 0; i < this.mice.length; i++) {
+        const m = this.mice[i];
+        if (!m.dead && !m.running && m.currentRow() === row) count++;
+      }
+      if (count > bestCount) {
+        bestCount = count;
+        bestRow = row;
+      }
+    }
+    if (bestRow < 0) bestRow = 0;
+    if (bestRow > ROWS - 1) bestRow = ROWS - 1;
+
+    this.ultCharge = 0;
+    const rowY = GRID_Y + bestRow * CELL + CELL / 2;
+    this.nutcracker.superAttack(rowY);
+    playSound(this, 'slash', 1);
+    playSound(this, 'repair', 0.6); // звон стали
+    this.cameras.main.shake(250, 0.008);
+    this.showBanner(t('ult_go'), 1.2);
+
+    // белый след сабли через весь ряд
+    const line = this.add.rectangle(GRID_X, rowY - 14, COLS * CELL, 6, 0xffffff, 0.9).setOrigin(0, 0.5).setDepth(1005);
+    line.scaleX = 0;
+    this.tweens.add({ targets: line, scaleX: 1, duration: 450, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: line, alpha: 0, duration: 400, delay: 450, onComplete: function () { line.destroy(); } });
+  }
+
+  toggleSpeed() {
+    if (this.gameOver) return;
+    if (this.gameSpeed === 1) this.gameSpeed = 2;
+    else this.gameSpeed = 1;
+    playSound(this, 'click');
+  }
+
+  // --- король кричит: облачко над головой ---
+  kingSay(key) {
+    if (this.king === null || this.king.dead || this.king.running) return;
+    if (this.kingBubble !== null) this.kingBubble.destroy();
+    this.kingBubble = this.add.text(this.king.x, this.king.y - 105, t(key), {
+      fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#5a0010', backgroundColor: '#fff4e0'
+    }).setOrigin(0.5, 1).setPadding(10, 6).setDepth(1003);
+    this.kingBubble.timeLeft = 2.4;
+    this.placeBubble();
+  }
+
+  // облачко над королём, но не дальше краёв экрана
+  placeBubble() {
+    const half = this.kingBubble.width / 2 + 8;
+    let x = this.king.x;
+    if (x > WIDTH - half) x = WIDTH - half;
+    if (x < half) x = half;
+    this.kingBubble.x = x;
+    this.kingBubble.y = Math.max(this.king.y - 105, this.kingBubble.height + 4);
+  }
+
+  updateKingTalk(dt) {
+    if (this.kingBubble !== null) {
+      this.kingBubble.timeLeft -= dt;
+      const kingGone = this.king === null || this.king.dead || this.king.running;
+      if (this.kingBubble.timeLeft <= 0 || kingGone) {
+        this.kingBubble.destroy();
+        this.kingBubble = null;
+      } else {
+        this.placeBubble();
+      }
+    }
+    if (this.king === null || this.king.running || this.gameOver) return;
+    this.kingTalkTimer -= dt;
+    if (this.kingTalkTimer <= 0) {
+      this.kingTalkTimer = 7;
+      const phrases = ['king_say_1', 'king_say_3', 'king_say_4'];
+      this.kingSay(phrases[Phaser.Math.Between(0, phrases.length - 1)]);
+    }
+  }
+
   // --- выход босса: музыка замолкает, сердце стучит, гром, всё краснеет ---
   startBossIntro() {
     this.bossIntroTime = 0;
@@ -966,6 +1214,15 @@ export default class GameScene extends Phaser.Scene {
 
     // все мыши на поле пищат от радости
     playSound(this, 'squeak', 0.6);
+
+    // красная виньетка по краям экрана, тяжёлые удары литавр
+    this.tweens.add({ targets: this.vignette, alpha: 0.85, duration: 800 });
+    this.tweens.add({ targets: this.vignette, alpha: 0.5, duration: 900, delay: 800, yoyo: true, repeat: -1 });
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(1300 + i * 380, () => playSound(this, 'boom', 0.5));
+    }
+    this.kingTalkTimer = 7;
+    this.time.delayedCall(1500, () => this.kingSay('king_say_1'));
   }
 
   // --- босс ---
@@ -990,6 +1247,7 @@ export default class GameScene extends Phaser.Scene {
     const flame = this.add.image(x, y - 10, 'candle').setScale(1.3).setDepth(y + 3);
     this.fires.push({ x: x, y: y, time: FIRE_TIME, glow: glow, flame: flame });
     this.mari.scare(); // король поджёг постройку - Мари пугается
+    this.kingSay('king_say_2');
     playSound(this, 'boom');
     this.cameras.main.shake(200, 0.005);
   }
@@ -1023,6 +1281,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   removeBossLight() {
+    this.tweens.killTweensOf(this.vignette);
+    this.tweens.add({ targets: this.vignette, alpha: 0, duration: 1000 });
     if (this.bossLight === null) return;
     const light = this.bossLight;
     this.bossLight = null;
@@ -1038,6 +1298,7 @@ export default class GameScene extends Phaser.Scene {
   endGame(win) {
     if (this.gameOver) return;
     this.gameOver = true;
+    this.gameSpeed = 1;
     this.win = win;
     this.endTimer = 0;
     this.hintBox.setVisible(false);
@@ -1077,6 +1338,13 @@ export default class GameScene extends Phaser.Scene {
       this.collectFlakeNear(pointer.x, pointer.y, 24);
       return;
     }
+    // клик по Щелкунчику, когда шкала полная - супер-удар
+    const nut = this.nutcracker;
+    if (this.ultCharge >= ULT_CHARGE && Phaser.Math.Distance.Between(pointer.x, pointer.y, nut.x, nut.y - 40) < 45) {
+      this.useUlt();
+      return;
+    }
+
     const col = this.cellOfX(pointer.x);
     const row = Math.floor((pointer.y - GRID_Y) / CELL);
     if (!this.insideGrid(col, row)) return;
@@ -1136,7 +1404,7 @@ export default class GameScene extends Phaser.Scene {
     let price = SNOWMAN_PRICE;
     if (this.selectedTool === 'wall') price = WALL_PRICE;
     let color = 0x4cd97b;
-    if (this.snow < price || col <= TREE_COL || col >= SPAWN_COL || this.isIce(col, row)) color = 0xff5a5a;
+    if (this.snow < price || col <= TREE_COL || col >= SPAWN_COL || this.isIce(col, row) || this.barrelAt(col, row)) color = 0xff5a5a;
     this.hover.fillStyle(color, 0.25);
     this.hover.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
     if (this.selectedTool === 'snowman') {
@@ -1150,13 +1418,24 @@ export default class GameScene extends Phaser.Scene {
   // =====================================================
   update(time, delta) {
     if (delta > 50) delta = 50; // если вкладка тормозила - не прыгаем
+    // кнопка 2×: просто считаем игру два раза за кадр
+    this.step(delta);
+    if (this.gameSpeed === 2 && !this.gameOver) this.step(delta);
+  }
+
+  // один шаг игры
+  step(delta) {
     const dt = delta / 1000;
 
     if (!this.gameOver) {
       this.nightTime += dt * this.diff.speed;
       this.playTime += dt;
       this.updateWaves();
+      // шкала супер-удара копится, пока Щелкунчик не в рывке
+      if (!this.nutcracker.dashing) this.ultCharge = Math.min(ULT_CHARGE, this.ultCharge + dt);
     }
+    this.updateBlizzard(dt);
+    this.updateKingTalk(dt);
 
     this.updateFlakes(dt, delta);
     this.updateMelting(dt);
@@ -1175,7 +1454,7 @@ export default class GameScene extends Phaser.Scene {
 
     if (!this.gameOver) {
       if (this.lives <= 0) this.endGame(false);
-      else if (this.nightTime >= DAWN_TIME) this.endGame(true);
+      else if (this.nightTime >= this.levelInfo.dawn) this.endGame(true);
     } else {
       this.endTimer += dt;
       if (this.endTimer > 3) {

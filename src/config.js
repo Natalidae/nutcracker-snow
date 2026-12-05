@@ -88,7 +88,7 @@ export const FIRE_MELT = 2;         // hp в секунду постройкам
 // волны уровня 1. time - на какой секунде ночи выходит мышь
 // мыши идут пачками (group), чтобы было тяжело
 export const WAVES = [
-  { name: 0, start: 0, mice: [{ type: 'mouse', time: 22 }, { type: 'mouse', time: 30 }, { type: 'mouse', time: 34 }] },
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 15 }, { type: 'mouse', time: 18 }, { type: 'mouse', time: 21 }] },
   { name: 1, start: 40, mice: makeGroups('mouse', 4, 5, 42, 11) },
   {
     name: 2, start: 92,
@@ -169,11 +169,43 @@ export const WAVES_3 = [
 
 // все уровни. startSnow - снег на старте, kingHp - здоровье короля,
 // tutorial - показывать ли подсказки обучения
+// сдвигаем волны раньше на seconds секунд: меньше ожидания, мыши идут плотнее
+// skipFirst = true - первую волну (обучение) не трогаем
+function earlier(waves, seconds, skipFirst) {
+  const result = [];
+  for (let i = 0; i < waves.length; i++) {
+    if (skipFirst && i === 0) {
+      result.push(waves[i]);
+      continue;
+    }
+    const mice = [];
+    for (let j = 0; j < waves[i].mice.length; j++) {
+      mice.push({ type: waves[i].mice[j].type, time: waves[i].mice[j].time - seconds });
+    }
+    result.push({ name: waves[i].name, start: Math.max(0, waves[i].start - seconds), mice: mice });
+  }
+  return result;
+}
+
+// бочки с углём на поле: если закатить в них снежный ком - взрыв, мыши рядом замерзают
+export const BARRELS_1 = [{ col: 8, row: 1 }, { col: 10, row: 5 }];
+export const BARRELS_2 = [{ col: 9, row: 5 }, { col: 13, row: 2 }];
+export const BARRELS_3 = [{ col: 7, row: 4 }, { col: 13, row: 3 }];
+
+// dawn - на какой секунде ночи рассвет
+// на 1 уровне волны идут на 14 секунд раньше, поэтому снега на старте больше (+30)
 export const LEVELS = [
-  { number: 1, startSnow: START_SNOW, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: WAVES },
-  { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: WAVES_2 },
-  { number: 3, startSnow: 50, kingHp: 85, tutorial: false, ice: ICE_CELLS_3, waves: WAVES_3 }
+  { number: 1, startSnow: START_SNOW + 30, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: earlier(WAVES, 14, true), dawn: DAWN_TIME - 14, barrels: BARRELS_1 },
+  { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: earlier(WAVES_2, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_2 },
+  { number: 3, startSnow: 50, kingHp: 85, tutorial: false, ice: ICE_CELLS_3, waves: earlier(WAVES_3, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_3 }
 ];
+
+// новые штуки для веселья
+export const ULT_CHARGE = 25;        // секунд до супер-удара Щелкунчика
+export const ULT_DAMAGE = 8;         // урон супер-удара (обычной мыши хватает)
+export const BLIZZARD_TIME = 5;      // золотая метель: столько секунд снеговики стреляют в 2 раза быстрее
+export const FREEZE_TIME = 4;        // бочка взорвалась - мыши стоят замёрзшие
+export const FREEZE_RADIUS = 1.6 * CELL;
 
 // помощник: groups пачек по size мышей, пачка каждые step секунд, внутри пачки через 0.7 сек
 function makeGroups(type, groups, size, firstTime, step) {

@@ -63,7 +63,18 @@
     "prologue_1": "Новогодняя ночь в Караганде. Мари украсила ёлку волшебной звездой...",
     "prologue_2": "...но из старой шахты вышел Мышиный король, чтобы украсть её и растопить праздник!",
     "prologue_3": "Щелкунчик ожил! Лови снежинки, лепи ком и удержи оборону до рассвета!",
-    "skip": "Нажми, чтобы пропустить"
+    "skip": "Нажми, чтобы пропустить",
+    "speed_key": "пробел",
+    "ult": "Q — супер-удар Щелкунчика",
+    "ult_ready": "Супер-удар готов! Жми Q",
+    "ult_go": "Супер-удар!",
+    "blizzard": "Золотая метель!",
+    "magic_flake": "Лови золотую снежинку!",
+    "frozen": "Заморозка!",
+    "king_say_1": "Эта звезда будет моей!",
+    "king_say_2": "Жгите их стены!",
+    "king_say_3": "Вперёд, мои мыши!",
+    "king_say_4": "Ха-ха! Ваш снег растает!"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -129,7 +140,18 @@
     "prologue_1": "Қарағандыдағы Жаңа жыл түні. Мари шыршаны сиқырлы жұлдызбен безендірді...",
     "prologue_2": "...бірақ оны ұрлап, мерекені еріту үшін ескі шахтадан Тышқан патшасы шықты!",
     "prologue_3": "Шерткіш тірілді! Қар ұшқындарын ұстап, таң атқанша қорғанысты ұста!",
-    "skip": "Өткізіп жіберу үшін бас"
+    "skip": "Өткізіп жіберу үшін бас",
+    "speed_key": "бос орын",
+    "ult": "Q — Шерткіштің супер-соққысы",
+    "ult_ready": "Супер-соққы дайын! Q бас",
+    "ult_go": "Супер-соққы!",
+    "blizzard": "Алтын боран!",
+    "magic_flake": "Алтын қар ұшқынын ұста!",
+    "frozen": "Қатып қалды!",
+    "king_say_1": "Бұл жұлдыз менікі болады!",
+    "king_say_2": "Қабырғаларын өртеңдер!",
+    "king_say_3": "Алға, тышқандарым!",
+    "king_say_4": "Ха-ха! Қарларың ериді!"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -195,6 +217,17 @@
     "prologue_1": "New Year's Eve in Karaganda. Marie crowned the tree with a magic star...",
     "prologue_2": "...but the Mouse King emerged from the old mine to steal it and melt the holiday!",
     "prologue_3": "The Nutcracker came to life! Catch snowflakes, roll snowballs, and hold out until dawn!",
-    "skip": "Click to skip"
+    "skip": "Click to skip",
+    "speed_key": "space",
+    "ult": "Q — Nutcracker super strike",
+    "ult_ready": "Super strike ready! Press Q",
+    "ult_go": "Super strike!",
+    "blizzard": "Golden blizzard!",
+    "magic_flake": "Catch the golden snowflake!",
+    "frozen": "Frozen!",
+    "king_say_1": "This star will be mine!",
+    "king_say_2": "Burn their walls!",
+    "king_say_3": "Forward, my mice!",
+    "king_say_4": "Ha-ha! Your snow will melt!"
   }
 }
