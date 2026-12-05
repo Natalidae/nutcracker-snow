@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { t, setLanguage, getLanguage } from '../i18n.js';
-import { playSound, playMusic, toggleSound, loadSoundSetting } from '../sound.js';
+import { playSound, toggleSound, loadSoundSetting } from '../sound.js';
 import Mari from '../objects/Mari.js';
 import { getDifficulty, setDifficulty } from '../difficulty.js';
 
@@ -98,16 +98,14 @@ export default class MenuScene extends Phaser.Scene {
     zone.on('pointerout', function () { drawButton(false); });
     zone.on('pointerdown', () => {
       playSound(this, 'click');
-      playMusic(this, 'music'); // музыка только после клика, так требует браузер
-      this.scene.start('Game', { level: 1 }); // игра всегда с первого уровня
+      this.scene.start('Intro'); // сначала пролог, потом игра с первого уровня
     });
     this.playButton = playButton;
 
     // Enter тоже запускает игру
     this.input.keyboard.on('keydown-ENTER', () => {
       if (this.settingsItems.length > 0) return; // открыты настройки
-      playMusic(this, 'music');
-      this.scene.start('Game', { level: 1 });
+      this.scene.start('Intro');
     });
 
     // кнопка настроек (там сложность)

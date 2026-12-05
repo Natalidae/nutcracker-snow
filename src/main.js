@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
+import IntroScene from './scenes/IntroScene.js';
 import GameScene from './scenes/GameScene.js';
 import ResultScene from './scenes/ResultScene.js';
 import { WIDTH, HEIGHT } from './config.js';
@@ -16,7 +17,7 @@ const config = {
     mode: Phaser.Scale.FIT,          // растягиваем под окно, но без искажений
     autoCenter: Phaser.Scale.CENTER_BOTH
   },
-  scene: [BootScene, MenuScene, GameScene, ResultScene]
+  scene: [BootScene, MenuScene, IntroScene, GameScene, ResultScene]
 };
 
 const game = new Phaser.Game(config);

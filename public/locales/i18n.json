@@ -59,7 +59,11 @@
     "diff_normal": "Средне",
     "diff_hard": "Сложно",
     "diff_super": "Супер сложно",
-    "close": "Закрыть"
+    "close": "Закрыть",
+    "prologue_1": "Новогодняя ночь в Караганде. Мари украсила ёлку волшебной звездой...",
+    "prologue_2": "...но из старой шахты вышел Мышиный король, чтобы украсть её и растопить праздник!",
+    "prologue_3": "Щелкунчик ожил! Лови снежинки, лепи ком и удержи оборону до рассвета!",
+    "skip": "Нажми, чтобы пропустить"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -121,7 +125,11 @@
     "diff_normal": "Орташа",
     "diff_hard": "Қиын",
     "diff_super": "Өте қиын",
-    "close": "Жабу"
+    "close": "Жабу",
+    "prologue_1": "Қарағандыдағы Жаңа жыл түні. Мари шыршаны сиқырлы жұлдызбен безендірді...",
+    "prologue_2": "...бірақ оны ұрлап, мерекені еріту үшін ескі шахтадан Тышқан патшасы шықты!",
+    "prologue_3": "Шерткіш тірілді! Қар ұшқындарын ұстап, таң атқанша қорғанысты ұста!",
+    "skip": "Өткізіп жіберу үшін бас"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -183,6 +191,10 @@
     "diff_normal": "Normal",
     "diff_hard": "Hard",
     "diff_super": "Super hard",
-    "close": "Close"
+    "close": "Close",
+    "prologue_1": "New Year's Eve in Karaganda. Marie crowned the tree with a magic star...",
+    "prologue_2": "...but the Mouse King emerged from the old mine to steal it and melt the holiday!",
+    "prologue_3": "The Nutcracker came to life! Catch snowflakes, roll snowballs, and hold out until dawn!",
+    "skip": "Click to skip"
   }
 }

@@ -22,6 +22,7 @@ export default class BootScene extends Phaser.Scene {
     // фоны: Караганда ночью (игра) и меню
     this.load.image('bg', 'assets/bg_karaganda.png');
     this.load.image('menu_bg', 'assets/menu_px.png'); // пиксельная версия menu.jpg
+    this.load.image('menu_nostar', 'assets/menu_nostar.png'); // то же меню, но на ёлке нет звезды (для пролога)
 
     // новые спрайты (PNG, вырезаны из sprayt.jpg и sprayt mari.jpg)
     const sprites = [
@@ -83,6 +84,7 @@ export default class BootScene extends Phaser.Scene {
     }
     this.load.audio('music', 'assets/audio/music.mp3'); // барабанная дробь + Марш + финальные удары
     this.load.audio('boss_music', 'assets/audio/boss_music.wav');
+    this.load.audio('musicbox', 'assets/audio/musicbox.wav'); // музыкальная шкатулка для пролога
 
     // тексты на трёх языках
     this.load.json('texts', 'locales/i18n.json');
