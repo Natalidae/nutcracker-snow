@@ -52,7 +52,14 @@
     "level": "Уровень",
     "level_n": "Уровень {n}",
     "next_level": "Дальше",
-    "first_mice": "Первые мыши"
+    "first_mice": "Первые мыши",
+    "settings": "Настройки",
+    "difficulty": "Сложность",
+    "diff_easy": "Легко",
+    "diff_normal": "Средне",
+    "diff_hard": "Сложно",
+    "diff_super": "Супер сложно",
+    "close": "Закрыть"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -107,7 +114,14 @@
     "level": "Деңгей",
     "level_n": "{n}-деңгей",
     "next_level": "Келесі",
-    "first_mice": "Алғашқы тышқандар"
+    "first_mice": "Алғашқы тышқандар",
+    "settings": "Баптаулар",
+    "difficulty": "Қиындық",
+    "diff_easy": "Оңай",
+    "diff_normal": "Орташа",
+    "diff_hard": "Қиын",
+    "diff_super": "Өте қиын",
+    "close": "Жабу"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -162,6 +176,13 @@
     "level": "Level",
     "level_n": "Level {n}",
     "next_level": "Next",
-    "first_mice": "First mice"
+    "first_mice": "First mice",
+    "settings": "Settings",
+    "difficulty": "Difficulty",
+    "diff_easy": "Easy",
+    "diff_normal": "Normal",
+    "diff_hard": "Hard",
+    "diff_super": "Super hard",
+    "close": "Close"
   }
 }

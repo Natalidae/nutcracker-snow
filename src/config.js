@@ -185,3 +185,18 @@ function makeGroups(type, groups, size, firstTime, step) {
   }
   return list;
 }
+
+// ---------- сложность (выбирается в настройках меню) ----------
+// speed    - во сколько раз быстрее идёт ночь (уровень короче)
+// skip     - каждую такую мышь не выпускаем (0 - выпускаем всех)
+// mouseHp  - во сколько раз меняется здоровье мышей
+// kingHp   - во сколько раз меняется здоровье короля
+// snow     - сколько снега добавить на старте
+// lives    - сколько жизней у ёлки
+// mouseSpeed - во сколько раз быстрее бегают мыши
+export const DIFFICULTIES = {
+  easy: { speed: 1.6, skip: 2, mouseHp: 0.6, kingHp: 0.5, snow: 40, lives: 10, mouseSpeed: 1 },
+  normal: { speed: 1.3, skip: 4, mouseHp: 0.8, kingHp: 0.75, snow: 20, lives: 7, mouseSpeed: 1 },
+  hard: { speed: 1, skip: 0, mouseHp: 1, kingHp: 1, snow: 0, lives: 5, mouseSpeed: 1 },
+  super: { speed: 1, skip: 0, mouseHp: 1.1, kingHp: 1.1, snow: 10, lives: 5, mouseSpeed: 1.05 }
+};

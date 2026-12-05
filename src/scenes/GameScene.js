@@ -2,15 +2,16 @@ import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import {
   CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL,
-  TREE_LIVES, DAWN_TIME,
+  DAWN_TIME,
   FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS,
   SNOWMAN_PRICE, SNOWMAN_RANGE, SNOWMAN_RELOAD, SNOWMAN_DAMAGE, SNOWBALL_SPEED,
   WALL_PRICE, REPAIR_PRICE, REPAIR_HP,
   MELT_SPEED, CANDLE_MELT,
   BALL_PIXELS_PER_SNOW, BALL_START_RADIUS, BALL_MAX_RADIUS, BALL_SPEED,
   KING_FIRE_EVERY, FIRE_TIME, FIRE_MELT,
-  LEVELS
+  LEVELS, DIFFICULTIES
 } from '../config.js';
+import { getDifficulty } from '../difficulty.js';
 import { t } from '../i18n.js';
 import { playSound, playMusic, stopMusic, toggleSound } from '../sound.js';
 import Snowflake from '../objects/Snowflake.js';
@@ -37,11 +38,15 @@ export default class GameScene extends Phaser.Scene {
     // настройки уровня: волны, лёд, снег на старте
     this.levelInfo = LEVELS[this.level - 1];
     this.waves = this.levelInfo.waves;
+    // сложность из настроек
+    this.diff = DIFFICULTIES[getDifficulty()];
 
     // состояние партии
     this.nightTime = 0;
-    this.snow = this.levelInfo.startSnow;
-    this.lives = TREE_LIVES;
+    this.playTime = 0; // настоящие секунды игры (ночь может идти быстрее)
+    this.snow = this.levelInfo.startSnow + this.diff.snow;
+    this.lives = this.diff.lives;
+    this.maxLives = this.diff.lives;
     this.score = 0;
     this.selectedTool = 'snowman';
     this.gameOver = false;
@@ -68,10 +73,17 @@ export default class GameScene extends Phaser.Scene {
     this.bossLight = null;   // красный свет на поле, пока жив король
 
     // список всех мышей уровня по времени выхода
+    // на лёгкой сложности часть мышей не выпускаем
     this.spawnList = [];
+    let count = 0;
     for (let i = 0; i < this.waves.length; i++) {
       for (let j = 0; j < this.waves[i].mice.length; j++) {
-        this.spawnList.push(this.waves[i].mice[j]);
+        const m = this.waves[i].mice[j];
+        if (m.type !== 'king') {
+          count++;
+          if (this.diff.skip > 0 && count % this.diff.skip === 0) continue;
+        }
+        this.spawnList.push(m);
       }
     }
     this.spawnList.sort(function (a, b) { return a.time - b.time; });
@@ -151,8 +163,10 @@ export default class GameScene extends Phaser.Scene {
 
     // жизни ёлки - сердечки
     this.hearts = [];
-    for (let i = 0; i < TREE_LIVES; i++) {
-      const heart = this.add.image(24 + i * 28, 112, 'heart').setScale(0.75).setDepth(1001);
+    let heartStep = 28;
+    if (this.maxLives > 5) heartStep = 22; // много жизней - сердечки теснее
+    for (let i = 0; i < this.maxLives; i++) {
+      const heart = this.add.image(24 + i * heartStep, 112, 'heart').setScale(0.75).setDepth(1001);
       this.hearts.push(heart);
     }
 
@@ -218,7 +232,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.gameOver && this.win) waveName = t('dawn');
     this.waveText.setText(t('level_n', this.level) + '  ·  ' + waveName);
 
-    let left = DAWN_TIME - this.nightTime;
+    let left = (DAWN_TIME - this.nightTime) / this.diff.speed; // в настоящих секундах
     if (left < 0) left = 0;
     const min = Math.floor(left / 60);
     let sec = Math.floor(left % 60);
@@ -620,6 +634,8 @@ export default class GameScene extends Phaser.Scene {
 
     // выпускаем мышей по расписанию
     while (this.spawnList.length > 0 && this.spawnList[0].time <= this.nightTime) {
+      // король выходит только когда закончится гром и темнота
+      if (this.spawnList[0].type === 'king' && this.bossIntroTime < 3.6) break;
       const next = this.spawnList.shift();
       this.spawnMouse(next.type);
     }
@@ -631,13 +647,16 @@ export default class GameScene extends Phaser.Scene {
     this.mice.push(mouse);
     if (type === 'king') {
       // на каждом уровне у короля своё здоровье
-      mouse.hp = this.levelInfo.kingHp;
-      mouse.maxHp = this.levelInfo.kingHp;
+      mouse.hp = Math.round(this.levelInfo.kingHp * this.diff.kingHp);
+      mouse.maxHp = mouse.hp;
       this.king = mouse;
       this.kingAppears();
     } else {
+      mouse.hp = Math.max(1, Math.round(mouse.hp * this.diff.mouseHp));
+      mouse.maxHp = mouse.hp;
       playSound(this, 'squeak', 0.3);
     }
+    mouse.speed = mouse.speed * this.diff.mouseSpeed;
   }
 
   updateMice(delta) {
@@ -1134,7 +1153,8 @@ export default class GameScene extends Phaser.Scene {
     const dt = delta / 1000;
 
     if (!this.gameOver) {
-      this.nightTime += dt;
+      this.nightTime += dt * this.diff.speed;
+      this.playTime += dt;
       this.updateWaves();
     }
 
@@ -1166,7 +1186,7 @@ export default class GameScene extends Phaser.Scene {
           flakes: this.stats.flakes,
           built: this.stats.built,
           lives: this.lives,
-          time: Math.floor(this.nightTime),
+          time: Math.floor(this.playTime),
           level: this.level
         });
       }

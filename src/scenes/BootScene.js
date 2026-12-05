@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { setTexts, loadSavedLanguage } from '../i18n.js';
+import { loadDifficulty } from '../difficulty.js';
 
 // Сцена загрузки: грузим все картинки, звуки и тексты, показываем полоску
 export default class BootScene extends Phaser.Scene {
@@ -105,6 +106,7 @@ export default class BootScene extends Phaser.Scene {
     }
     setTexts(this.cache.json.get('texts'));
     loadSavedLanguage();
+    loadDifficulty();
     this.scene.start('Menu');
   }
 }

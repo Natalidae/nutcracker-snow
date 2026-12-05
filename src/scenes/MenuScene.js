@@ -3,6 +3,7 @@ import { FONT, WIDTH, HEIGHT } from '../config.js';
 import { t, setLanguage, getLanguage } from '../i18n.js';
 import { playSound, playMusic, toggleSound, loadSoundSetting } from '../sound.js';
 import Mari from '../objects/Mari.js';
+import { getDifficulty, setDifficulty } from '../difficulty.js';
 
 // ---------- Сцена 1: меню ----------
 export default class MenuScene extends Phaser.Scene {
@@ -98,41 +99,27 @@ export default class MenuScene extends Phaser.Scene {
     zone.on('pointerdown', () => {
       playSound(this, 'click');
       playMusic(this, 'music'); // музыка только после клика, так требует браузер
-      this.scene.start('Game', { level: this.level });
+      this.scene.start('Game', { level: 1 }); // игра всегда с первого уровня
     });
     this.playButton = playButton;
 
     // Enter тоже запускает игру
     this.input.keyboard.on('keydown-ENTER', () => {
+      if (this.settingsItems.length > 0) return; // открыты настройки
       playMusic(this, 'music');
-      this.scene.start('Game', { level: this.level });
+      this.scene.start('Game', { level: 1 });
     });
 
-    // выбор уровня (запоминаем в localStorage)
-    this.level = 1;
-    try {
-      const savedLevel = Number(localStorage.getItem('nutcracker-level'));
-      if (savedLevel >= 1 && savedLevel <= 3) this.level = savedLevel;
-    } catch (e) {
-      this.level = 1;
-    }
-    this.add.text(WIDTH / 2 - 75, 540, t('level') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
-    for (let i = 1; i <= 3; i++) {
-      let color = '#1c1438';
-      if (i === this.level) color = '#5a43b0';
-      const levelButton = this.add.text(WIDTH / 2 - 40 + (i - 1) * 55, 540, String(i), {
-        fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: color
-      }).setOrigin(0.5).setPadding(14, 5).setInteractive({ useHandCursor: true });
-      levelButton.on('pointerdown', () => {
-        try {
-          localStorage.setItem('nutcracker-level', String(i));
-        } catch (e) {
-          // не получилось запомнить - не страшно
-        }
-        playSound(this, 'click');
-        this.scene.restart();
-      });
-    }
+    // кнопка настроек (там сложность)
+    this.settingsItems = [];
+    const settingsButton = this.add.text(WIDTH / 2, 540, '⚙ ' + t('settings') + ': ' + t('diff_' + getDifficulty()), {
+      fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#1c1438'
+    }).setOrigin(0.5).setPadding(14, 6).setInteractive({ useHandCursor: true });
+    settingsButton.on('pointerdown', () => {
+      playSound(this, 'click');
+      this.openSettings();
+    });
+    this.settingsButton = settingsButton;
 
     // выбор языка
     this.add.text(WIDTH / 2 - 75, 595, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
@@ -150,15 +137,17 @@ export default class MenuScene extends Phaser.Scene {
       });
     }
 
-    // рекорд выбранного уровня
+    // рекорд: складываем рекорды всех трёх уровней
     let best = 0;
     try {
-      best = Number(localStorage.getItem('nutcracker-best-' + this.level)) || 0;
+      for (let i = 1; i <= 3; i++) {
+        best += Number(localStorage.getItem('nutcracker-best-' + i)) || 0;
+      }
     } catch (e) {
       best = 0;
     }
     if (best > 0) {
-      this.add.text(WIDTH / 2, 648, '🏆 ' + t('hud_best') + ' (' + t('level_n', this.level) + '): ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
+      this.add.text(WIDTH / 2, 648, '🏆 ' + t('hud_best') + ': ' + best, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
     }
 
     // звук
@@ -170,6 +159,68 @@ export default class MenuScene extends Phaser.Scene {
     });
 
     this.add.text(WIDTH / 2, 680, t('easter_1') + ' ❄', { fontFamily: FONT, fontSize: '14px', color: '#b8a8e8' }).setOrigin(0.5);
+  }
+
+  // окно настроек: выбор сложности
+  openSettings() {
+    this.closeSettings();
+    const items = this.settingsItems;
+    const cx = WIDTH / 2;
+
+    // тёмный фон на весь экран, чтобы нельзя было нажать кнопки меню под окном
+    const back = this.add.rectangle(cx, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.55).setDepth(200).setInteractive();
+    items.push(back);
+
+    const box = this.add.graphics().setDepth(201);
+    box.fillStyle(0x140c2e, 0.95);
+    box.fillRoundedRect(cx - 220, 200, 440, 360, 22);
+    box.lineStyle(2, 0xcbb8ff, 0.7);
+    box.strokeRoundedRect(cx - 220, 200, 440, 360, 22);
+    items.push(box);
+
+    items.push(this.add.text(cx, 240, '⚙ ' + t('settings'), {
+      fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#efe6ff'
+    }).setOrigin(0.5).setDepth(202));
+    items.push(this.add.text(cx, 285, t('difficulty') + ':', {
+      fontFamily: FONT, fontSize: '18px', color: '#dcd0ff'
+    }).setOrigin(0.5).setDepth(202));
+
+    const names = ['easy', 'normal', 'hard', 'super'];
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      let color = '#2a1d4f';
+      let text = t('diff_' + name);
+      if (name === getDifficulty()) {
+        color = '#5a43b0';
+        text = '✔ ' + text;
+      }
+      const button = this.add.text(cx, 330 + i * 46, text, {
+        fontFamily: FONT, fontSize: '22px', color: '#ffffff', backgroundColor: color, fixedWidth: 240, align: 'center'
+      }).setOrigin(0.5).setPadding(0, 6).setDepth(202).setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => {
+        playSound(this, 'click');
+        setDifficulty(name);
+        this.settingsButton.setText('⚙ ' + t('settings') + ': ' + t('diff_' + name));
+        this.openSettings(); // перерисовать окно с новой галочкой
+      });
+      items.push(button);
+    }
+
+    const close = this.add.text(cx, 520, t('close'), {
+      fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#1c2b4a'
+    }).setOrigin(0.5).setPadding(20, 6).setDepth(202).setInteractive({ useHandCursor: true });
+    close.on('pointerdown', () => {
+      playSound(this, 'click');
+      this.closeSettings();
+    });
+    items.push(close);
+  }
+
+  closeSettings() {
+    for (let i = 0; i < this.settingsItems.length; i++) {
+      this.settingsItems[i].destroy();
+    }
+    this.settingsItems = [];
   }
 
   update(time, delta) {
