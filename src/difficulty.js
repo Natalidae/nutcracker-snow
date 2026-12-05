@@ -1,26 +1,16 @@
-// Сложность игры. Запоминаем в localStorage, как язык.
-// По умолчанию - легко.
+import { load, save } from './storage.js';
 
+const NAMES = ['easy', 'normal', 'hard', 'super'];
 let difficulty = 'easy';
 
 export function loadDifficulty() {
-  try {
-    const saved = localStorage.getItem('nutcracker-difficulty');
-    if (saved === 'easy' || saved === 'normal' || saved === 'hard' || saved === 'super') difficulty = saved;
-  } catch (e) {
-    // ничего
-  }
+  const saved = load('nutcracker-difficulty');
+  if (NAMES.includes(saved)) difficulty = saved;
 }
 
-export function getDifficulty() {
-  return difficulty;
-}
+export const getDifficulty = () => difficulty;
 
 export function setDifficulty(name) {
   difficulty = name;
-  try {
-    localStorage.setItem('nutcracker-difficulty', name);
-  } catch (e) {
-    // не получилось запомнить - не страшно
-  }
+  save('nutcracker-difficulty', name);
 }

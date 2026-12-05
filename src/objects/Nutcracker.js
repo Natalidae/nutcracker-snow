@@ -2,99 +2,73 @@ import Phaser from 'phaser';
 import { NUT_SPEED, NUT_DAMAGE, NUT_RELOAD, NUT_REACH, NUT_GUARD, GRID_X, GRID_Y, ROWS, COLS, CELL, ULT_DAMAGE } from '../config.js';
 import { playSound } from '../sound.js';
 
-// Щелкунчик. Сам бегает по полю и бьёт мышей саблей.
-// Сначала бежит к мыши, которая ближе всех к ёлке. Если мышей нет - идёт домой к ёлке.
-// Бьёт слабо (1 урон), главная защита - снеговики.
 const SCALE = 0.8;
+const DASH_SPEED = 900;
 
+// Бегает сам: к мыши, которая ближе всех к ёлке (по карте шагов), без мышей - домой
 export default class Nutcracker {
   constructor(scene, x, y) {
     this.scene = scene;
-    this.homeX = x;
-    this.homeY = y;
-    this.x = x;
-    this.y = y;
+    this.homeX = this.x = x;
+    this.homeY = this.y = y;
     this.reload = 0;
-    this.dizzy = 0;        // оглушён (король отбросил)
+    this.dizzy = 0;          // король отбросил
     this.target = null;
     this.frameTimer = 0;
     this.runFrame = 1;
     this.lookLeft = false;
     this.swinging = false;
-    this.toy = false;      // утром снова игрушка и не двигается
-    this.fallen = false;   // при поражении лежит в снегу
-    this.dashing = false;  // супер-удар: летит по ряду и рубит всех
-    this.dashHits = [];    // кого уже ударил за этот рывок
+    this.toy = false;        // утром снова игрушка
+    this.fallen = false;
+    this.dashing = false;    // супер-удар
+    this.dashHits = [];
 
-    // картинка: ноги внизу, поэтому origin (0.5, 1)
     this.image = scene.add.image(x, y, 'nutcracker').setOrigin(0.5, 1).setScale(SCALE);
-    // сабля отдельно, чтобы ей можно было махать. Держим за рукоять
-    // у нового Щелкунчика сабля уже в руке, поэтому отдельную саблю не показываем
-    this.saber = scene.add.image(x, y, 'saber').setOrigin(0.5, 0.875).setScale(SCALE * 1.1).setVisible(false);
-    this.saberAngle = 25;
     this.shadow = scene.add.ellipse(x, y, 40, 10, 0x000000, 0.25);
   }
 
   update(dt) {
-    if (this.toy) {
-      this.draw(false);
-      return;
-    }
+    if (this.toy) return this.draw(false);
     this.reload -= dt;
 
-    // супер-удар: быстро летит вправо по ряду и рубит всех мышей на пути
     if (this.dashing) {
-      this.x += 900 * dt;
+      this.x += DASH_SPEED * dt;
       this.lookLeft = false;
       this.swinging = true;
-      const mice = this.scene.mice;
-      for (let i = 0; i < mice.length; i++) {
-        const m = mice[i];
-        if (m.dead || m.running) continue;
-        if (this.dashHits.indexOf(m) !== -1) continue;
-        if (Math.abs(m.y - (this.y - 16)) > 36) continue;
-        if (Math.abs(m.x - this.x) > 40) continue;
+      const { scene } = this;
+      for (const m of scene.mice) {
+        if (m.dead || m.running || this.dashHits.includes(m)) continue;
+        // y Щелкунчика - это ноги, мышь стоит на 16px выше
+        if (Math.abs(m.y - (this.y - 16)) > 36 || Math.abs(m.x - this.x) > 40) continue;
         this.dashHits.push(m);
-        this.scene.puff(m.x, m.y - 10, 0xffffff, 12);
-        this.scene.floatText(m.x, m.y - 40, String(ULT_DAMAGE), '#ffe7a8');
-        playSound(this.scene, 'hit', 0.7);
-        this.scene.damageMouse(m, ULT_DAMAGE);
+        scene.puff(m.x, m.y - 10, 0xffffff, 12);
+        scene.floatText(m.x, m.y - 40, String(ULT_DAMAGE), '#ffe7a8');
+        playSound(scene, 'hit', 0.7);
+        scene.damageMouse(m, ULT_DAMAGE);
       }
-      // след за Щелкунчиком
-      this.scene.puff(this.x - 20, this.y - 30, 0xffe7a8, 2);
-      if (this.x > GRID_X + COLS * CELL - 30) {
-        this.dashing = false;
-        this.swinging = false;
-      }
-      this.draw(true);
-      return;
+      scene.puff(this.x - 20, this.y - 30, 0xffe7a8, 2);
+      if (this.x > GRID_X + COLS * CELL - 30) this.dashing = this.swinging = false;
+      return this.draw(true);
     }
 
-    // оглушён: качается на месте
     if (this.dizzy > 0) {
       this.dizzy -= dt;
-      this.image.angle = Math.sin(this.dizzy * 20) * 8;
-      if (this.dizzy <= 0) this.image.angle = 0;
-      this.draw(false);
-      return;
+      this.image.angle = this.dizzy > 0 ? Math.sin(this.dizzy * 20) * 8 : 0;
+      return this.draw(false);
     }
 
     this.target = this.findTarget();
+    const target = this.target;
 
-    // куда бежим: к мыши (встаём слева от неё) или домой
-    let goX = this.homeX;
-    let goY = this.homeY;
-    if (this.target !== null) {
-      goX = this.target.x - 30;
-      goY = this.target.y + 16;
-    }
+    // встаём слева от мыши, чтобы бить её лицом к правому краю
+    const goX = target ? target.x - 30 : this.homeX;
+    const goY = target ? target.y + 16 : this.homeY;
     const dx = goX - this.x;
     const dy = goY - this.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
+    const dist = Math.hypot(dx, dy);
     const step = NUT_SPEED * dt;
-    let moving = false;
-    if (dist > 4) {
-      moving = true;
+    const moving = dist > 4;
+    if (moving) {
       if (dist < step) {
         this.x = goX;
         this.y = goY;
@@ -104,32 +78,25 @@ export default class Nutcracker {
       }
     }
 
-    // смотрим на мышь, а если её нет - туда, куда бежим
-    if (this.target !== null) this.lookLeft = this.target.x < this.x;
+    if (target) this.lookLeft = target.x < this.x;
     else if (Math.abs(dx) > 2) this.lookLeft = dx < 0;
 
-    // бьём, если мышь рядом
-    if (this.target !== null && this.reload <= 0) {
-      const d = Phaser.Math.Distance.Between(this.x, this.y - 16, this.target.x, this.target.y);
-      if (d < NUT_REACH) this.attack(this.target);
+    if (target && this.reload <= 0 && Phaser.Math.Distance.Between(this.x, this.y - 16, target.x, target.y) < NUT_REACH) {
+      this.attack(target);
     }
-
     this.draw(moving);
   }
 
-  // мышь, которая ближе всех к ёлке (меньше всего шагов по карте distance)
   findTarget() {
-    const mice = this.scene.mice;
+    const { scene } = this;
     let best = null;
     let bestSteps = 9999;
-    for (let i = 0; i < mice.length; i++) {
-      const m = mice[i];
-      if (m.dead || m.running) continue;
-      if (m.x - this.homeX > NUT_GUARD) continue; // далеко от ёлки не убегает
+    for (const m of scene.mice) {
+      if (m.dead || m.running || m.x - this.homeX > NUT_GUARD) continue;
       const col = m.currentCol();
       const row = m.currentRow();
-      let steps = 500;
-      if (this.scene.insideGrid(col, row)) steps = this.scene.distance[row][col];
+      // мышь ещё за краем поля - считаем, что до ёлки далеко
+      const steps = scene.insideGrid(col, row) ? scene.distance[row][col] : 500;
       if (steps < bestSteps) {
         bestSteps = steps;
         best = m;
@@ -139,75 +106,43 @@ export default class Nutcracker {
   }
 
   attack(mouse) {
+    const { scene } = this;
     this.reload = NUT_RELOAD;
-    playSound(this.scene, 'slash', 0.5);
-
-    // взмах саблей туда и обратно
+    playSound(scene, 'slash', 0.5);
     this.swinging = true;
-    this.scene.tweens.add({
-      targets: this,
-      saberAngle: 115,
-      duration: 90,
-      yoyo: true,
-      onComplete: () => { this.swinging = false; }
-    });
+    scene.time.delayedCall(180, () => { this.swinging = false; });
 
-    // король не даёт себя бить: отбрасывает Щелкунчика
-    if (mouse === this.scene.king) {
-      this.scene.damageMouse(mouse, NUT_DAMAGE);
+    scene.damageMouse(mouse, NUT_DAMAGE);
+    // короля бить можно, но он отшвыривает и оглушает
+    if (mouse === scene.king) {
       this.dizzy = 1.6;
       this.x -= 70;
-      this.scene.puff(this.x + 30, this.y - 30, 0xffd34d, 8);
-      this.scene.floatText(this.x, this.y - 90, '★', '#ffd34d');
-      this.scene.cameras.main.shake(120, 0.004);
-      return;
+      scene.puff(this.x + 30, this.y - 30, 0xffd34d, 8);
+      scene.floatText(this.x, this.y - 90, '★', '#ffd34d');
+      scene.cameras.main.shake(120, 0.004);
     }
-    this.scene.damageMouse(mouse, NUT_DAMAGE);
   }
 
   draw(moving) {
-    // бег: меняем два кадра ног
-    if (this.fallen) {
-      this.image.setTexture('nut_fallen');
-    } else if (this.swinging) {
-      // удар: кадр выпада с саблей
-      this.image.setTexture('nut_attack');
-    } else if (moving) {
+    let texture = 'nutcracker';
+    if (this.fallen) texture = 'nut_fallen';
+    else if (this.swinging) texture = 'nut_attack';
+    else if (moving) {
       this.frameTimer += this.scene.game.loop.delta / 1000;
       if (this.frameTimer > 0.13) {
         this.frameTimer = 0;
-        this.runFrame = this.runFrame === 1 ? 2 : 1;
+        this.runFrame = 3 - this.runFrame;
       }
-      this.image.setTexture('nut_run' + this.runFrame);
-    } else {
-      this.image.setTexture('nutcracker');
+      texture = 'nut_run' + this.runFrame;
     }
+    this.image.setTexture(texture);
 
-    // нельзя уходить за поле
-    const top = GRID_Y + 30;
-    const bottom = GRID_Y + ROWS * CELL;
-    if (this.y < top) this.y = top;
-    if (this.y > bottom) this.y = bottom;
-
-    this.image.x = this.x;
-    this.image.y = this.y;
-    this.image.setFlipX(this.lookLeft);
-    this.image.setDepth(this.y);
-    this.shadow.x = this.x;
-    this.shadow.y = this.y - 2;
-    this.shadow.setDepth(this.y - 1);
-
-    // сабля в правой руке (если смотрит влево - в зеркале)
-    let side = 1;
-    if (this.lookLeft) side = -1;
-    this.saber.x = this.x + 18 * side;
-    this.saber.y = this.y - 31;
-    this.saber.setFlipX(this.lookLeft);
-    this.saber.angle = this.saberAngle * side;
-    this.saber.setDepth(this.y + 1);
+    this.y = Phaser.Math.Clamp(this.y, GRID_Y + 30, GRID_Y + ROWS * CELL);
+    this.image.setPosition(this.x, this.y).setFlipX(this.lookLeft).setDepth(this.y);
+    this.shadow.setPosition(this.x, this.y - 2).setDepth(this.y - 1);
   }
 
-  // супер-удар: прыгает в начало ряда и летит по нему вправо
+  // супер-удар: прыжок в начало ряда, дальше update() тащит его вправо
   superAttack(rowY) {
     this.dashing = true;
     this.dashHits = [];
@@ -218,21 +153,16 @@ export default class Nutcracker {
     this.scene.puff(this.x, this.y - 30, 0xffd34d, 16);
   }
 
-  // поражение: Щелкунчик падает в снег
   fall() {
-    this.toy = true;
+    this.toy = this.fallen = true;
     this.dashing = false;
     this.image.angle = 0;
-    this.fallen = true;
   }
 
-  // утро: снова деревянная игрушка
   becomeToy() {
     this.toy = true;
     this.dashing = false;
-    this.saberAngle = 25;
     this.image.angle = 0;
     this.image.setTint(0xc8955a);
-    this.saber.setTint(0xc8955a);
   }
 }
