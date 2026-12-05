@@ -83,6 +83,7 @@ export default class GameScene extends Phaser.Scene {
       minerHintShown: false,
       minerMidTalk: false,  // шахтёр повторяет про тормозок в середине ночи
       minerTalkAt: Infinity,
+      mouseTalked: false,   // обычная мышь зовёт всех в «Белку»
       ballDemoTime: 0,
       cartMode: false,     // выбираем ряд для вагонетки
       cart: null,
@@ -1495,6 +1496,14 @@ export default class GameScene extends Phaser.Scene {
     this.updateSnowballs(dt);
     this.updateBall(dt);
     this.updateCart(dt);
+    // раз за уровень, после диалога про вагонетку: обычная мышь на поле зовёт в «Белку»
+    if (!this.mouseTalked && this.nightTime > 12) {
+      const mouse = this.mice.find(m => m.type === 'mouse' && !m.dead && !m.running && m.x < WIDTH - 80);
+      if (mouse) {
+        this.mouseTalked = true;
+        this.speech(mouse.image, t('mouse_belka'), '#3a2a00', 0);
+      }
+    }
     // второй раз - в середине ночи, но не сразу после первого
     if (!this.minerMidTalk && this.nightPart() >= 0.5 && this.nightTime - this.minerTalkAt > 15) {
       const miner = this.mice.find(m => m.type === 'miner' && !m.dead && !m.running && m.x < WIDTH - 60);
