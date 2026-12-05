@@ -105,11 +105,34 @@ export default class GameScene extends Phaser.Scene {
       this.tiles.push([]);
       for (let col = 0; col < COLS; col++) {
         this.grid[row].push(null);
-        let tileName = 'tile_ground';
-        if (this.isIce(col, row)) tileName = 'tile_ice';
-        const tile = this.add.image(GRID_X + col * CELL + CELL / 2, GRID_Y + row * CELL + CELL / 2, tileName);
-        tile.setDepth(-5);
+        // подложки под клетками нет: всё стоит прямо на снегу фона.
+        // Картинка только у льда
+        let tile = null;
+        if (this.isIce(col, row)) {
+          tile = this.add.image(GRID_X + col * CELL + CELL / 2, GRID_Y + row * CELL + CELL / 2, 'tile_ice');
+          tile.setDepth(-5);
+        }
         this.tiles[row].push(tile);
+      }
+    }
+
+    // сетка: тонкие, еле заметные белые линии
+    const lines = this.add.graphics().setDepth(-6);
+    lines.lineStyle(1, 0xffffff, 0.1);
+    for (let col = 0; col <= COLS; col++) {
+      lines.lineBetween(GRID_X + col * CELL, GRID_Y, GRID_X + col * CELL, GRID_Y + ROWS * CELL);
+    }
+    for (let row = 0; row <= ROWS; row++) {
+      lines.lineBetween(GRID_X, GRID_Y + row * CELL, GRID_X + COLS * CELL, GRID_Y + row * CELL);
+    }
+
+    // лёд: голубая рамка, чтобы клетки льда было хорошо видно на снегу
+    const iceFrame = this.add.graphics().setDepth(-4);
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        if (!this.isIce(col, row)) continue;
+        iceFrame.lineStyle(2, 0xdff4ff, 0.85);
+        iceFrame.strokeRect(GRID_X + col * CELL + 2, GRID_Y + row * CELL + 2, CELL - 4, CELL - 4);
       }
     }
     // бочки с углём (пасхалка к Караганде): ком в бочку - взрыв и заморозка
