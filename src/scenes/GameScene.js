@@ -81,6 +81,8 @@ export default class GameScene extends Phaser.Scene {
       pauseBox: null,
       shieldShown: false,
       minerHintShown: false,
+      minerMidTalk: false,  // шахтёр повторяет про тормозок в середине ночи
+      minerTalkAt: Infinity,
       ballDemoTime: 0,
       cartMode: false,     // выбираем ряд для вагонетки
       cart: null,
@@ -685,6 +687,8 @@ export default class GameScene extends Phaser.Scene {
     }
     if (type === 'miner' && !this.minerHintShown) {
       this.minerHintShown = true;
+      this.minerTalkAt = this.nightTime;
+      this.time.delayedCall(1500, () => this.minerSay(mouse));
       this.ballDemoTime = 9;
       const hint = this.add.text(WIDTH / 2, 236, '⛑ ' + t('miner_hint'), outlined(20, '#ffd34d', { fontStyle: 'bold', strokeThickness: 4 }))
         .setOrigin(0.5).setDepth(1003);
@@ -1237,20 +1241,36 @@ export default class GameScene extends Phaser.Scene {
     ];
   }
 
-  // облачко над головой героя; место считаем в момент появления - герой мог уйти
+  // облачко над головой героя; едет за ним, пока висит
   speech(who, text, color, delay) {
     const bubble = this.add.text(0, 0, text, {
       fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color, backgroundColor: '#fff4e0'
     }).setOrigin(0.5, 1).setPadding(10, 6).setDepth(1003).setVisible(false);
     const half = bubble.width / 2 + 8;
+    const follow = () => {
+      if (!bubble.visible) return;
+      if (!who.active) return bubble.destroy();   // мышь пропала - и реплика с ней
+      bubble.setPosition(Phaser.Math.Clamp(who.x, half, WIDTH - half),
+        Math.max(who.y - who.displayHeight * who.originY - 6, bubble.height + 4));
+    };
+    this.events.on('update', follow);
+    bubble.once('destroy', () => this.events.off('update', follow));
     this.time.delayedCall(delay * 1000, () => {
-      bubble.setPosition(Phaser.Math.Clamp(who.x, half, WIDTH - half), Math.max(who.y - who.displayHeight - 6, bubble.height + 4));
+      if (!bubble.active) return;
       bubble.setVisible(true).setScale(0.6);
+      follow();
       this.tweens.add({ targets: bubble, scale: 1, duration: 180, ease: 'Back.Out' });
       playSound(this, 'click');
     });
     this.time.delayedCall((delay + 2.2) * 1000, () => bubble.destroy());
     return bubble;
+  }
+
+  // «Все тормозок взяли?» - шахтёрский обед с собой
+  minerSay(mouse) {
+    if (this.gameOver || mouse.dead || mouse.running) return;
+    this.minerTalkAt = this.nightTime;
+    this.speech(mouse.image, t('miner_lunch'), '#3a2a00', 0);
   }
 
   launchCart(row) {
@@ -1475,6 +1495,14 @@ export default class GameScene extends Phaser.Scene {
     this.updateSnowballs(dt);
     this.updateBall(dt);
     this.updateCart(dt);
+    // второй раз - в середине ночи, но не сразу после первого
+    if (!this.minerMidTalk && this.nightPart() >= 0.5 && this.nightTime - this.minerTalkAt > 15) {
+      const miner = this.mice.find(m => m.type === 'miner' && !m.dead && !m.running && m.x < WIDTH - 60);
+      if (miner) {
+        this.minerMidTalk = true;
+        this.minerSay(miner);
+      }
+    }
     this.updateTutorial(dt);
     this.updateHud();
     this.drawHover();

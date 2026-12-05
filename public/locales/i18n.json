@@ -97,7 +97,8 @@
     "cart_uppercut": "Это не вагонетка, это головкинский апперкот!",
     "king_champion": "Я чемпион!",
     "mari_gena_1": "Гена — чемпион, а ты так, грызун!",
-    "mari_gena_2": "Гена бы так не пропустил!"
+    "mari_gena_2": "Гена бы так не пропустил!",
+    "miner_lunch": "Все тормозок взяли?"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -197,7 +198,8 @@
     "cart_uppercut": "Бұл вагонетка емес, Головкиннің апперкоты!",
     "king_champion": "Мен чемпионмын!",
     "mari_gena_1": "Гена — чемпион, ал сен жай кеміргішсің!",
-    "mari_gena_2": "Гена мұндайды өткізбес еді!"
+    "mari_gena_2": "Гена мұндайды өткізбес еді!",
+    "miner_lunch": "Бәрі тормозок алдыңдар ма?"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -297,6 +299,7 @@
     "cart_uppercut": "That's no cart, that's a Golovkin uppercut!",
     "king_champion": "I'm the champion!",
     "mari_gena_1": "Gena is the champion, you're just a rodent!",
-    "mari_gena_2": "Gena would never miss that one!"
+    "mari_gena_2": "Gena would never miss that one!",
+    "miner_lunch": "Everyone got their lunch box?"
   }
 }
