@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
 import { FONT, WIDTH, HEIGHT } from '../config.js';
 import {
-  CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL, ICE_CELLS,
-  START_SNOW, TREE_LIVES, DAWN_TIME,
+  CELL, COLS, ROWS, GRID_X, GRID_Y, TREE_COL, SPAWN_COL,
+  TREE_LIVES, DAWN_TIME,
   FLAKE_EVERY, MAX_FLAKES, FLAKE_CATCH_RADIUS,
   SNOWMAN_PRICE, SNOWMAN_RANGE, SNOWMAN_RELOAD, SNOWMAN_DAMAGE, SNOWBALL_SPEED,
   WALL_PRICE, REPAIR_PRICE, REPAIR_HP,
   MELT_SPEED, CANDLE_MELT,
   BALL_PIXELS_PER_SNOW, BALL_START_RADIUS, BALL_MAX_RADIUS, BALL_SPEED,
   KING_FIRE_EVERY, FIRE_TIME, FIRE_MELT,
-  WAVES
+  LEVELS
 } from '../config.js';
 import { t } from '../i18n.js';
 import { playSound, playMusic, stopMusic, toggleSound } from '../sound.js';
@@ -27,10 +27,20 @@ export default class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  // какой уровень играем (приходит из меню или с экрана результата)
+  init(data) {
+    this.level = 1;
+    if (data && data.level) this.level = data.level;
+  }
+
   create() {
+    // настройки уровня: волны, лёд, снег на старте
+    this.levelInfo = LEVELS[this.level - 1];
+    this.waves = this.levelInfo.waves;
+
     // состояние партии
     this.nightTime = 0;
-    this.snow = START_SNOW;
+    this.snow = this.levelInfo.startSnow;
     this.lives = TREE_LIVES;
     this.score = 0;
     this.selectedTool = 'snowman';
@@ -51,6 +61,7 @@ export default class GameScene extends Phaser.Scene {
     this.kingFireTimer = KING_FIRE_EVERY;
     this.waveIndex = -1;
     this.tutorialStep = 1;
+    if (!this.levelInfo.tutorial) this.tutorialStep = 7; // на 2 и 3 уровне без обучения
     this.tutorialTimer = 0;
     this.steamTimer = 0;
     this.bossIntroTime = -1; // сколько секунд идёт выход босса (-1 = ещё не начался)
@@ -58,9 +69,9 @@ export default class GameScene extends Phaser.Scene {
 
     // список всех мышей уровня по времени выхода
     this.spawnList = [];
-    for (let i = 0; i < WAVES.length; i++) {
-      for (let j = 0; j < WAVES[i].mice.length; j++) {
-        this.spawnList.push(WAVES[i].mice[j]);
+    for (let i = 0; i < this.waves.length; i++) {
+      for (let j = 0; j < this.waves[i].mice.length; j++) {
+        this.spawnList.push(this.waves[i].mice[j]);
       }
     }
     this.spawnList.sort(function (a, b) { return a.time - b.time; });
@@ -201,10 +212,11 @@ export default class GameScene extends Phaser.Scene {
     }
 
     let waveName = t('tutorial');
+    if (!this.levelInfo.tutorial) waveName = t('first_mice'); // на 2 и 3 уровне обучения нет
     if (this.waveIndex > 0) waveName = t('wave_n', this.waveIndex);
     if (this.bossIntroTime >= 0) waveName = t('wave_boss');
     if (this.gameOver && this.win) waveName = t('dawn');
-    this.waveText.setText(waveName);
+    this.waveText.setText(t('level_n', this.level) + '  ·  ' + waveName);
 
     let left = DAWN_TIME - this.nightTime;
     if (left < 0) left = 0;
@@ -359,8 +371,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   isIce(col, row) {
-    for (let i = 0; i < ICE_CELLS.length; i++) {
-      if (ICE_CELLS[i].col === col && ICE_CELLS[i].row === row) return true;
+    const ice = this.levelInfo.ice;
+    for (let i = 0; i < ice.length; i++) {
+      if (ice[i].col === col && ice[i].row === row) return true;
     }
     return false;
   }
@@ -597,11 +610,11 @@ export default class GameScene extends Phaser.Scene {
   // =====================================================
   updateWaves() {
     // новая волна началась?
-    for (let i = this.waveIndex + 1; i < WAVES.length; i++) {
-      if (this.nightTime >= WAVES[i].start) {
+    for (let i = this.waveIndex + 1; i < this.waves.length; i++) {
+      if (this.nightTime >= this.waves[i].start) {
         this.waveIndex = i;
-        if (WAVES[i].name === 'boss') this.startBossIntro();
-        else if (i > 0) this.startWaveEffect(WAVES[i].name);
+        if (this.waves[i].name === 'boss') this.startBossIntro();
+        else if (i > 0) this.startWaveEffect(this.waves[i].name);
       }
     }
 
@@ -617,6 +630,9 @@ export default class GameScene extends Phaser.Scene {
     const mouse = new Mouse(this, type, row);
     this.mice.push(mouse);
     if (type === 'king') {
+      // на каждом уровне у короля своё здоровье
+      mouse.hp = this.levelInfo.kingHp;
+      mouse.maxHp = this.levelInfo.kingHp;
       this.king = mouse;
       this.kingAppears();
     } else {
@@ -1150,7 +1166,8 @@ export default class GameScene extends Phaser.Scene {
           flakes: this.stats.flakes,
           built: this.stats.built,
           lives: this.lives,
-          time: Math.floor(this.nightTime)
+          time: Math.floor(this.nightTime),
+          level: this.level
         });
       }
     }

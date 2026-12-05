@@ -105,6 +105,79 @@ export const WAVES = [
   }
 ];
 
+// ---------- уровень 2 ----------
+// обучения нет, мыши идут сразу и чаще. Шахтёры раньше.
+export const ICE_CELLS_2 = [
+  { col: 4, row: 3 },
+  { col: 7, row: 6 },
+  { col: 8, row: 2 },
+  { col: 11, row: 4 },
+  { col: 12, row: 0 },
+  { col: 14, row: 5 },
+  { col: 16, row: 3 }
+];
+
+export const WAVES_2 = [
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 20 }, { type: 'mouse', time: 24 }, { type: 'mouse', time: 28 }] },
+  { name: 1, start: 38, mice: makeGroups('mouse', 4, 5, 40, 10).concat(makeGroups('miner', 1, 2, 62, 10)) },
+  {
+    name: 2, start: 90,
+    mice: makeGroups('mouse', 4, 6, 92, 12).concat(makeGroups('miner', 4, 3, 96, 12), makeGroups('candle', 2, 1, 110, 14))
+  },
+  {
+    name: 3, start: 146,
+    mice: makeGroups('mouse', 5, 5, 148, 10).concat(makeGroups('miner', 4, 3, 151, 11), makeGroups('candle', 3, 2, 154, 12))
+  },
+  {
+    name: 'boss', start: 206.4,
+    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 5, 5, 214, 9), makeGroups('candle', 4, 2, 218, 11), makeGroups('miner', 4, 3, 222, 10))
+  }
+];
+
+// ---------- уровень 3 (самый сложный) ----------
+// 4 волны, много мышей со свечами, король крепче. Снега на старте больше,
+// чтобы можно было сразу поставить защиту.
+export const ICE_CELLS_3 = [
+  { col: 2, row: 1 },
+  { col: 4, row: 5 },
+  { col: 6, row: 2 },
+  { col: 8, row: 0 },
+  { col: 9, row: 4 },
+  { col: 11, row: 6 },
+  { col: 12, row: 2 },
+  { col: 14, row: 0 },
+  { col: 15, row: 5 }
+];
+
+export const WAVES_3 = [
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 18 }, { type: 'mouse', time: 21 }, { type: 'mouse', time: 24 }] },
+  { name: 1, start: 32, mice: makeGroups('mouse', 4, 5, 34, 9).concat(makeGroups('miner', 2, 2, 50, 10)) },
+  {
+    name: 2, start: 80,
+    mice: makeGroups('mouse', 4, 5, 82, 11).concat(makeGroups('miner', 3, 3, 86, 12), makeGroups('candle', 2, 2, 98, 12))
+  },
+  {
+    name: 3, start: 130,
+    mice: makeGroups('mouse', 4, 6, 132, 10).concat(makeGroups('miner', 3, 3, 135, 11), makeGroups('candle', 3, 2, 139, 11))
+  },
+  {
+    name: 4, start: 174,
+    mice: makeGroups('mouse', 3, 6, 176, 10).concat(makeGroups('miner', 3, 3, 179, 10), makeGroups('candle', 3, 2, 182, 10))
+  },
+  {
+    name: 'boss', start: 206.4,
+    mice: [{ type: 'king', time: 210 }].concat(makeGroups('mouse', 5, 4, 214, 9), makeGroups('candle', 4, 2, 218, 11), makeGroups('miner', 3, 3, 222, 11))
+  }
+];
+
+// все уровни. startSnow - снег на старте, kingHp - здоровье короля,
+// tutorial - показывать ли подсказки обучения
+export const LEVELS = [
+  { number: 1, startSnow: START_SNOW, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: WAVES },
+  { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: WAVES_2 },
+  { number: 3, startSnow: 45, kingHp: 90, tutorial: false, ice: ICE_CELLS_3, waves: WAVES_3 }
+];
+
 // помощник: groups пачек по size мышей, пачка каждые step секунд, внутри пачки через 0.7 сек
 function makeGroups(type, groups, size, firstTime, step) {
   const list = [];

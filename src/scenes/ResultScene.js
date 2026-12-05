@@ -123,13 +123,35 @@ export default class ResultScene extends Phaser.Scene {
     this.add.text(cx, 476, bestLine, { fontFamily: FONT, fontSize: '18px', color: '#ffffff' }).setOrigin(0.5);
 
     // кнопки
-    const again = this.makeButton(cx - 110, 570, t('restart'), '#2a7a4a');
+    const level = data.level || 1;
+    this.add.text(cx, 200, t('level_n', level), { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff', stroke: '#0b1d3a', strokeThickness: 3 }).setOrigin(0.5);
+
+    // если победили и есть следующий уровень - три кнопки, иначе две
+    let againX = cx - 110;
+    let menuX = cx + 110;
+    if (data.win && level < 3) {
+      againX = cx - 190;
+      menuX = cx + 190;
+      const next = this.makeButton(cx, 570, t('next_level'), '#7a4ad8');
+      next.on('pointerdown', () => {
+        playSound(this, 'click');
+        try {
+          localStorage.setItem('nutcracker-level', String(level + 1));
+        } catch (e) {
+          // ничего
+        }
+        playMusic(this, 'music');
+        this.scene.start('Game', { level: level + 1 });
+      });
+    }
+
+    const again = this.makeButton(againX, 570, t('restart'), '#2a7a4a');
     again.on('pointerdown', () => {
       playSound(this, 'click');
       playMusic(this, 'music');
-      this.scene.start('Game'); // перезапуск
+      this.scene.start('Game', { level: level }); // перезапуск того же уровня
     });
-    const menu = this.makeButton(cx + 110, 570, t('menu'), '#1c2b4a');
+    const menu = this.makeButton(menuX, 570, t('menu'), '#1c2b4a');
     menu.on('pointerdown', () => {
       playSound(this, 'click');
       stopMusic();
@@ -138,7 +160,7 @@ export default class ResultScene extends Phaser.Scene {
 
     this.input.keyboard.on('keydown-ENTER', () => {
       playMusic(this, 'music');
-      this.scene.start('Game');
+      this.scene.start('Game', { level: level });
     });
   }
 

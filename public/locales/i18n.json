@@ -48,7 +48,14 @@
     "stat_time": "Время",
     "new_best": "Новый рекорд!",
     "ice": "Лёд: мыши скользят",
-    "boss_near": "Земля дрожит..."
+    "boss_near": "Земля дрожит...",
+    "level": "Уровень",
+    "level_n": "Уровень {n}",
+    "next_level": "Дальше",
+    "level_desc_1": "Обучение и первая ночь",
+    "level_desc_2": "Без обучения, мышей больше",
+    "level_desc_3": "Самая тяжёлая ночь: 4 волны и сильный король",
+    "first_mice": "Первые мыши"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -99,7 +106,14 @@
     "stat_time": "Уақыт",
     "new_best": "Жаңа рекорд!",
     "ice": "Мұз: тышқандар тайғанайды",
-    "boss_near": "Жер дірілдейді..."
+    "boss_near": "Жер дірілдейді...",
+    "level": "Деңгей",
+    "level_n": "{n}-деңгей",
+    "next_level": "Келесі",
+    "level_desc_1": "Үйрену және алғашқы түн",
+    "level_desc_2": "Үйренусіз, тышқандар көбірек",
+    "level_desc_3": "Ең ауыр түн: 4 толқын және күшті патша",
+    "first_mice": "Алғашқы тышқандар"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -150,6 +164,13 @@
     "stat_time": "Time",
     "new_best": "New record!",
     "ice": "Ice: mice slide",
-    "boss_near": "The ground is shaking..."
+    "boss_near": "The ground is shaking...",
+    "level": "Level",
+    "level_n": "Level {n}",
+    "next_level": "Next",
+    "level_desc_1": "Tutorial and the first night",
+    "level_desc_2": "No tutorial, more mice",
+    "level_desc_3": "The hardest night: 4 waves and a strong king",
+    "first_mice": "First mice"
   }
 }
