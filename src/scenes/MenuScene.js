@@ -28,7 +28,8 @@ export default class MenuScene extends Phaser.Scene {
     }
 
     // наши герои: Мари и Щелкунчик у ёлки, Мышиный король у шахты
-    const mari = Mari.pose(this, 395, 655, 'mari_idle1', 1);
+    // герои крупно и на переднем плане (depth выше панели и снега)
+    const mari = Mari.pose(this, 370, 700, 'mari_idle1', 1.6, 60);
     this.tweens.add({ targets: mari, angle: 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.time.addEvent({
       delay: 2600, loop: true, callback: () => {
@@ -36,13 +37,13 @@ export default class MenuScene extends Phaser.Scene {
         this.time.delayedCall(700, () => mari.setTexture('mari_idle1'));
       }
     });
-    this.add.ellipse(485, 664, 70, 14, 0x000000, 0.25);
-    this.add.image(485, 666, 'nut_idle').setOrigin(0.5, 1);
-    this.add.ellipse(1010, 650, 110, 18, 0x000000, 0.3);
-    const king = this.add.image(1010, 652, 'king_front').setOrigin(0.5, 1).setScale(0.95);
-    this.tweens.add({ targets: king, scaleY: 0.98, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.add.image(905, 676, 'mouse7').setFlipX(true).setOrigin(0.5, 1).setScale(0.9);
-    this.add.image(1110, 680, 'miner1').setFlipX(true).setOrigin(0.5, 1).setScale(0.75);
+    this.add.ellipse(470, 706, 110, 20, 0x000000, 0.3).setDepth(59);
+    this.add.image(470, 710, 'nut_idle').setOrigin(0.5, 1).setScale(1.5).setDepth(61);
+    this.add.ellipse(1015, 700, 170, 26, 0x000000, 0.3).setDepth(59);
+    const king = this.add.image(1015, 704, 'king_front').setOrigin(0.5, 1).setScale(1.4).setDepth(60);
+    this.tweens.add({ targets: king, scaleY: 1.44, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.image(880, 704, 'mouse7').setFlipX(true).setOrigin(0.5, 1).setScale(1.3).setDepth(61);
+    this.add.image(1165, 708, 'miner1').setFlipX(true).setOrigin(0.5, 1).setScale(1.15).setDepth(61);
 
     // название
     const titleStyle = {

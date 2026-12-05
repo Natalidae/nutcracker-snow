@@ -97,7 +97,7 @@ export default class GameScene extends Phaser.Scene {
     // Щелкунчик стоит рядом с ёлкой и сам бегает драться
     this.nutcracker = new Nutcracker(this, GRID_X + CELL * 1.6, GRID_Y + 3 * CELL + 50);
     // Мари стоит у основания ёлки слева, не на клетках для построек
-    this.mari = new Mari(this, 22, treeBottom + 22);
+    this.mari = new Mari(this, 36, treeBottom + 34);
 
     // слои для страшных эффектов (под интерфейсом)
     this.darkness = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0).setDepth(980);

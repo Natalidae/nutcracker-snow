@@ -5,7 +5,7 @@ import { playSound } from '../sound.js';
 // Щелкунчик. Сам бегает по полю и бьёт мышей саблей.
 // Сначала бежит к мыши, которая ближе всех к ёлке. Если мышей нет - идёт домой к ёлке.
 // Бьёт слабо (1 урон), главная защита - снеговики.
-const SCALE = 0.62;
+const SCALE = 0.8;
 
 export default class Nutcracker {
   constructor(scene, x, y) {

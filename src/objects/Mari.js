@@ -2,7 +2,7 @@
 // спокойно - покачивается и иногда машет Щелкунчику,
 // мыши близко к ёлке или король поджёг постройку - пугается и подпрыгивает,
 // рассвет - радуется, поражение - плачет.
-const SCALE = 0.62;
+const SCALE = 0.8;
 const DANGER_COLS = 3;      // мышь ближе этого числа клеток к ёлке - страшно
 const SCARED_TIME = 1.3;    // сколько секунд пугается
 const WAVE_EVERY = 7;       // раз в сколько секунд машет Щелкунчику
@@ -120,8 +120,9 @@ export default class Mari {
   }
 
   // для меню и экрана результата: картинка Мари без логики
-  static pose(scene, x, y, texture, scale) {
-    scene.add.ellipse(x, y - 2, 60 * (scale || SCALE), 12, 0x000000, 0.25);
-    return scene.add.image(x, y, texture).setOrigin(0.5, 1).setScale(scale || SCALE);
+  static pose(scene, x, y, texture, scale, depth) {
+    const size = scale || SCALE;
+    const shadow = scene.add.ellipse(x, y - 2, 60 * size, 12 * size, 0x000000, 0.25).setDepth((depth || 0) - 1);
+    return scene.add.image(x, y, texture).setOrigin(0.5, 1).setScale(size).setDepth(depth || 0);
   }
 }

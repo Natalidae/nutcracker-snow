@@ -16,7 +16,7 @@ export default class Building {
       this.hp = SNOWMAN_HP;
       this.maxHp = SNOWMAN_HP;
       this.image = scene.add.image(this.x, this.y + 28, 'snowman').setOrigin(0.5, 0.97);
-      this.normalScale = 0.55;
+      this.normalScale = 0.64;
     } else {
       this.hp = WALL_HP;
       this.maxHp = WALL_HP;
