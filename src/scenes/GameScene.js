@@ -253,6 +253,9 @@ export default class GameScene extends Phaser.Scene {
     this.makeToolButton('snowman', 'snowman', SNOWMAN_PRICE, '1', WIDTH - 130, 0.38);
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
     this.createCartButton(WIDTH - 210);
+    // в начале боя шутка звучит дважды: на 2-й и 7-й секунде
+    this.cartTalk = null;
+    for (const at of [2, 7]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
     this.toolHint = this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
     this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.45).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
