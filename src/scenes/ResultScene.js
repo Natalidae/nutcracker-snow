@@ -26,13 +26,13 @@ export default class ResultScene extends Phaser.Scene {
       // сияющая ёлка
       const glow = this.softGlow(200, 500, 190, 0xfff0b0, 0.35);
       this.tweens.add({ targets: glow, alpha: 0.6, duration: 1200, yoyo: true, repeat: -1 });
-      this.add.image(200, 680, 'tree_nostar').setOrigin(0.5, 1).setScale(1.7);
-      this.add.image(200, 680 - 240 * 1.7 + 13 * 1.7, 'snowflake').setScale(1.6); // на ёлке снежинка
+      this.add.image(200, 680, 'tree_nostar_big').setOrigin(0.5, 1).setScale(1.7);
+      this.add.image(200, 680 - 248 * 1.7 + 15 * 1.7, 'snowflake').setScale(1.6); // на ёлке снежинка
 
       // Мари обнимает Щелкунчика (он снова деревянная игрушка)
       this.add.ellipse(1040, 704, 240, 30, 0x000000, 0.25);
-      this.add.image(1095, 708, 'nut_idle').setOrigin(0.5, 1).setScale(1.6).setTint(0xe8c08a);
-      const mari = this.add.image(1000, 712, 'mari_e4').setOrigin(0.5, 1).setScale(2);
+      this.add.image(1095, 708, 'nut_idle_big').setOrigin(0.5, 1).setScale(1.6).setTint(0xf3dcc0);
+      const mari = this.add.image(1000, 712, 'mari_e4_big').setOrigin(0.5, 1).setScale(2);
       this.tweens.add({ targets: mari, angle: 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       // сердечки над ними
       this.time.addEvent({
@@ -47,16 +47,16 @@ export default class ResultScene extends Phaser.Scene {
     } else {
       // ночь стала темнее, ёлка погасла
       this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x0a0420, 0.45);
-      this.add.image(200, 680, 'tree_nostar').setOrigin(0.5, 1).setScale(1.7).setTint(0x4a4560);   // звезду утащили
+      this.add.image(200, 680, 'tree_nostar_big').setOrigin(0.5, 1).setScale(1.7).setTint(0x4a4560);   // звезду утащили
 
       // Мари со сломанным Щелкунчиком сидит в сугробе
-      this.add.image(300, 700, 'mari_sad').setOrigin(0.5, 1).setScale(1.6).setTint(0xc8c0e0);
-      this.add.image(300, 722, 'drift_mid').setOrigin(0.5, 1).setScale(1.9).setTint(0xb8b0d8);
+      this.add.image(300, 700, 'mari_sad_big').setOrigin(0.5, 1).setScale(1.6).setTint(0xc8c0e0);
+      this.add.image(300, 722, 'drift_mid_big').setOrigin(0.5, 1).setScale(1.9).setTint(0xb8b0d8);
 
       // Мышиный король торжествует с похищенной звездой
-      this.add.image(925, 704, 'mouse7').setFlipX(true).setOrigin(0.5, 1).setScale(1.45);
-      this.add.image(1215, 712, 'miner1').setFlipX(true).setOrigin(0.5, 1).setScale(1.35);
-      const king = this.add.image(1075, 712, 'king_front').setOrigin(0.5, 1).setScale(1.6);
+      this.add.image(925, 704, 'mouse7_big').setFlipX(true).setOrigin(0.5, 1).setScale(1.45);
+      this.add.image(1215, 712, 'miner1_big').setFlipX(true).setOrigin(0.5, 1).setScale(1.35);
+      const king = this.add.image(1075, 712, 'king_front_big').setOrigin(0.5, 1).setScale(1.6);
       this.tweens.add({ targets: king, y: 704, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const starGlow = this.softGlow(1000, 385, 70, 0xffd34d, 0.5);
       const star = this.add.image(1000, 385, 'star').setScale(2.8);

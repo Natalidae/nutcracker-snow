@@ -92,8 +92,8 @@ export default class GameScene extends Phaser.Scene {
     const treeBottom = GRID_Y + 5 * CELL;
     const treeScale = 1.1;
     this.tree = this.add.image(treeX, treeBottom, 'tree_nostar').setOrigin(0.5, 1).setScale(treeScale).setDepth(treeBottom);
-    // звезда: центр звезды на картинке ёлки - 13 пикселей от верха
-    this.star = this.add.image(treeX, treeBottom - 240 * treeScale + 13 * treeScale, 'star').setScale(treeScale * 1.2).setDepth(treeBottom + 1);
+    // звезда: центр звезды на картинке ёлки - 16 пикселей от верха (высота 249)
+    this.star = this.add.image(treeX, treeBottom - 249 * treeScale + 16 * treeScale, 'star').setScale(treeScale * 1.2).setDepth(treeBottom + 1);
     // Щелкунчик стоит рядом с ёлкой и сам бегает драться
     this.nutcracker = new Nutcracker(this, GRID_X + CELL * 1.6, GRID_Y + 3 * CELL + 50);
     // Мари стоит у основания ёлки слева, не на клетках для построек

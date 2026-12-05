@@ -20,7 +20,7 @@ export default class BootScene extends Phaser.Scene {
 
     // фоны: Караганда ночью (игра) и меню
     this.load.image('bg', 'assets/bg_karaganda.png');
-    this.load.image('menu_bg', 'assets/menu.jpg');
+    this.load.image('menu_bg', 'assets/menu_px.png'); // пиксельная версия menu.jpg
 
     // новые спрайты (PNG, вырезаны из sprayt.jpg и sprayt mari.jpg)
     const sprites = [
@@ -41,6 +41,13 @@ export default class BootScene extends Phaser.Scene {
       this.load.image(sprites[i], 'assets/sprites/' + sprites[i] + '.png');
     }
 
+    // крупные версии для меню и экрана результата (пиксель мельче, чтобы на экране был того же размера)
+    const big = ['mari_idle1', 'mari_cheer', 'mari_e4', 'mari_sad', 'nut_idle', 'king_front', 'mouse7', 'miner1',
+      'drift_mid', 'tree', 'tree_nostar'];
+    for (let i = 0; i < big.length; i++) {
+      this.load.image(big[i] + '_big', 'assets/sprites/' + big[i] + '_big.png');
+    }
+
     // старые ключи теперь смотрят на новые картинки (код игры не меняется)
     this.load.image('nutcracker', 'assets/sprites/nut_idle.png');
     this.load.image('nut_run1', 'assets/sprites/nut_run1.png'); // кадры бега
@@ -59,10 +66,11 @@ export default class BootScene extends Phaser.Scene {
 
     // SVG, которые остались как были: для SVG обязательно размер из viewBox
     this.load.svg('saber', 'assets/saber.svg', { width: 24, height: 80 });
-    this.load.svg('snowball', 'assets/snowball.svg', { width: 64, height: 64 });
-    this.load.svg('snowflake', 'assets/snowflake.svg', { width: 32, height: 32 });
-    this.load.svg('heart', 'assets/heart.svg', { width: 32, height: 32 });
-    this.load.svg('candle', 'assets/candle.svg', { width: 32, height: 56 });
+    // снежок, снежинка, сердечко и свеча - пиксельные PNG из старых SVG (того же размера)
+    this.load.image('snowball', 'assets/sprites/snowball.png');
+    this.load.image('snowflake', 'assets/sprites/snowflake.png');
+    this.load.image('heart', 'assets/sprites/heart.png');
+    this.load.image('candle', 'assets/sprites/candle.png');
     this.load.svg('tile_path', 'assets/tile_path.svg', { width: 64, height: 64 });
 
     // звуки
@@ -80,6 +88,21 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // пиксель-арт: без размытия при масштабировании
+    const keys = this.textures.getTextureKeys();
+    for (let i = 0; i < keys.length; i++) {
+      this.textures.get(keys[i]).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+
+    // персонажи нарисованы пиксель-артом: увеличиваем без размытия
+    const pixelKeys = this.textures.getTextureKeys();
+    for (let i = 0; i < pixelKeys.length; i++) {
+      const key = pixelKeys[i];
+      if (key === 'bg' || key === 'menu_bg' || key.indexOf('tile_') === 0) continue;
+      if (this.textures.get(key).source[0].image instanceof HTMLImageElement && !key.match(/^(saber|snowball|snowflake|heart|candle)$/)) {
+        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      }
+    }
     setTexts(this.cache.json.get('texts'));
     loadSavedLanguage();
     this.scene.start('Menu');
