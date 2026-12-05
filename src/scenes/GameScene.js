@@ -254,7 +254,7 @@ export default class GameScene extends Phaser.Scene {
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
     this.createCartButton(WIDTH - 210);
     // в начале боя шутка звучит дважды: на 2-й и 7-й секунде
-    this.cartTalk = null;
+    this.cartTalk = this.mariBubble = null;
     for (const at of [2, 7]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
     this.toolHint = this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
@@ -1231,20 +1231,20 @@ export default class GameScene extends Phaser.Scene {
   // «Мари, где вагонетка?!» - «Где? Где? В Караганде!»; новый диалог, только когда старый закончился
   whereIsCart() {
     if (this.cartTalk?.some(b => b.active)) return;
-    const nut = this.nutcracker.image, mari = this.mari.image;
     this.cartTalk = [
-      this.speech(nut.x, nut.y - nut.displayHeight - 6, t('cart_where'), '#3a1a00', 0),
-      this.speech(mari.x, mari.y - mari.displayHeight - 6, t('cart_karaganda'), '#5a0040', 1.1)
+      this.speech(this.nutcracker.image, t('cart_where'), '#3a1a00', 0),
+      this.speech(this.mari.image, t('cart_karaganda'), '#5a0040', 1.1)
     ];
   }
 
-  speech(x, y, text, color, delay) {
+  // облачко над головой героя; место считаем в момент появления - герой мог уйти
+  speech(who, text, color, delay) {
     const bubble = this.add.text(0, 0, text, {
       fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color, backgroundColor: '#fff4e0'
     }).setOrigin(0.5, 1).setPadding(10, 6).setDepth(1003).setVisible(false);
     const half = bubble.width / 2 + 8;
-    bubble.setPosition(Phaser.Math.Clamp(x, half, WIDTH - half), Math.max(y, bubble.height + 4));
     this.time.delayedCall(delay * 1000, () => {
+      bubble.setPosition(Phaser.Math.Clamp(who.x, half, WIDTH - half), Math.max(who.y - who.displayHeight - 6, bubble.height + 4));
       bubble.setVisible(true).setScale(0.6);
       this.tweens.add({ targets: bubble, scale: 1, duration: 180, ease: 'Back.Out' });
       playSound(this, 'click');
@@ -1265,6 +1265,14 @@ export default class GameScene extends Phaser.Scene {
       image: this.add.image(GRID_X + CELL + 20, y + 24, 'cart').setOrigin(0.5, 1).setScale(0.95).setDepth(y + 24)
     };
     playSound(this, 'build');
+    // иногда, не каждый раз: Караганда - родина Головкина
+    if (Math.random() < 0.4) this.time.delayedCall(400, () => this.mariSay('cart_uppercut'));
+  }
+
+  // реплика Мари; пока висит прошлая - молчит
+  mariSay(key, delay = 0) {
+    if (this.gameOver || this.cartTalk?.some(b => b.active) || this.mariBubble?.active) return;
+    this.mariBubble = this.speech(this.mari.image, t(key), '#5a0040', delay);
   }
 
   updateCart(dt) {
@@ -1297,6 +1305,12 @@ export default class GameScene extends Phaser.Scene {
         m.stun = Math.max(m.stun, 1);
         this.floatText(m.x, m.y - 80, String(CART_KING_DAMAGE), '#ffe7a8');
         this.damageMouse(m, CART_KING_DAMAGE);
+        // король хвастается, Мари ставит его на место
+        if (!m.dead) {
+          this.kingSay('king_champion');
+          this.mariBubble?.destroy();
+          this.mariSay(Math.random() < 0.5 ? 'mari_gena_1' : 'mari_gena_2', 0.9);
+        }
       } else {
         this.damageMouse(m, m.hp);
       }

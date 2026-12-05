@@ -93,7 +93,11 @@
     "cart_pick_row": "Кликни по ряду — Мари пустит вагонетку (Esc — отмена)",
     "cart_wait": "Вагонетка через {n} с",
     "cart_where": "Мари, где вагонетка?!",
-    "cart_karaganda": "Где? Где? В Караганде!"
+    "cart_karaganda": "Где? Где? В Караганде!",
+    "cart_uppercut": "Это не вагонетка, это головкинский апперкот!",
+    "king_champion": "Я чемпион!",
+    "mari_gena_1": "Гена — чемпион, а ты так, грызун!",
+    "mari_gena_2": "Гена бы так не пропустил!"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -189,7 +193,11 @@
     "cart_pick_row": "Қатарды бас — Мари вагонеткасын жібереді (Esc — болдырмау)",
     "cart_wait": "Вагонетка {n} с кейін",
     "cart_where": "Мари, вагонетка қайда?!",
-    "cart_karaganda": "Қайда? Қайда? Қарағандыда!"
+    "cart_karaganda": "Қайда? Қайда? Қарағандыда!",
+    "cart_uppercut": "Бұл вагонетка емес, Головкиннің апперкоты!",
+    "king_champion": "Мен чемпионмын!",
+    "mari_gena_1": "Гена — чемпион, ал сен жай кеміргішсің!",
+    "mari_gena_2": "Гена мұндайды өткізбес еді!"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -285,6 +293,10 @@
     "cart_pick_row": "Click a row — Marie pushes the cart (Esc to cancel)",
     "cart_wait": "Cart ready in {n}s",
     "cart_where": "Marie, where is the cart?!",
-    "cart_karaganda": "Where? Where? In Karaganda!"
+    "cart_karaganda": "Where? Where? In Karaganda!",
+    "cart_uppercut": "That's no cart, that's a Golovkin uppercut!",
+    "king_champion": "I'm the champion!",
+    "mari_gena_1": "Gena is the champion, you're just a rodent!",
+    "mari_gena_2": "Gena would never miss that one!"
   }
 }
