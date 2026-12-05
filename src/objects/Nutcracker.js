@@ -92,7 +92,7 @@ export default class Nutcracker {
     let best = null;
     let bestSteps = 9999;
     for (const m of scene.mice) {
-      if (m.dead || m.running || m.x - this.homeX > NUT_GUARD) continue;
+      if (m.dead || m.running || m.helmet || m.x - this.homeX > NUT_GUARD) continue;
       const col = m.currentCol();
       const row = m.currentRow();
       // мышь ещё за краем поля - считаем, что до ёлки далеко

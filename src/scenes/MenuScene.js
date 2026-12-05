@@ -112,6 +112,14 @@ export default class MenuScene extends Phaser.Scene {
       this.add.text(CX, 648, `🏆 ${t('hud_best')}: ${best}`, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
     }
 
+    this.add.text(20, 20, '★ ' + t('credits'), {
+      fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#1c1438'
+    }).setPadding(14, 6).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+      if (this.settings) return;
+      playSound(this, 'click');
+      this.scene.start('Credits');
+    });
+
     const soundButton = this.add.text(WIDTH - 20, 20, this.sound.mute ? '🔇' : '🔊', { fontFamily: FONT, fontSize: '26px' })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true });
     soundButton.on('pointerdown', () => {

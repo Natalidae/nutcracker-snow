@@ -82,7 +82,14 @@
     "resume": "Продолжить",
     "quit_menu": "Выйти в меню",
     "quit_warn": "Если выйти, прогресс уровня пропадёт",
-    "on_ice": "Лёд — тут не построишь"
+    "on_ice": "Лёд — тут не построишь",
+    "credits": "Авторы",
+    "credits_team": "Авторы игры",
+    "credits_music": "Музыка",
+    "credits_sounds": "Звуки",
+    "credits_engine": "Движок",
+    "credits_back": "В меню",
+    "miner_hint": "Шахтёры в касках! Снежки отскакивают — бей комом или супер-ударом"
   },
   "kk": {
     "title": "Щелкунчик: Ақ түн",
@@ -167,7 +174,14 @@
     "resume": "Жалғастыру",
     "quit_menu": "Мәзірге шығу",
     "quit_warn": "Шықсаң, деңгей прогресі жоғалады",
-    "on_ice": "Мұз — мұнда салуға болмайды"
+    "on_ice": "Мұз — мұнда салуға болмайды",
+    "credits": "Авторлар",
+    "credits_team": "Ойын авторлары",
+    "credits_music": "Музыка",
+    "credits_sounds": "Дыбыстар",
+    "credits_engine": "Қозғалтқыш",
+    "credits_back": "Мәзірге",
+    "miner_hint": "Каскалы кеншілер! Қар лақтыру өтпейді — домалақпен не супер-соққымен ұр"
   },
   "en": {
     "title": "Nutcracker: The White Night",
@@ -252,6 +266,13 @@
     "resume": "Resume",
     "quit_menu": "Quit to menu",
     "quit_warn": "Quitting loses this level’s progress",
-    "on_ice": "Ice — can’t build here"
+    "on_ice": "Ice — can’t build here",
+    "credits": "Credits",
+    "credits_team": "Made by",
+    "credits_music": "Music",
+    "credits_sounds": "Sounds",
+    "credits_engine": "Engine",
+    "credits_back": "Back to menu",
+    "miner_hint": "Miners in helmets! Snowballs bounce off — use a snowball roll or the super strike"
   }
 }

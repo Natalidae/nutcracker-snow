@@ -17,7 +17,7 @@ export default class Mouse {
     this.running = false;    // король побеждён - бегут обратно в шахту
     this.stun = 0;
     this.frozen = false;
-    this.helmet = type === 'miner';  // каска держит первый снежок снеговика
+    this.helmet = type === 'miner';  // от каски снежки отскакивают: шахтёра берут только ком и супер-удар
 
     // появляется за правым краем поля и идёт в клетку SPAWN_COL
     this.x = GRID_X + COLS * CELL + 30;
@@ -38,6 +38,15 @@ export default class Mouse {
     this.glow = null;
     if (type === 'candle' || type === 'king') {
       this.glow = scene.add.circle(this.x, this.y, type === 'king' ? CELL * 1.6 : CELL * 1.5, 0xff9d2e, 0.13);
+    }
+
+    // фонарик на каске шахтёра
+    this.lamp = null;
+    if (this.helmet) {
+      this.lamp = scene.add.container(0, 0, [
+        scene.add.circle(0, 0, 14, 0xffe08a, 0.18),
+        scene.add.circle(0, 0, 4, 0xfff4c0, 0.95)
+      ]);
     }
 
     this.bar = scene.add.graphics().setDepth(900);
@@ -132,6 +141,9 @@ export default class Mouse {
     }
     this.image.setPosition(this.x, this.y - bounce).setDepth(this.y);
     this.glow?.setPosition(this.x, this.y).setDepth(1);
+    // фонарик спереди каски: спрайт смотрит влево, когда flipX
+    const ahead = this.image.flipX ? -1 : 1;
+    this.lamp?.setPosition(this.x + ahead * 12, this.y - bounce - 61).setDepth(this.y + 1);
 
     this.bar.clear();
     if (this.hp < this.maxHp && !this.running) {
@@ -159,5 +171,6 @@ export default class Mouse {
     this.image.destroy();
     this.bar.destroy();
     this.glow?.destroy();
+    this.lamp?.destroy();
   }
 }

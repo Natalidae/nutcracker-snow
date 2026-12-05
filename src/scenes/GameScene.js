@@ -78,7 +78,8 @@ export default class GameScene extends Phaser.Scene {
       kingBubble: null,
       paused: false,
       pauseBox: null,
-      shieldShown: false
+      shieldShown: false,
+      minerHintShown: false
     });
 
     // на лёгкой выкидываем каждую skip-ю мышь (короля никогда)
@@ -88,6 +89,7 @@ export default class GameScene extends Phaser.Scene {
       .sort((a, b) => a.time - b.time);
 
     this.add.image(WIDTH / 2, HEIGHT / 2, 'bg').setDepth(-10);
+    this.decorateMine();
 
     // grid[row][col] - постройка или null; картинка-подложка только у льда
     this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -166,6 +168,37 @@ export default class GameScene extends Phaser.Scene {
     }
 
     playMusic(this, 'music');
+  }
+
+  // шахтёрская Караганда на полосе над полем: штольня с рельсами, вагонетка, фонари, уголь.
+  // Только декор - стоит между фоном (-10) и линиями сетки (-6)
+  decorateMine() {
+    const ground = GRID_Y + 2;
+    const prop = (key, x, scale, tint) => {
+      const image = this.add.image(x, ground, key).setOrigin(0.5, 1).setScale(scale).setDepth(-7);
+      if (tint) image.setTint(tint);
+      return image;
+    };
+
+    const rails = this.add.graphics().setDepth(-8);
+    rails.fillStyle(0x4a3326, 1);
+    for (let x = 1060; x < WIDTH; x += 14) rails.fillRect(x, ground - 7, 6, 7);
+    rails.lineStyle(2, 0x8a8f9a, 1).lineBetween(1060, ground - 6, WIDTH, ground - 6).lineBetween(1060, ground - 2, WIDTH, ground - 2);
+
+    prop('mine', 990, 0.62);
+    prop('miner_cart', 1140, 0.7);
+    prop('rocks1', 1225, 0.7, 0x2c2a33);
+    prop('lamp', 895, 0.62);
+    prop('lamp', 280, 0.62);
+    prop('crate', 335, 0.62);
+    prop('rocks1', 390, 0.75, 0x2c2a33);
+
+    // тёплый свет фонарей мерцает (ADD - светит, а не закрашивает серым)
+    for (const x of [895, 280]) {
+      const light = this.add.graphics({ x, y: ground - 78 }).setDepth(-7).setBlendMode(Phaser.BlendModes.ADD);
+      for (let r = 30; r > 0; r -= 5) light.fillStyle(0xffb050, 0.07).fillCircle(0, 0, r);
+      this.tweens.add({ targets: light, alpha: 0.5, duration: Between(500, 900), yoyo: true, repeat: -1 });
+    }
   }
 
   // ---------- интерфейс ----------
@@ -510,12 +543,15 @@ export default class GameScene extends Phaser.Scene {
   }
 
   findTarget(snowman) {
+    // мышь без каски всегда важнее: в шахтёра снежок всё равно отскочит
     let best = null;
-    let bestDist = SNOWMAN_RANGE;
+    let bestScore = Infinity;
     for (const m of this.mice) {
       if (m.dead || m.running) continue;
       const d = Distance.Between(snowman.x, snowman.y, m.x, m.y);
-      if (d < bestDist) [best, bestDist] = [m, d];
+      if (d >= SNOWMAN_RANGE) continue;
+      const score = m.helmet ? d + 1000 : d;
+      if (score < bestScore) [best, bestScore] = [m, score];
     }
     return best;
   }
@@ -543,20 +579,34 @@ export default class GameScene extends Phaser.Scene {
         image.y += dy / dist * step;
         continue;
       }
-      this.puff(image.x, image.y, 0xffffff, 4);
-      image.destroy();
       s.dead = true;
-      playSound(this, 'hit', 0.4);
       if (target.helmet) {
-        // каска шахтёра держит один снежок, потом слетает
-        target.helmet = false;
-        this.floatText(target.x, target.y - 40, t('helmet'), '#ffd34d');
-        this.puff(target.x, target.y - 30, 0xffd34d, 6);
+        this.bounceOffHelmet(image, target);
         continue;
       }
+      this.puff(image.x, image.y, 0xffffff, 4);
+      image.destroy();
+      playSound(this, 'hit', 0.4);
       this.damageMouse(target, SNOWMAN_DAMAGE);
     }
     this.snowballs = this.snowballs.filter(s => !s.dead);
+  }
+
+  // снежок звякает о каску и улетает дугой назад; надпись не чаще раза в 2 сек на шахтёра
+  bounceOffHelmet(image, miner) {
+    const back = image.x < miner.x ? -1 : 1;
+    this.puff(image.x, image.y - 6, 0xffd34d, 4);
+    playSound(this, 'repair', 0.25);
+    this.tweens.add({ targets: image, x: image.x + back * 50, duration: 450, ease: 'Sine.easeOut' });
+    this.tweens.add({
+      targets: image, y: image.y - 40, duration: 220, yoyo: true, ease: 'Quad.easeOut',
+      onComplete: () => image.destroy()
+    });
+    this.tweens.add({ targets: image, alpha: 0, delay: 250, duration: 200 });
+    if (this.time.now - (miner.helmetSaid ?? -9999) > 2000) {
+      miner.helmetSaid = this.time.now;
+      this.floatText(miner.x, miner.y - 70, t('helmet'), '#ffd34d');
+    }
   }
 
   // ---------- волны и мыши ----------
@@ -588,6 +638,12 @@ export default class GameScene extends Phaser.Scene {
     } else {
       mouse.hp = mouse.maxHp = Math.max(1, Math.round(mouse.hp * this.diff.mouseHp));
       playSound(this, 'squeak', 0.3);
+    }
+    if (type === 'miner' && !this.minerHintShown) {
+      this.minerHintShown = true;
+      const hint = this.add.text(WIDTH / 2, 236, '⛑ ' + t('miner_hint'), outlined(20, '#ffd34d', { fontStyle: 'bold', strokeThickness: 4 }))
+        .setOrigin(0.5).setDepth(1003);
+      this.tweens.add({ targets: hint, alpha: 0, delay: 6000, duration: 600, onComplete: () => hint.destroy() });
     }
     mouse.speed *= this.diff.mouseSpeed;
   }

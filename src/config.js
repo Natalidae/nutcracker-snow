@@ -71,7 +71,7 @@ export const NUT_GUARD = 7 * CELL;  // дальше от ёлки не убег�
 // frames - кадры ходьбы из sprayt.jpg
 export const MOUSE_TYPES = {
   mouse: { image: 'mouse', frames: ['mouse7', 'mouse5'], hp: 4, speed: 46, damage: 1, score: 10, scale: 0.92 },
-  miner: { image: 'mouse_miner', frames: ['miner1', 'miner2', 'miner3', 'miner2'], hp: 9, speed: 32, damage: 1, score: 20, scale: 0.8 },
+  miner: { image: 'mouse_miner', frames: ['miner1', 'miner2', 'miner3', 'miner2'], hp: 6, speed: 28, damage: 1, score: 20, scale: 0.92 },
   candle: { image: 'mouse_candle', frames: ['candle1', 'candle2', 'candle3', 'candle2'], hp: 4, speed: 44, damage: 1, score: 15, scale: 0.78 },
   king: { image: 'mouse_king', frames: ['king_side'], hp: 75, speed: 18, damage: 5, score: 200, scale: 0.7 }
 };
@@ -80,7 +80,7 @@ export const KING_FIRE_EVERY = 10;
 export const FIRE_TIME = 4;
 export const FIRE_MELT = 2;
 
-export const ULT_CHARGE = 35;
+export const ULT_CHARGE = 25;
 export const ULT_DAMAGE = 8;
 export const BLIZZARD_TIME = 5;
 export const FREEZE_TIME = 4;
@@ -104,11 +104,11 @@ export const WAVES_2 = [
   { name: 1, start: 38, mice: [...makeGroups('mouse', 4, 5, 40, 10), ...makeGroups('miner', 1, 2, 62, 10)] },
   {
     name: 2, start: 90,
-    mice: [...makeGroups('mouse', 4, 6, 92, 12), ...makeGroups('miner', 4, 3, 96, 12), ...makeGroups('candle', 2, 1, 110, 14)]
+    mice: [...makeGroups('mouse', 4, 6, 92, 12), ...makeGroups('miner', 4, 2, 96, 12), ...makeGroups('candle', 2, 1, 110, 14)]
   },
   {
     name: 3, start: 146,
-    mice: [...makeGroups('mouse', 4, 5, 148, 11), ...makeGroups('miner', 3, 3, 151, 12), ...makeGroups('candle', 3, 2, 154, 12)]
+    mice: [...makeGroups('mouse', 4, 5, 148, 11), ...makeGroups('miner', 3, 2, 151, 12), ...makeGroups('candle', 3, 2, 154, 12)]
   },
   {
     name: 4, start: 206,
@@ -122,15 +122,15 @@ export const WAVES_3 = [
   { name: 1, start: 34, mice: [...makeGroups('mouse', 4, 5, 36, 10), ...makeGroups('miner', 2, 2, 52, 10)] },
   {
     name: 2, start: 86,
-    mice: [...makeGroups('mouse', 4, 5, 88, 11), ...makeGroups('miner', 3, 3, 92, 12), ...makeGroups('candle', 2, 2, 104, 12)]
+    mice: [...makeGroups('mouse', 4, 5, 88, 11), ...makeGroups('miner', 3, 2, 92, 12), ...makeGroups('candle', 2, 2, 104, 12)]
   },
   {
     name: 3, start: 142,
-    mice: [...makeGroups('mouse', 5, 5, 144, 11), ...makeGroups('miner', 4, 3, 147, 11), ...makeGroups('candle', 3, 2, 152, 12)]
+    mice: [...makeGroups('mouse', 5, 5, 144, 11), ...makeGroups('miner', 4, 2, 147, 11), ...makeGroups('candle', 3, 2, 152, 12)]
   },
   {
     name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }, ...makeGroups('mouse', 4, 4, 214, 10), ...makeGroups('candle', 3, 2, 218, 12), ...makeGroups('miner', 3, 2, 222, 12)]
+    mice: [{ type: 'king', time: 210 }, ...makeGroups('mouse', 4, 4, 214, 10), ...makeGroups('candle', 3, 2, 218, 12), ...makeGroups('miner', 2, 2, 222, 12)]
   }
 ];
 
