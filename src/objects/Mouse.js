@@ -17,7 +17,7 @@ export default class Mouse {
     this.running = false;    // король побеждён - бегут обратно в шахту
     this.stun = 0;
     this.frozen = false;
-    this.helmet = type === 'miner';  // от каски снежки отскакивают: шахтёра берут только ком и супер-удар
+    this.helmet = type === 'miner';  // от каски снежки отскакивают: шахтёра берут ком, супер-удар и сабля Щелкунчика
 
     // появляется за правым краем поля и идёт в клетку SPAWN_COL
     this.x = GRID_X + COLS * CELL + 30;
