@@ -1,0 +1,46 @@
+# Откуда звуки
+
+Все звуки обрезаны по длине, громкость выровнена, переведены в моно.
+Старые синтезированные звуки лежат в `art/old_audio/`.
+
+## Mixkit (Mixkit Sound Effects Free License, https://mixkit.co/license/#sfxFree)
+
+| Файл | Звук на mixkit.co | Номер |
+|---|---|---|
+| collect.wav | Fairy arcade sparkle | 866 |
+| gold.wav | Fairy magic sparkle | 871 |
+| throw.wav | Air woosh | 1489 |
+| hit.wav | Martial arts fast punch | 2047 |
+| squeak.wav | Mouse squeak | 1019 |
+| slash.wav | Swift Sword Strike | 2166 |
+| build.wav | Small wood plank pile drop | 3141 |
+| wave.wav | Drums of war | 2784 |
+| boss_intro.wav | Deep heartbeat impact | 498 |
+| roar.wav | Aggressive beast roar | 13 |
+| lose.wav | Magical game over | 1943 |
+| tree.wav | Christmas magic bell hit | 939 |
+| thunder.wav | Strong close thunder explosion | 1300 |
+| boom.wav | Fire explosion | 1343 |
+| smash.wav | Movie trailer epic impact | 2908 |
+| crumble.wav | Stones and rocks falling | 400 |
+| roll.wav | Footsteps on the snow | 539 |
+| melt.wav | Soft woosh fire | 1346 |
+| repair.wav | Magic sparkle touch | 3083 |
+| click.wav | Game click | 1114 |
+| deny.wav | Negative tone interface tap | 2569 |
+| fireball.wav | Fireball spell | 1347 |
+
+Страница звука: https://mixkit.co/free-sound-effects/ (поиск по названию).
+
+## OpenGameArt (CC0)
+
+| Файл | Название | Автор | Ссылка |
+|---|---|---|---|
+| boss_music.wav | Boss Battle Music (Epic Boss Battle, бесшовная петля) | SubspaceAudio (Juhani Junkala) | https://opengameart.org/content/boss-battle-music |
+| win.wav | Victory Fanfare | ARoachIFoundOnMyPillow | https://opengameart.org/content/victory-fanfare |
+
+## Свои
+
+| Файл | Что |
+|---|---|
+| music.mp3 | Фоновая музыка, сведена из записей с zvukipro.com (см. README) |

@@ -110,7 +110,7 @@ public/locales/i18n.json  тексты RU/KK/EN
 
 Мы использовали ИИ как инструмент и не скрываем этого:
 - **Код:** Написан командой Сагынбек Асель и Оразахун Наз. ИИ использовался только для дизайна (графика, тексты, презентация).
-- **Графика (SVG), переводы, синтезированные звуки и оформление презентации: сделаны с помощью ИИ.ИИ.
+- **Графика (SVG), переводы и оформление презентации: сделаны с помощью ИИ.ИИ.
 - **Баланс:** подобран автотестами с ботами.
 
 ## Ассеты и лицензии
@@ -119,5 +119,6 @@ public/locales/i18n.json  тексты RU/KK/EN
 |---|---|---|
 | Графика (SVG) | Сделана с помощью ИИ | Наша |
 | Фоновая музыка | Сведена из трёх записей с [zvukipro.com](https://zvukipro.com/situacii/2735-zvuki-schelkunchika.html), включая Марш из «Щелкунчика» П. И. Чайковского | Музыка Чайковского в общественном достоянии. |
-| Музыка босса и звуки | Синтезированы скриптом | Наша |
+| Звуки | [mixkit.co](https://mixkit.co/free-sound-effects/), список в `public/assets/audio/CREDITS.md` | Mixkit Sound Effects Free License |
+| Музыка босса, фанфары победы | [OpenGameArt](https://opengameart.org/content/boss-battle-music): Boss Battle Music (SubspaceAudio), [Victory Fanfare](https://opengameart.org/content/victory-fanfare) | CC0 |
 | Шрифт | Trebuchet MS / Arial | Системный |
