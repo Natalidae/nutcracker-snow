@@ -121,21 +121,18 @@ export const WAVES_2 = [
   }
 ];
 
-// 3 уровень: больше свечей, король крепче
+// 3 уровень: короткий, ~2 минуты на «Легко» - чтобы на демо успеть показать Мышиного короля.
+// Король выходит на ~40-й секунде, дальше его свита и последняя волна до рассвета.
 export const WAVES_3 = [
-  { name: 0, start: 0, mice: [{ type: 'mouse', time: 18 }, { type: 'mouse', time: 21 }, { type: 'mouse', time: 24 }] },
-  { name: 1, start: 34, mice: [...makeGroups('mouse', 4, 5, 36, 10), ...makeGroups('miner', 2, 2, 52, 10)] },
+  { name: 0, start: 0, mice: [{ type: 'mouse', time: 8 }, { type: 'mouse', time: 11 }, { type: 'mouse', time: 14 }] },
+  { name: 1, start: 20, mice: [...makeGroups('mouse', 3, 4, 22, 9), ...makeGroups('miner', 2, 2, 28, 10)] },
   {
-    name: 2, start: 86,
-    mice: [...makeGroups('mouse', 4, 5, 88, 11), ...makeGroups('miner', 3, 2, 92, 12), ...makeGroups('candle', 2, 2, 104, 12)]
+    name: 'boss', start: 48,
+    mice: [{ type: 'king', time: 51.6 }, ...makeGroups('mouse', 3, 4, 57, 10), ...makeGroups('candle', 2, 2, 62, 12), ...makeGroups('miner', 2, 2, 66, 12)]
   },
   {
-    name: 3, start: 142,
-    mice: [...makeGroups('mouse', 5, 5, 144, 11), ...makeGroups('miner', 4, 2, 147, 11), ...makeGroups('candle', 3, 2, 152, 12)]
-  },
-  {
-    name: 'boss', start: 206.4,
-    mice: [{ type: 'king', time: 210 }, ...makeGroups('mouse', 4, 4, 214, 10), ...makeGroups('candle', 3, 2, 218, 12), ...makeGroups('miner', 2, 2, 222, 12)]
+    name: 3, start: 100,
+    mice: [...makeGroups('mouse', 3, 4, 102, 9), ...makeGroups('miner', 2, 2, 106, 10), ...makeGroups('candle', 1, 2, 110, 10)]
   }
 ];
 
@@ -160,7 +157,7 @@ export const WAVES_1 = [
 export const LEVELS = [
   { number: 1, startSnow: START_SNOW + 30, kingHp: 75, tutorial: true, ice: ICE_CELLS, waves: WAVES_1, dawn: 125, barrels: BARRELS_1 },
   { number: 2, startSnow: 50, kingHp: 80, tutorial: false, ice: ICE_CELLS_2, waves: earlier(WAVES_2, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_2 },
-  { number: 3, startSnow: 50, kingHp: 85, tutorial: false, ice: ICE_CELLS_3, waves: earlier(WAVES_3, 8, false), dawn: DAWN_TIME - 8, barrels: BARRELS_3 }
+  { number: 3, startSnow: 80, kingHp: 55, tutorial: false, ice: ICE_CELLS_3, waves: WAVES_3, dawn: 150, barrels: BARRELS_3 }
 ];
 
 // speed - ночь быстрее (НЕ легче: снежинки падают в реальном времени, снега за волну меньше)
