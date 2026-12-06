@@ -30,11 +30,11 @@ const cellY = row => GRID_Y + row * CELL + CELL / 2;
 const outlined = (size, color, extra = {}) =>
   ({ fontFamily: FONT, fontSize: size + 'px', color, stroke: '#0b1d3a', strokeThickness: 3, ...extra });
 
-const BUBBLE_TIME = 3.6;   // сколько секунд висит реплика
+const BUBBLE_TIME = 5.5;   // сколько секунд висит реплика
 // реплики обычных мышей: с какой секунды ночи
 const MOUSE_LINES = [
-  { key: 'mouse_belka', at: 17 },
-  { key: 'mouse_maikuduk', at: 35 }
+  { key: 'mouse_belka', at: 24 },
+  { key: 'mouse_maikuduk', at: 45 }
 ];
 
 export default class GameScene extends Phaser.Scene {
@@ -263,9 +263,9 @@ export default class GameScene extends Phaser.Scene {
     this.makeToolButton('snowman', 'snowman', SNOWMAN_PRICE, '1', WIDTH - 130, 0.38);
     this.makeToolButton('wall', 'snow_wall', WALL_PRICE, '2', WIDTH - 50, 0.5);
     this.createCartButton(WIDTH - 210);
-    // в начале боя шутка звучит дважды: на 2-й и 8-й секунде
+    // в начале боя шутка звучит дважды: на 2-й и 10-й секунде
     this.cartTalk = this.mariBubble = null;
-    for (const at of [2, 8]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
+    for (const at of [2, 10]) this.time.delayedCall(at * 1000, () => { if (!this.gameOver) this.whereIsCart(); });
     this.toolHint = this.add.text(cx, 206, t('tool_hint'), outlined(14, '#dfe8ff')).setOrigin(0.5).setDepth(1001);
 
     this.hintBox = this.add.rectangle(cx, 150, 640, 64, 0x050f24, 0.45).setDepth(1000).setStrokeStyle(2, 0xffe7a8);
@@ -356,9 +356,10 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: banner, alpha: 0, delay: seconds * 1000, duration: 500 });
   }
 
-  floatText(x, y, text, color) {
+  // hold - сколько мс надпись висит на месте, прежде чем уплыть вверх и погаснуть
+  floatText(x, y, text, color, hold = 0) {
     const label = this.add.text(x, y, text, outlined(16, color, { fontStyle: 'bold' })).setOrigin(0.5).setDepth(1003);
-    this.tweens.add({ targets: label, y: y - 30, alpha: 0, duration: 800, onComplete: () => label.destroy() });
+    this.tweens.add({ targets: label, y: y - 30, alpha: 0, delay: hold, duration: 800, onComplete: () => label.destroy() });
   }
 
   puff(x, y, color, count) {
@@ -657,9 +658,9 @@ export default class GameScene extends Phaser.Scene {
       onComplete: () => image.destroy()
     });
     this.tweens.add({ targets: image, alpha: 0, delay: 250, duration: 200 });
-    if (this.time.now - (miner.helmetSaid ?? -9999) > 2000) {
+    if (this.time.now - (miner.helmetSaid ?? -9999) > 3500) {
       miner.helmetSaid = this.time.now;
-      this.floatText(miner.x, miner.y - 70, t('helmet'), '#ffd34d');
+      this.floatText(miner.x, miner.y - 70, t('helmet'), '#ffd34d', 1800);
     }
   }
 

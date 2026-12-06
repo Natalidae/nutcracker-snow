@@ -81,13 +81,13 @@ export default class MenuScene extends Phaser.Scene {
       .on('pointerout', () => drawPlay(false))
       .on('pointerdown', () => {
         playSound(this, 'click');
-        this.scene.start('Intro');
+        this.startGame();
       });
     this.input.keyboard.on('keydown-ENTER', () => {
-      if (!this.settings) this.scene.start('Intro');
+      if (!this.settings) this.startGame();
     });
 
-    this.settingsButton = this.add.text(CX, 540, this.settingsLabel(), {
+    this.settingsButton = this.add.text(CX, 532, this.settingsLabel(), {
       fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: '#1c1438'
     }).setOrigin(0.5).setPadding(14, 6).setInteractive({ useHandCursor: true });
     this.settingsButton.on('pointerdown', () => {
@@ -95,9 +95,24 @@ export default class MenuScene extends Phaser.Scene {
       this.openSettings();
     });
 
-    this.add.text(CX - 75, 595, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
+    // выбор уровня: можно сразу перейти, например, на 3-й
+    this.add.text(CX - 75, 577, t('level') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
+    const levelButtons = [1, 2, 3].map((n, i) => this.add.text(CX - 40 + i * 55, 577, String(n), {
+      fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff'
+    }).setOrigin(0.5).setPadding(12, 5).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        if (this.settings) return;
+        playSound(this, 'click');
+        this.registry.set('menuLevel', n);
+        paintLevels();
+      }));
+    const paintLevels = () => levelButtons.forEach((b, i) =>
+      b.setBackgroundColor(i + 1 === this.selectedLevel() ? '#5a43b0' : '#1c1438'));
+    paintLevels();
+
+    this.add.text(CX - 75, 622, t('language') + ':', { fontFamily: FONT, fontSize: '18px', color: '#dcd0ff' }).setOrigin(1, 0.5);
     ['ru', 'kk', 'en'].forEach((lang, i) => {
-      this.add.text(CX - 40 + i * 55, 595, lang.toUpperCase(), {
+      this.add.text(CX - 40 + i * 55, 622, lang.toUpperCase(), {
         fontFamily: FONT, fontSize: '20px', color: '#ffffff', backgroundColor: lang === getLanguage() ? '#5a43b0' : '#1c1438'
       }).setOrigin(0.5).setPadding(8, 5).setInteractive({ useHandCursor: true })
         .on('pointerdown', () => {
@@ -109,7 +124,7 @@ export default class MenuScene extends Phaser.Scene {
     // общий рекорд = сумма рекордов трёх уровней
     const best = [1, 2, 3].reduce((sum, n) => sum + (Number(load('nutcracker-best-' + n)) || 0), 0);
     if (best > 0) {
-      this.add.text(CX, 648, `🏆 ${t('hud_best')}: ${best}`, { fontFamily: FONT, fontSize: '20px', color: '#ffe7a8' }).setOrigin(0.5);
+      this.add.text(CX, 664, `🏆 ${t('hud_best')}: ${best}`, { fontFamily: FONT, fontSize: '18px', color: '#ffe7a8' }).setOrigin(0.5);
     }
 
     this.add.text(20, 20, '★ ' + t('credits'), {
@@ -127,7 +142,19 @@ export default class MenuScene extends Phaser.Scene {
       soundButton.setText(this.sound.mute ? '🔇' : '🔊');
     });
 
-    this.add.text(CX, 680, t('easter_1') + ' ❄', { fontFamily: FONT, fontSize: '14px', color: '#b8a8e8' }).setOrigin(0.5);
+    this.add.text(CX, 711, t('easter_1') + ' ❄', { fontFamily: FONT, fontSize: '14px', color: '#b8a8e8' }).setOrigin(0.5);
+  }
+
+  selectedLevel() {
+    return this.registry.get('menuLevel') || 1;
+  }
+
+  // 1-й уровень начинается с пролога, 2-й и 3-й сразу с боя
+  startGame() {
+    const level = this.selectedLevel();
+    if (level === 1) return this.scene.start('Intro');
+    playMusic(this, 'music');
+    this.scene.start('Game', { level });
   }
 
   settingsLabel() {
