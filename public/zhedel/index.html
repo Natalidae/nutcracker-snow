@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-mode="demo">
 <header class="top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/><path d="M4 21h9l3-5 4 9 3-6 3 2h10" fill="none" stroke="#d7262e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
@@ -58,9 +58,13 @@
   Люди, номера и ИИН вымышлены. Время в демо ускорено в 30 раз.
 </footer>
 
+<section class="bview" id="bview" aria-live="polite"></section>
+
 <div class="modal" id="modal" hidden></div>
+<div class="scanner" id="scanner" hidden></div>
 
 <script src="qrcode.js"></script>
+<script src="jsqr.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>

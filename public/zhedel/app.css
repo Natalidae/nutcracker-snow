@@ -343,3 +343,92 @@ details.box summary{cursor:pointer;font-size:12px;color:var(--c-mute);font-weigh
 .scr>.seg.lang button{flex:1;font-size:.85em!important;min-height:48px}
 .langrow{border:0!important;padding-top:0!important;margin-top:0!important;justify-content:flex-start;color:#5b6472}
 @media (max-width:899px){.langs{order:1;margin-left:auto}.guide{order:2}}
+
+/* ===== QR-браслет: сканер, помощь прохожему, режим медика ===== */
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap;min-height:3.2em}
+.tile.wide small{flex-basis:100%;margin-left:1.9em;margin-top:-.3em}
+.demo-br{display:grid;gap:.5em}
+.demo-br .tile{flex-direction:row;align-items:center;gap:.7em;min-height:0;padding:.5em .7em}
+.demo-br .mq{flex:none;width:3.6em;height:3.6em;display:block}
+.demo-br .mq svg{width:100%;height:100%;color:inherit}
+.demo-br span small{display:block}
+.fld textarea{font-size:max(16px,1em);border:2px solid #d5d9df;border-radius:12px;padding:.5em .65em;background:#fff;color:#12161c;width:100%;resize:vertical;line-height:1.35}
+.fld textarea:focus{border-color:#12161c;outline:none}
+.emerg .flags{display:flex;flex-wrap:wrap;gap:.3em}
+.emerg .tag{font-size:.75em;white-space:normal}
+.emerg .tag.r{background:var(--red-l);color:var(--red-d)}
+.emerg .tag.y{background:var(--amber-l);color:#7a5200}
+.emerg .tag.b{background:#e4ecfb;color:#1c4aa3}
+.seg.role{width:100%}
+.seg.role button{flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;font-size:.85em!important;min-height:2.9em;padding:.3em .5em;line-height:1.15}
+.seg.role svg{width:1.2em;height:1.2em;flex:none}
+.said{background:#eef4ff;border-radius:4px 18px 18px 18px;padding:.7em .9em;border-left:4px solid var(--blue)}
+.said small{display:block;font-size:.72em;font-weight:700;color:#1c4aa3;text-transform:uppercase;letter-spacing:.03em;margin-bottom:.2em}
+.said p{font-size:.95em;line-height:1.4;font-weight:500}
+.carry{background:var(--amber-l);border:2px solid var(--amber);border-radius:14px;padding:.6em .85em;display:grid;gap:.3em;font-size:.9em}
+.carry>b{font-size:.8em;text-transform:uppercase;letter-spacing:.03em;color:#7a5200}
+.bask{display:grid;gap:.4em;background:#f6f7f9;border-radius:14px;padding:.7em .8em}
+.bask>b{font-size:1.05em}
+.nw{white-space:nowrap}
+.bask .row .btn{min-height:2.8em}
+ol.aid{margin:0;padding:0;list-style:none;counter-reset:a;display:grid;gap:.55em}
+ol.aid li{counter-increment:a;position:relative;padding:.1em 0 .1em 2.3em;font-size:.9em;line-height:1.38}
+ol.aid li::before{content:counter(a);position:absolute;left:0;top:0;width:1.65em;height:1.65em;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.9em}
+.medlock{display:grid;gap:.6em;justify-items:start;background:#f6f7f9;border-radius:14px;padding:.8em}
+.medlock .send{width:100%}
+.sum.med{font-size:.88em}
+.sum.med .warn{padding:.3em .5em}
+.sum.med a{color:var(--blue);font-weight:700}
+.mnote{background:#fff;border:1px solid #d5d9df;border-radius:10px;padding:.45em .6em}
+.mwarns{display:grid;gap:.35em}
+.mwarns .w{background:var(--red-l);color:var(--red-d);border-radius:10px;padding:.45em .65em;font-size:.82em;font-weight:700}
+.mwarns .w.y{background:var(--amber-l);color:#7a5200}
+a.btn{text-decoration:none}
+
+/* сканер поверх всего */
+.scanner{position:fixed;inset:0;z-index:50;background:rgba(8,10,14,.92);display:grid;place-items:center;padding:16px}
+.scanner[hidden]{display:none}
+.sbox{width:min(440px,100%);display:grid;gap:12px;color:#fff;font-size:17px}
+.sview{position:relative;aspect-ratio:3/4;max-height:68dvh;border-radius:20px;overflow:hidden;background:#000}
+.sview video{width:100%;height:100%;object-fit:cover;display:block}
+.sframe{position:absolute;inset:18% 14%;border:4px solid #fff;border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:no-preference){.sframe::after{content:"";position:absolute;left:6%;right:6%;height:3px;background:var(--red);top:10%;animation:sweep 2s ease-in-out infinite alternate}}
+@keyframes sweep{to{top:88%}}
+.smsg{margin:0;text-align:center;font-weight:600}
+.sbox .btn.soft{background:#2b3038;color:#fff}
+
+/* отдельные страницы: браслет (#b-…, #e-…) и печать (#print) */
+.bview{display:none}
+body:not([data-mode=demo]) .top,body:not([data-mode=demo]) .tabs,body:not([data-mode=demo]) .stage,body:not([data-mode=demo]) .foot{display:none!important}
+body:not([data-mode=demo]) .bview{display:block;max-width:560px;margin:0 auto;padding:12px 12px 28px}
+body[data-mode=print] .bview{max-width:980px}
+.bhead{display:flex;align-items:center;gap:10px;padding:4px 4px 12px;flex-wrap:wrap}
+.bhead b{font-size:20px}
+.bhead .sp{flex:1}
+.bscreen{height:auto;min-height:0;border-radius:22px;border:1px solid var(--line);overflow:visible}
+.bscreen .scr{padding:18px 16px 22px}
+.bfoot{font-size:13px;color:var(--mute);text-align:center;margin:14px 8px 0}
+.bfoot a{color:inherit}
+.pnote{color:var(--mute);margin:0 4px 16px}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.label{margin:0;background:#fff;color:#12161c;border:2px solid #12161c;border-radius:18px;padding:14px;display:grid;justify-items:center;gap:8px;text-align:center;break-inside:avoid}
+.label .lq{width:100%;max-width:230px}
+.label .lq svg{width:100%;height:auto;display:block}
+.label figcaption{display:grid;gap:3px}
+.lt{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;color:var(--red);letter-spacing:.04em}
+.lt svg{width:22px;height:22px}
+.ln{font-size:18px}
+.lc{font-family:ui-monospace,monospace;font-weight:700;font-size:15px}
+.ls{font-size:12px;color:#3d4550;line-height:1.3}
+.labels.strip{margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.band{display:flex;align-items:center;gap:10px;background:#fff;color:#12161c;border:2px dashed #9aa4b2;border-radius:12px;padding:8px 12px;break-inside:avoid}
+.band .lq{width:96px;flex:none}
+.band .lq svg{width:100%;height:auto;display:block}
+.band span{font-weight:800;font-size:14px;line-height:1.25;font-family:ui-monospace,monospace}
+@media print{
+  .noprint{display:none!important}
+  body{background:#fff}
+  body[data-mode=print] .bview{max-width:none;padding:0}
+  .labels{grid-template-columns:repeat(3,1fr);gap:8mm}
+}
+.emerg header .small{white-space:nowrap}

@@ -124,7 +124,14 @@ const PEOPLE = {
      iin:'520314450128', birth:'1952-03-14', phone:'+7 701 555 01 23', filledBy:'Помогла дочь',
      addr:{street:'ул. Ерубаева', house:'35', apt:'48', entrance:'2', floor:'4', code:'4815'}, pos:{x:190, y:250},
      diseases:['Перенесённый инфаркт (2023)','Гипертония'], allergies:['Пенициллин'], meds:['Аспирин кардио','Бисопролол'],
-     blood:'A(II) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Айгерим', name_kk:'Айгерім', name_en:'Aigerim', rel:'дочь', phone:'+7 705 555 14 70'}, app:true},
+     blood:'A(II) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Айгерим', name_kk:'Айгерім', name_en:'Aigerim', rel:'дочь', phone:'+7 705 555 14 70'}, app:true,
+     say:{ru:'Я перенесла инфаркт. Если у меня болит или давит в груди — усадите меня и звоните 103. В сумке, в боковом кармане, нитроглицерин: дайте мне его, я приму сама, сидя.',
+          kk:'Маған бұрын инфаркт болған. Кеудем ауырса не қысса — мені отырғызып, 103-ке қоңырау шалыңыз. Сөмкемнің бүйір қалтасында нитроглицерин бар: беріңіз, өзім отырып ішемін.',
+          en:'I’ve had a heart attack. If my chest hurts or feels tight, sit me down and call 103. There’s nitroglycerin in the side pocket of my bag: hand it to me and I’ll take it myself, sitting down.'},
+     carry:[{what:{ru:'Нитроглицерин (спрей)', kk:'Нитроглицерин (спрей)', en:'Nitroglycerin (spray)'}, where:{ru:'сумка, боковой карман', kk:'сөмке, бүйір қалта', en:'bag, side pocket'}}],
+     medNote:{ru:'Инфаркт 2023, стент в ПНА. Бисопролол 5 мг утром, аспирин 100 мг. Аллергия на пенициллин: анафилаксия в 2015.',
+              kk:'Инфаркт 2023, АҚТ-да стент. Бисопролол 5 мг таңертең, аспирин 100 мг. Пенициллинге аллергия: 2015 жылы анафилаксия.',
+              en:'MI 2023, LAD stent. Bisoprolol 5 mg mornings, aspirin 100 mg. Penicillin allergy: anaphylaxis in 2015.'}},
   N:{name:'Ким Николай Петрович', name_en:'Kim Nikolay Petrovich', iin:'450702350211', birth:'1945-07-02', phone:'+7 777 555 33 18', filledBy:'Медсестра поликлиники',
      addr:{street:'пр. Нуркена Абдирова', house:'12', apt:'7', entrance:'1', floor:'2', code:'0712'}, pos:{x:600, y:150},
      diseases:['Перенесённый инсульт (2021)','Мерцательная аритмия'], allergies:[], meds:['Варфарин'],
@@ -137,7 +144,27 @@ const PEOPLE = {
   S:{name:'Иванов Сергей Владимирович', name_en:'Ivanov Sergey Vladimirovich', iin:'680511350902', birth:'1968-05-11', phone:'+7 701 555 77 20', filledBy:'Я сам(а)',
      addr:{street:'ул. Алиханова', house:'8', apt:'15', entrance:'1', floor:'3', code:'15'}, pos:{x:680, y:250},
      diseases:['Протез митрального клапана','Гипертония'], allergies:[], meds:['Варфарин'],
-     blood:'O(I) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Елена', name_en:'Yelena', rel:'жена', phone:'+7 701 555 77 21'}, app:true},
+     blood:'O(I) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Елена', name_en:'Yelena', rel:'жена', phone:'+7 701 555 77 21'}, app:true,
+     say:{ru:'У меня искусственный клапан сердца, я пью варфарин: кровь сворачивается плохо. Если я упал, ударился головой или кровоточу — сразу звоните 103 и сильно прижмите рану.',
+          kk:'Менде жасанды жүрек қақпақшасы бар, варфарин ішемін: қаным нашар ұюы мүмкін. Құласам, басымды соқсам немесе қан ақса — бірден 103-ке қоңырау шалып, жараны қатты басыңыз.',
+          en:'I have an artificial heart valve and take warfarin, so my blood clots poorly. If I fell, hit my head or am bleeding, call 103 at once and press hard on the wound.'},
+     carry:[{what:{ru:'Карточка пациента на варфарине', kk:'Варфарин қабылдайтын пациент картасы', en:'Warfarin patient card'}, where:{ru:'паспорт, обложка', kk:'паспорт мұқабасы', en:'passport cover'}}],
+     medNote:{ru:'Механический протез митрального клапана (2019). Варфарин 5 мг вечером, целевое МНО 2,5–3,5. При травме головы — срочная КТ; антидот — по протоколу стационара.',
+              kk:'Митральды қақпақшаның механикалық протезі (2019). Варфарин 5 мг кешке, мақсатты ХҚҚ 2,5–3,5. Бас жарақатында — шұғыл КТ; антидот — стационар хаттамасы бойынша.',
+              en:'Mechanical mitral valve (2019). Warfarin 5 mg evenings, target INR 2.5–3.5. Head injury → urgent CT; reversal per hospital protocol.'}},
+  D:{name:'Нурланов Арман Серикович', name_kk:'Нұрланов Арман Серікұлы', name_en:'Nurlanov Arman Serikovich', iin:'920814350577', birth:'1992-08-14',
+     phone:'+7 707 555 30 41', filledBy:'Я сам(а)',
+     addr:{street:'пр. Бухар-Жырау', house:'47', apt:'63', entrance:'2', floor:'5', code:'63'}, pos:{x:520, y:470},
+     diseases:['Сахарный диабет 1 типа'], allergies:[], meds:['Инсулин (помпа)'],
+     blood:'B(III) Rh+', deaf:false, speech:false, alone:false, contact:{name:'Айдана', name_kk:'Айдана', name_en:'Aidana', rel:'жена', phone:'+7 707 555 30 42'}, app:true,
+     say:{ru:'У меня диабет 1 типа. Если я бледный, потный, дрожу или путаюсь — это низкий сахар. В левом кармане куртки глюкоза в таблетках: дайте мне 4 штуки, если я могу глотать. Если я без сознания — ничего в рот, звоните 103, глюкагон в рюкзаке.',
+          kk:'Менде 1 типті қант диабеті бар. Бозарып, терлеп, қалтырап не шатасып жатсам — бұл қант төмендеуі. Күртешемнің сол қалтасында таблеткалы глюкоза бар: жұта алсам, 4 дана беріңіз. Есімнен танып қалсам — аузыма ештеңе салмаңыз, 103-ке қоңырау шалыңыз, глюкагон рюкзакта.',
+          en:'I have type 1 diabetes. If I’m pale, sweaty, shaky or confused, my sugar is low. Glucose tablets are in my left jacket pocket: give me 4 if I can swallow. If I’m unconscious, nothing by mouth: call 103. Glucagon is in my backpack.'},
+     carry:[{what:{ru:'Глюкоза в таблетках', kk:'Таблеткалы глюкоза', en:'Glucose tablets'}, where:{ru:'левый карман куртки', kk:'күртешенің сол қалтасы', en:'left jacket pocket'}},
+            {what:{ru:'Глюкагон 1 мг (шприц-ручка)', kk:'Глюкагон 1 мг (шприц-қалам)', en:'Glucagon 1 mg (pen)'}, where:{ru:'рюкзак, передний карман', kk:'рюкзак, алдыңғы қалта', en:'backpack, front pocket'}}],
+     medNote:{ru:'СД 1 типа с 2005, инсулиновая помпа (аспарт). Склонен к гипогликемиям. Без сознания: глюкагон 1 мг в/м (в рюкзаке) или глюкоза 40% в/в. Помпу при гипогликемии — остановить.',
+              kk:'1 типті ҚД 2005 жылдан, инсулин помпасы (аспарт). Гипогликемияға бейім. Есінен танса: глюкагон 1 мг б/і (рюкзакта) немесе 40% глюкоза к/і. Гипогликемияда помпаны тоқтату.',
+              en:'Type 1 DM since 2005, insulin pump (aspart). Prone to hypos. Unconscious: glucagon 1 mg IM (in backpack) or IV glucose 40%. Suspend the pump in hypoglycaemia.'}},
   A:{name:'Сейткали Асель Нурлановна', name_kk:'Сейтқали Әсел Нұрланқызы', name_en:'Seitkali Assel Nurlanovna',
      iin:'990405450331', birth:'1999-04-05', phone:'+7 747 555 12 40', filledBy:'Я сам(а)',
      addr:{street:'ул. Ермекова', house:'58', apt:'21', entrance:'1', floor:'3', code:'21'}, pos:{x:420, y:230},
@@ -150,10 +177,13 @@ const SAMPLE = {
   data:{iin:'591103450215', birth:'1959-11-03', phone:'+7 701 555 48 31', filledBy:'Помогает родственник',
     addr:{street:'ул. Ермекова', house:'58', apt:'21', entrance:'1', floor:'3', code:'2109'},
     diseases:['Сахарный диабет','Гипертония'], allergies:['Аспирин'], meds:['Метформин','Инсулин','Эналаприл'],
-    blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{rel:'сын', phone:'+7 702 555 88 19'}, consent:false}
+    blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{rel:'сын', phone:'+7 702 555 88 19'}, consent:false},
+  note:{ru:'У меня диабет. Если я путаюсь или потею — дайте сладкий сок, он в сумке. Звоните сыну.',
+        kk:'Менде диабет бар. Шатассам не терлесем — тәтті шырын беріңіз, ол сөмкеде. Ұлыма қоңырау шалыңыз.',
+        en:'I have diabetes. If I’m confused or sweating, give me the sweet juice in my bag. Call my son.'}
 };
 const blank = () => ({name:'', iin:'', birth:'', phone:'', filledBy:'Я сам(а)', addr:{street:'', house:'', apt:'', entrance:'', floor:'', code:''},
-  diseases:[], allergies:[], meds:[], blood:'', deaf:false, speech:false, alone:false, contact:{name:'', rel:'', phone:''}, consent:false});
+  diseases:[], allergies:[], meds:[], blood:'', deaf:false, speech:false, alone:false, contact:{name:'', rel:'', phone:''}, note:'', consent:false});
 const BRIG = [
   {id:3, type:'line', x:770, y:540}, {id:5, type:'ped', x:300, y:540}, {id:7, type:'cardio', x:330, y:85},
   {id:9, type:'neuro', x:640, y:85}, {id:11, type:'trauma', x:610, y:540}, {id:12, type:'line', x:70, y:330},
@@ -388,15 +418,14 @@ function sendOther(){
     kind: P.kind || 'other', count: P.count, pos:{x:P.gps.x, y:P.gps.y}, placeK:P.gps.k, locK:'loc_other'});
   P.callId = c.id; P.screen = 'active';
 }
-function doScan(){
-  const P = state.phone, me = state.people[P.owner];
-  P.scanned = true; P.screen = 'scanned';
-  audit('a_qr', [P_('S'), me ? maskPhone(me.phone) : ''], 'S');
-}
+// сценарий 3: мужчина упал на остановке — тот же путь, что и при настоящем скане
+function doScan(){ showScanned({pid:'S', token:'1S5WM'}); state.phone.bv.fall = true; state.phone.bv.conscious = false; }
 function callScanned(){
-  const P = state.phone, me = state.people[P.owner];
-  const c = createCall({source:'qr', mode:'other', victimId:'S', patientId:P.owner, callerId:P.owner, callerPhone: me ? me.phone : '',
-    kind:'unconscious', symptoms:[{k:'unconscious', by:'caller'}, {k:'trauma', by:'caller'}], pos:{x:P.gps.x, y:P.gps.y}, placeK:P.gps.k, locK:'loc_qr'});
+  const P = state.phone, me = state.people[P.owner], bv = P.bv; if (!bv || !state.people[bv.pid]) return;
+  const symptoms = bv.conscious === true ? [] : [{k:'unconscious', by:'caller'}];
+  if (bv.fall) symptoms.push({k:'trauma', by:'caller'});
+  const c = createCall({source:'qr', mode:'other', victimId:bv.pid, patientId:P.owner, callerId:P.owner, callerPhone: me ? me.phone : '',
+    kind: bv.conscious === true ? 'street' : 'unconscious', symptoms, pos:{x:P.gps.x, y:P.gps.y}, placeK:P.gps.k, locK:'loc_qr'});
   P.callId = c.id; P.screen = 'active';
 }
 function voiceCall(pid){
@@ -423,13 +452,202 @@ function emergText(p){
     q[6]].filter(Boolean).join('\n');
 }
 const qrCache = {};
-function qrSVG(text){
-  if (qrCache[text]) return qrCache[text];
+function qrSVG(text, ec = 'M'){
+  const key = ec + text;
+  if (qrCache[key]) return qrCache[key];
   try {
     qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-    const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
-    return (qrCache[text] = q.createSvgTag({cellSize:4, margin:2, scalable:true, alt:'QR'}));
+    const q = qrcode(0, ec); q.addData(text, 'Byte'); q.make();
+    return (qrCache[key] = q.createSvgTag({cellSize:4, margin:2, scalable:true, alt:'QR'}));
   } catch { return '<p>QR —</p>'; }
+}
+
+/* ================= QR-браслет: ссылка → экстренная карточка ================= */
+// Код на браслете — обычная ссылка. Её открывает камера любого телефона (без приложения),
+// а сканер в приложении распознаёт её сам. #b-КОД — демо-браслет, #e-… — своя карточка из приложения.
+const PUBLIC_URL = 'https://natalidae.github.io/nutcracker-snow/zhedel/';
+const BR = {'7G2KQ':'G', '4D9XA':'D', '1S5WM':'S'};
+const brURL = tok => PUBLIC_URL + '#b-' + tok;
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+// в свою ссылку не кладём ИИН и адрес: только то, что нужно для помощи на улице
+function packCard(p){
+  return b64e(JSON.stringify({n:p.name, b:p.birth, d:p.diseases, a:p.allergies, m:p.meds, bl:p.blood, df:p.deaf ? 1 : 0,
+    c: p.contact && p.contact.phone ? [p.contact.name, p.contact.rel, p.contact.phone] : null, s:p.note || ''}));
+}
+function unpackCard(x){
+  const o = JSON.parse(b64d(x));
+  return Object.assign(blank(), {name:String(o.n || ''), birth:String(o.b || ''), diseases:[].concat(o.d || []).map(String), allergies:[].concat(o.a || []).map(String),
+    meds:[].concat(o.m || []).map(String), blood:String(o.bl || ''), deaf:!!o.df, note:String(o.s || ''), own:true,
+    contact: o.c ? {name:String(o.c[0] || ''), rel:String(o.c[1] || ''), phone:String(o.c[2] || '')} : {name:'', rel:'', phone:''}});
+}
+function parseZh(text){
+  const m = /#([be])-([A-Za-z0-9_-]+)/.exec(String(text || '').trim());
+  if (!m) return null;
+  if (m[1] === 'b'){ const tok = m[2].toUpperCase(), pid = BR[tok]; return pid ? {pid, token:tok} : null; }
+  try { return {card: unpackCard(m[2])}; } catch { return null; }
+}
+function openBV(hit){
+  let pid = hit.pid;
+  if (hit.card){ state.people.qr = hit.card; pid = 'qr'; }
+  return {pid, token: hit.token || '', role:'help', conscious:null, unlocked:false, code:'', err:false, fall:false};
+}
+const curBV = () => document.body.dataset.mode === 'bracelet' ? state.bv : state.phone.bv;
+const loc = o => !o ? '' : typeof o === 'string' ? o : (o[lang] || o.ru);
+
+// первая помощь под болезни человека: прохожему — простыми словами
+function aidSteps(p, conscious){
+  const dz = p.diseases, meds = p.meds;
+  const heart = has(dz, RX.heart), diab = has(dz, RX.diab) || has(meds, RX.diab), asth = has(dz, RX.asthma),
+        epi = has(dz, RX.epi) || has(meds, RX.epi), anti = has(meds, RX.anticoag);
+  const s = ['fa_safe', 'fa_call'];
+  if (!conscious){
+    s.push('fa_breath', 'fa_cpr');
+    if (heart) s.push('fa_aed');
+    s.push('fa_side');
+    if (diab) s.push('fa_diab_u');
+    if (epi) s.push('fa_epi_u');
+    s.push('fa_no_food');
+  } else {
+    if (diab) s.push('fa_diab_c');
+    if (heart) s.push('fa_heart_c');
+    if (asth) s.push('fa_asthma_c');
+    if (epi) s.push('fa_epi_c');
+    if (!diab && !heart && !asth && !epi) s.push('fa_generic_c');
+    if (p.deaf) s.push('fa_deaf');
+  }
+  if (anti) s.push('fa_bleed');
+  s.push('fa_stay');
+  return s;
+}
+function bvHTML(bv, inApp){
+  const p = bv && state.people[bv.pid];
+  if (!p) return `<h1>${t('qr_unknown')}</h1>`;
+  const A = analyze({symptoms:[], mode:'other', victimId:bv.pid, status:'new', count:1, linked:[], kind:null});
+  const n = names(p), code = bv.token ? 'B-' + bv.token : t('em_qr');
+  A.flags = A.flags.filter(f => f[1] !== t('fl_alone'));
+  let h = `<div class="emerg"><header><span>${t('em_title')}</span><span class="small">${esc(code)}</span></header><div class="body">
+    <div><b style="font-size:1.15em">${esc(n.short)}</b>, ${yrs(A.age)}</div>
+    ${A.flags.length ? `<div class="flags">${A.flags.map(([k, x]) => `<span class="tag ${k}">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>`;
+  h += inApp ? `<button class="btn red" data-act="call-scanned">${ic('phone')} ${t('call_scanned')}</button>`
+             : `<a class="btn red" href="tel:103">${ic('phone')} ${t('call103_btn')}</a><p class="small muted" style="text-align:center">${t('say_dispatcher', `<b class="nw">${esc(code)}</b>`)}</p>`;
+  h += `<div class="seg role" role="tablist" aria-label="${esc(t('role_q'))}">${['help', 'medic'].map(r => `<button role="tab" class="${bv.role === r ? 'on' : ''}" aria-selected="${bv.role === r}" data-act="bv-role" data-v="${r}">${ic(r === 'help' ? 'heart' : 'shield')}${t('role_' + r)}</button>`).join('')}</div>`;
+  return h + (bv.role === 'help' ? helpHTML(bv, p) : medicHTML(bv, p, A));
+}
+function helpHTML(bv, p){
+  const said = loc(p.say) || p.note, carry = p.carry || [];
+  let h = said ? `<div class="said"><small>${t('bv_said')}</small><p>${esc(said)}</p></div>` : '';
+  if (carry.length) h += `<div class="carry"><b>${t('carry_t')}</b>${carry.map(c => `<div><b>${esc(loc(c.what))}</b> — ${esc(loc(c.where))}</div>`).join('')}</div>`;
+  h += `<div class="bask"><b>${t('conscious_q')}</b><span class="small muted">${t('conscious_x')}</span><div class="row">
+    <button class="btn ${bv.conscious === true ? 'dark' : 'line'}" data-act="bv-c" data-v="1" aria-pressed="${bv.conscious === true}">${t('yes_c')}</button>
+    <button class="btn ${bv.conscious === false ? 'red' : 'line'}" data-act="bv-c" data-v="0" aria-pressed="${bv.conscious === false}">${t('no_c')}</button></div></div>`;
+  if (bv.conscious != null) h += `<h3>${t('aid_t')}</h3><ol class="aid">${aidSteps(p, bv.conscious).map(k => `<li>${t(k)}</li>`).join('')}</ol>`;
+  return h + `<p class="small muted">${t('aid_note')}</p>`;
+}
+function medicHTML(bv, p, A){
+  if (!bv.unlocked) return `<div class="medlock">${ic('lock', 28)}<p>${t('md_lock')}</p>
+    <div class="send"><input id="bv-code" data-bvcode="1" inputmode="numeric" autocomplete="off" value="${esc(bv.code)}" placeholder="${esc(t('md_code_ph'))}" aria-label="${esc(t('md_code_ph'))}"><button data-act="bv-unlock">${t('md_open')}</button></div>
+    ${bv.err ? `<p class="warn small" role="alert">${t('md_wrong')}</p>` : ''}<p class="small muted">${t('md_demo')}</p></div>`;
+  const a = p.addr || {};
+  return `<div class="sum med">
+    <div><b>${esc(pname(p))}</b>${p.birth ? ', ' + esc(p.birth.split('-').reverse().join('.')) : ''} · ${yrs(A.age)}</div>
+    <div><b>${t('blood_s')}:</b> ${esc(tr(p.blood) || t('not_set'))}</div>
+    <div><b>${t('dz')}:</b> ${esc(trList(p.diseases) || t('none'))}</div>
+    <div${p.allergies.length ? ' class="warn"' : ''}><b>${t('al')}:</b> ${esc(trList(p.allergies) || t('none'))}</div>
+    <div><b>${t('meds')}:</b> ${esc(trList(p.meds) || t('none'))}</div>
+    ${p.medNote ? `<div class="mnote"><b>${t('md_note')}:</b> ${esc(loc(p.medNote))}</div>` : ''}
+    ${(p.carry || []).length ? `<div><b>${t('carry_t')}:</b> ${p.carry.map(c => esc(loc(c.what) + ' — ' + loc(c.where))).join('; ')}</div>` : ''}
+    ${a.street ? `<div><b>${t('md_addr')}:</b> ${esc(street(a.street))} ${esc(a.house)}, ${t('apt_s')} ${esc(a.apt)}</div>` : ''}
+    ${p.contact && p.contact.phone ? `<div><b>${t('sms_contact')}:</b> ${esc(cname(p))} (${esc(tr(p.contact.rel))}) <a href="tel:${esc(p.contact.phone.replace(/\s/g, ''))}">${esc(p.contact.phone)}</a></div>` : ''}
+  </div>
+  ${A.warns.length ? `<div class="mwarns">${A.warns.map(([k, x]) => `<div class="w ${k === 'y' ? 'y' : ''}">${esc(x)}</div>`).join('')}</div>` : ''}
+  <div class="note lock">${ic('lock')}<span>${t('md_logged', hhmm())}</span></div>`;
+}
+
+/* ================= настоящий сканер (камера + jsQR) ================= */
+const SC = {stream:null, raf:0};
+function scanOpen(){
+  const el = $('#scanner'); el.hidden = false;
+  el.innerHTML = `<div class="sbox" role="dialog" aria-modal="true" aria-label="${esc(t('scan_title'))}">
+    <div class="sview"><video playsinline muted autoplay></video><div class="sframe" aria-hidden="true"></div></div>
+    <p class="smsg" role="status">${t('scan_starting')}</p>
+    <div class="row"><label class="btn line">${t('scan_photo')}<input type="file" accept="image/*" data-scanfile="1" hidden></label>
+    <button class="btn soft" data-act="scan-close">${t('close')}</button></div></div>`;
+  const v = el.querySelector('video'), msg = el.querySelector('.smsg');
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ msg.textContent = t('cam_none'); return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}).then(st => {
+    if (el.hidden || !el.contains(v)){ st.getTracks().forEach(x => x.stop()); return; }
+    SC.stream = st; v.srcObject = st; v.play().catch(() => {}); msg.textContent = t('scan_aim'); scanLoop(v);
+  }).catch(() => { msg.textContent = t('cam_denied'); });
+}
+function scanLoop(v){
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d', {willReadFrequently:true});
+  let n = 0;
+  const step = () => {
+    if (!SC.stream) return;
+    if (v.readyState >= 2 && v.videoWidth && (n++ & 1) === 0){
+      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+      cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+      ctx.drawImage(v, 0, 0, cv.width, cv.height);
+      const r = window.jsQR && jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts:'dontInvert'});
+      if (r && r.data && onCode(r.data)) return;
+    }
+    SC.raf = requestAnimationFrame(step);
+  };
+  SC.raf = requestAnimationFrame(step);
+}
+function scanClose(){
+  cancelAnimationFrame(SC.raf);
+  if (SC.stream) SC.stream.getTracks().forEach(x => x.stop());
+  SC.stream = null;
+  const el = $('#scanner'); el.hidden = true; el.innerHTML = '';
+}
+function onCode(text){
+  const hit = parseZh(text);
+  if (!hit){ const m = $('#scanner .smsg'); if (m) m.textContent = t('qr_unknown'); else state.phone.err = 'qr_unknown'; return false; }
+  scanClose(); showScanned(hit); render(); return true;
+}
+function scanFile(file){
+  if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  const fail = k => { URL.revokeObjectURL(url); const m = $('#scanner .smsg'); if (m) m.textContent = t(k); else { state.phone.err = k; render(); } };
+  img.onerror = () => fail('qr_notfound');
+  img.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const r = window.jsQR && jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+    if (!r) return fail('qr_notfound');
+    URL.revokeObjectURL(url);
+    if (!onCode(r.data)) fail('qr_unknown');
+  };
+  img.src = url;
+}
+function showScanned(hit){
+  const P = state.phone, me = state.people[P.owner];
+  P.bv = openBV(hit); P.scanned = true; P.screen = 'scanned'; P.err = '';
+  audit('a_qr', [P_(P.bv.pid), me ? maskPhone(me.phone) : t('anon')], P.bv.pid);
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch {}
+}
+
+/* ================= отдельные страницы: браслет и печать ================= */
+const LOGO = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/></svg>';
+function renderBracelet(){
+  document.title = t('bv_title');
+  $('#bview').innerHTML = `<div class="bhead">${LOGO}<b>Жедел</b><span class="sp"></span>${langSeg(false)}</div>
+    <div class="screen bscreen${state.fs > 1 ? ' fs' + state.fs : ''}"><div class="scr">${bvHTML(state.bv, false)}</div></div>
+    <p class="bfoot">${t('bv_foot')} <a href="./">${t('bv_more')}</a></p>`;
+}
+function renderPrint(){
+  document.title = t('print_title');
+  const lbl = tok => { const p = state.people[BR[tok]]; return `<figure class="label">
+      <div class="lq">${qrSVG(brURL(tok), 'Q')}</div>
+      <figcaption><span class="lt">${LOGO}ЖЕДЕЛ · 103</span><b class="ln">${esc(names(p).short)}</b><span class="lc">B-${tok}</span>
+      <span class="ls" lang="ru">Сканируйте, если мне плохо</span><span class="ls" lang="kk">Маған көмек керек болса, сканерлеңіз</span><span class="ls" lang="en">Scan if I’m unwell</span></figcaption></figure>`; };
+  $('#bview').innerHTML = `<div class="bhead noprint">${LOGO}<b>${t('print_title')}</b><span class="sp"></span>${langSeg(false)}<button class="btn dark" data-act="print" style="width:auto">${t('print_btn')}</button></div>
+    <p class="noprint pnote">${t('print_x')}</p>
+    <div class="labels">${Object.keys(BR).map(lbl).join('')}</div>
+    <div class="labels strip">${Object.keys(BR).map(tok => `<div class="band"><div class="lq">${qrSVG(brURL(tok), 'Q')}</div><span>ЖЕДЕЛ<br>B-${tok}<br>103</span></div>`).join('')}</div>`;
 }
 
 /* ================= карта ================= */
@@ -515,7 +733,9 @@ function regBody(){
       <h3>${t('blood')}</h3><div class="chips">${BLOOD.map(v => `<button class="chip ${d.blood === v ? 'on' : ''}" data-act="blood" data-v="${v}">${esc(tr(v))}</button>`).join('')}</div>
       <h3>${t('sms_to')}</h3>
       <div class="row">${fld(t('f_cname'), 'contact.name', d.contact.name, `placeholder="${esc(t('f_cname_ph'))}"`)}${fld(t('f_rel'), 'contact.rel', tr(d.contact.rel), `placeholder="${esc(t('f_rel_ph'))}"`)}</div>
-      ${fld(t('f_cphone'), 'contact.phone', d.contact.phone, 'type="tel" placeholder="+7 705 555 14 70"')}`;
+      ${fld(t('f_cphone'), 'contact.phone', d.contact.phone, 'type="tel" placeholder="+7 705 555 14 70"')}
+      <div class="fld"><label for="f-note">${t('f_note')}</label><textarea id="f-note" data-f="note" rows="3" placeholder="${esc(t('f_note_ph'))}">${esc(d.note || '')}</textarea></div>
+      <p class="hint">${t('h_note')}</p>`;
     default: return `<div class="sum">
         <div><b>${esc(d.name || t('name_missing'))}</b>, ${yrs(ageOf(d.birth))}</div>
         <div>${t('iin')}: ${esc(maskIIN(d.iin))}</div>
@@ -542,6 +762,7 @@ function phoneScreen(){
       <div class="note">${ic('shield')}<span>${t('w_note')}</span></div>
       <button class="btn red" data-act="reg-start">${t('w_create')}</button>
       <button class="btn line" data-act="owner" data-v="G">${t('w_sample')}</button>
+      <button class="btn soft" data-act="go" data-v="scan">${ic('qr')} ${t('w_scan')}</button>
       <p class="small muted">${t('w_who')}</p></div>`;
   case 'reg': {
     const st = P.step, steps = t('steps_reg'), n = steps.length;
@@ -565,6 +786,7 @@ function phoneScreen(){
       <div class="tiles">
         <button class="tile" data-act="go" data-v="card">${ic('card')}${t('my_card')}<small>${t('my_card_s')}</small></button>
         <button class="tile" data-act="go" data-v="qr">${ic('qr')}${t('qr_t')}<small>${t('qr_s')}</small></button>
+        <button class="tile wide" data-act="go" data-v="scan">${ic('qr')}${t('home_scan')}<small>${t('home_scan_s')}</small></button>
       </div>
       <div class="tools">
         <div class="seg" role="group" aria-label="${esc(t('text_size'))}">${[1,2,3].map(i => `<button class="${state.fs === i ? 'on' : ''}" data-act="fs" data-v="${i}" aria-label="${esc(t('text_size'))} ${i}">${lang === 'en' ? 'A' : 'А'}</button>`).join('')}</div>
@@ -586,21 +808,23 @@ function phoneScreen(){
       <button class="btn red" data-act="send-other" ${P.kind ? '' : 'disabled'}>${t('call_here')}</button>
       <p class="small muted">${t('place')}: ${esc(t(P.gps.k))}</p>
       <button class="btn line" data-act="go" data-v="scan">${ic('qr')} ${t('scan_btn')}</button></div>`;
-  case 'scan': return `<div class="scr">${back('other')}
+  case 'scan': return `<div class="scr">${back(!me ? 'welcome' : P.kind ? 'other' : 'home')}
       <h1>${t('scan_title')}</h1>
-      <div class="cam"><svg class="scene" viewBox="0 0 400 340" aria-hidden="true"><rect width="400" height="340" fill="#3a3f46"/><path d="M-20 250 C80 200 160 190 420 170 L420 300 C200 300 80 320 -20 340z" fill="#c99a7a"/><rect x="120" y="160" width="160" height="150" rx="18" fill="#1f2937" transform="rotate(-6 200 235)"/></svg>
-        <div class="frame" style="display:grid;place-items:center;background:#fff;padding:6%">${qrSVG(emergText(state.people.S))}</div>
-        <span class="lbl">${t('scan_lbl')}</span></div>
-      <button class="btn red" data-act="scan">${t('scan')}</button>
+      <p class="muted small">${t('scan_lead')}</p>
+      <button class="btn red" data-act="scan-open">${ic('qr')} ${t('scan_open')}</button>
+      <label class="btn line">${t('scan_photo')}<input type="file" accept="image/*" data-scanfile="1" hidden></label>
+      ${P.err ? `<p class="warn small" role="alert">${t(P.err)}</p>` : ''}
+      <h3>${t('scan_demo')}</h3>
+      <div class="demo-br">${Object.keys(BR).map(tok => `<button class="tile" data-act="scan-demo" data-v="${tok}"><span class="mq">${qrSVG(brURL(tok))}</span><span>${esc(names(state.people[BR[tok]]).short)}<small>${t('br_' + BR[tok])}</small></span></button>`).join('')}</div>
       <p class="small muted">${t('scan_note')}</p></div>`;
-  case 'scanned': return `<div class="scr">${back('other')}${emergHTML(state.people.S)}
-      <div class="note lock">${ic('lock')}<span>${t('scanned_note', hhmm())}</span></div>
-      <button class="btn red" data-act="call-scanned">${t('call_scanned')}</button></div>`;
+  case 'scanned': return `<div class="scr">${back('scan')}${bvHTML(P.bv, true)}
+      <div class="note lock">${ic('lock')}<span>${t('scanned_note', hhmm())}</span></div></div>`;
   case 'card': return cardScreen();
   case 'qr': return `<div class="scr">${back('home')}
       <h1>${t('qr_title')}</h1>
-      <div class="qrbox">${qrSVG(emergText(me))}<b>${t('qr_cap')}</b><span class="small muted">${t('qr_scan')}</span></div>
+      <div class="qrbox">${qrSVG(PUBLIC_URL + '#e-' + packCard(me))}<b>${t('qr_cap')}</b><span class="small muted">${t('qr_scan')}</span></div>
       <p class="small">${t('qr_text')}</p>
+      <a class="btn line" href="#e-${packCard(me)}" target="_blank" rel="noopener">${t('qr_preview')}</a>
       <div class="note lock">${ic('lock')}<span>${t('qr_note')}</span></div></div>`;
   case 'dumb': {
     const c = call(P.callId), live = c && c.status !== 'closed';
@@ -842,7 +1066,7 @@ function injectDTP(){
   mk('voice', PEOPLE.G.phone, 10, 22, {patientId:'G'});
 }
 function setOwner(pid){
-  const P = state.phone; P.owner = pid; P.callId = null; P.scanned = false; P.kind = null; P.count = 1;
+  const P = state.phone; P.owner = pid; P.callId = null; P.scanned = false; P.bv = null; P.err = ''; P.kind = null; P.count = 1;
   P.screen = pid === 'N' ? 'dumb' : 'home';
 }
 function startScn(i){
@@ -881,7 +1105,11 @@ function render(){
   advance();
   const a = document.activeElement, id = a && a.id, sel = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
   const scrolls = [...document.querySelectorAll('.screen,.msgs,.audit,.queue')].map(el => el.scrollTop);
-  renderStatic(); renderGuide(); renderPhone(); renderConsole(); renderTablet(); renderSMS();
+  const mode = document.body.dataset.mode;
+  renderStatic();
+  if (mode === 'bracelet') renderBracelet();
+  else if (mode === 'print') renderPrint();
+  else { renderGuide(); renderPhone(); renderConsole(); renderTablet(); renderSMS(); }
   document.querySelectorAll('.screen,.msgs,.audit,.queue').forEach((el, i) => { if (el.classList.contains('msgs')) el.scrollTop = el.scrollHeight; else if (scrolls[i] != null) el.scrollTop = scrolls[i]; });
   if (id){ const el = document.getElementById(id); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch {} } }
 }
@@ -910,7 +1138,7 @@ function regValidate(){
 const ACT = {
   lang(d){ lang = d.v; store.set('lang', lang); speak(t('sp_voice')); },
   'reg-start'(){ const P = state.phone; P.draft = blank(); P.step = 0; P.err = ''; P.screen = 'reg'; },
-  sample(){ const d = clone(SAMPLE.data); d.name = SAMPLE.name[lang]; d.contact.name = SAMPLE.cname[lang]; state.phone.draft = Object.assign(blank(), d); },
+  sample(){ const d = clone(SAMPLE.data); d.name = SAMPLE.name[lang]; d.contact.name = SAMPLE.cname[lang]; d.note = SAMPLE.note[lang]; state.phone.draft = Object.assign(blank(), d); },
   'reg-back'(){ const P = state.phone; P.err = ''; if (P.step) P.step--; else P.screen = P.owner ? 'home' : 'welcome'; },
   'reg-next'(){ const P = state.phone; P.err = regValidate(); if (!P.err){ P.step++; speak(t('steps_reg')[P.step]); } },
   'reg-save'(){
@@ -926,7 +1154,18 @@ const ACT = {
   sw(d){ state.phone.draft[d.k] = !state.phone.draft[d.k]; },
   blood(d){ state.phone.draft.blood = d.v; },
   owner(d){ setOwner(d.v); },
-  go(d){ state.phone.screen = d.v; },
+  go(d){ state.phone.screen = d.v; state.phone.err = ''; },
+  'scan-open': scanOpen,
+  'scan-close': scanClose,
+  'scan-demo'(d){ showScanned({pid:BR[d.v], token:d.v}); },
+  'bv-role'(d){ const bv = curBV(); if (bv) bv.role = d.v; },
+  'bv-c'(d){ const bv = curBV(); if (bv) bv.conscious = d.v === '1'; },
+  'bv-unlock'(){
+    const bv = curBV(); if (!bv) return;
+    bv.err = bv.code.replace(/\D/g, '') !== '103';
+    if (!bv.err){ bv.unlocked = true; audit('a_medic', [P_(bv.pid)], bv.pid); }
+  },
+  print(){ window.print(); },
   sos: sosStart,
   'sos-cancel': sosCancel,
   kind(d){ state.phone.kind = d.v; },
@@ -972,23 +1211,35 @@ document.addEventListener('input', e => {
     if (el.type === 'checkbox') render();
   }
   if (el.dataset.draft) state.drafts[el.dataset.draft] = el.value;
+  if (el.dataset.bvcode){ const bv = curBV(); if (bv) bv.code = el.value; }
 });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.scanfile){ scanFile(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ $('#modal').hidden = true; return; }
+  if (e.key === 'Escape'){ $('#modal').hidden = true; if (!$('#scanner').hidden) scanClose(); return; }
   if (e.key !== 'Enter') return;
   const el = e.target;
   if (el.dataset && el.dataset.draft){ e.preventDefault(); const b = el.parentElement.querySelector('[data-act=send]'); if (b) b.click(); }
+  if (el.dataset && el.dataset.bvcode){ e.preventDefault(); ACT['bv-unlock'](); render(); }
   if (el.id && el.id.startsWith('add-')){ e.preventDefault(); const b = el.parentElement.querySelector('[data-act=addc]'); if (b) b.click(); }
 });
 
 /* вкладки на узком экране */
+let bvHash = null;
 function route(){
   const h = location.hash.slice(1);
+  if (/^[be]-/.test(h)){
+    document.body.dataset.mode = 'bracelet';
+    if (h !== bvHash){ bvHash = h; scanClose(); const hit = parseZh('#' + h); state.bv = hit ? openBV(hit) : null; window.scrollTo(0, 0); }
+    return;
+  }
+  bvHash = null;
+  document.body.dataset.mode = h === 'print' ? 'print' : 'demo';
+  if (h === 'print') return;
   const pane = ['patient','dispatcher','brigade','family'].includes(h) ? h : 'patient';
   document.body.dataset.pane = pane;
   document.querySelectorAll('.tabs a').forEach(a => { const on = a.dataset.pane === pane; a.classList.toggle('on', on); if (on) a.classList.remove('ping'); a.setAttribute('aria-current', on ? 'page' : 'false'); });
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { route(); render(); });
 
 /* такт: движение бригад, таймеры */
 let lastMin = new Date().getMinutes();
