@@ -1,5 +1,6 @@
 // «Жедел» — интерактивный прототип: приложение пациента + пульт 103 + планшет бригады + SMS близким.
-// Всё работает в браузере, без сервера. Время в демо ускорено в 30 раз (1 минута = 2 секунды).
+// Три языка интерфейса (ru / kk / en), тексты в i18n.js. Всё работает в браузере, без сервера.
+// Время в демо ускорено в 30 раз (1 минута = 2 секунды).
 {
 'use strict';
 
@@ -16,6 +17,41 @@ const store = {
   set(k, v){ try { localStorage.setItem('zhedel.' + k, JSON.stringify(v)); } catch {} },
   del(k){ try { localStorage.removeItem('zhedel.' + k); } catch {} }
 };
+
+/* ================= языки ================= */
+const L = window.ZH_L, IT = window.ZH_ITEMS, ST = window.ZH_STREETS;
+const LANGS = [['ru','РУС','Русский'], ['kk','ҚАЗ','Қазақша'], ['en','ENG','English']];
+const VOICE_LANG = {ru:'ru-RU', kk:'kk-KZ', en:'en-US'};
+let lang = LANGS.some(x => x[0] === store.get('lang')) ? store.get('lang') : 'ru';
+function t(k, ...a){
+  let v = (L[lang] || L.ru)[k];
+  if (v == null) v = L.ru[k];
+  if (v == null) return k;
+  return typeof v === 'function' ? v(...a) : v;
+}
+const li = () => lang === 'kk' ? 0 : 1;
+// болезнь, лекарство, родство: русское значение → текущий язык (своё, введённое человеком, остаётся как есть)
+function tr(v){
+  if (!v || lang === 'ru') return v;
+  if (IT[v]) return IT[v][li()];
+  const m = /^(.*?)\s*(\([^)]*\))$/.exec(v);
+  if (m && IT[m[1]]) return IT[m[1]][li()] + ' ' + m[2];
+  return v;
+}
+const trList = a => (a || []).map(tr).join(', ');
+const street = s => lang === 'ru' || !ST[s] ? s : ST[s][li()];
+// аргументы сообщений, которые переводятся в момент показа
+function arg(x){
+  if (!x || typeof x !== 'object') return x;
+  if (x.k) return t(x.k);
+  if (x.it) return tr(x.it);
+  if (x.p){ const p = state.people[x.p]; return p ? names(p).short : x.n; }
+  if (x.addr){ const p = state.people[x.addr]; return p ? `${street(p.addr.street)} ${p.addr.house}, ${t('entrance_l')} ${p.addr.entrance}` : ''; }
+  return '';
+}
+const say = m => m.k ? t(m.k, ...(m.a || []).map(arg)) : m.text;
+const P_ = pid => ({p:pid, n: state.people[pid] ? names(state.people[pid]).short : ''});
+
 function ageOf(b){
   if (!b) return null;
   const d = new Date(b + 'T00:00'); if (isNaN(d)) return null;
@@ -23,23 +59,22 @@ function ageOf(b){
   if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
   return a;
 }
-function yrs(a){
-  if (a == null) return 'возраст не указан';
-  const m = a % 10, h = a % 100;
-  return a + ' ' + ((m === 1 && h !== 11) ? 'год' : (m >= 2 && m <= 4 && (h < 12 || h > 14)) ? 'года' : 'лет');
-}
-const maskIIN = s => s && s.length >= 12 ? s.slice(0, 4) + '••••••' + s.slice(10) : (s || 'не указан');
+const yrs = a => a == null ? t('age_unknown') : t('yrs', a);
+const maskIIN = s => s && s.length >= 12 ? s.slice(0, 4) + '••••••' + s.slice(10) : (s || t('not_set'));
 const maskPhone = p => (p || '').replace(/\d{3} \d{2} (\d{2})$/, '••• •• $1');
+const pname = p => p['name_' + lang] || p.name;
+const cname = p => (p.contact && (p.contact['name_' + lang] || p.contact.name)) || '';
 function names(p){
-  const w = (p.name || '').trim().split(/\s+/);
+  const w = (pname(p) || '').trim().split(/\s+/).filter(Boolean);
   return {
-    short: w[0] ? w[0] + (w[1] ? ' ' + w[1][0] + '.' : '') + (w[2] ? ' ' + w[2][0] + '.' : '') : 'Без имени',
-    greet: w.length >= 3 ? w[1] + ' ' + w[2] : (w[1] || w[0] || 'друг'),
+    short: w[0] ? w[0] + (w[1] ? ' ' + w[1][0] + '.' : '') + (w[2] ? ' ' + w[2][0] + '.' : '') : t('no_name'),
+    greet: w.length >= 3 ? w[1] + ' ' + w[2] : (w[1] || w[0] || t('friend')),
     first: w[1] || w[0] || ''
   };
 }
 const has = (arr, re) => (arr || []).some(s => re.test(String(s).toLowerCase()));
 const find = (arr, re) => (arr || []).find(s => re.test(String(s).toLowerCase()));
+const lower = s => String(s || '').toLowerCase();
 
 /* ================= иконки ================= */
 const I = {
@@ -59,71 +94,64 @@ const I = {
   sound:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/>',
-  back:'<path d="M15 5l-7 7 7 7"/>',
-  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'
 };
-const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const ic = (k, sz) => `<svg viewBox="0 0 24 24" ${sz ? `width="${sz}" height="${sz}"` : ''} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 
-/* ================= справочники ================= */
+/* ================= справочники (значения хранятся по-русски, показываются через tr) ================= */
 const DISEASES = ['Перенесённый инфаркт','Ишемическая болезнь сердца','Гипертония','Мерцательная аритмия','Сердечная недостаточность','Перенесённый инсульт','Сахарный диабет','Бронхиальная астма','ХОБЛ','Эпилепсия','Болезнь почек','Деменция','Беременность'];
 const ALLERGIES = ['Пенициллин','Аспирин','Новокаин / лидокаин','Йод','Сульфаниламиды','Латекс','Укусы пчёл и ос'];
 const MEDS = ['Варфарин','Ривароксабан (Ксарелто)','Аспирин кардио','Клопидогрел','Бисопролол','Эналаприл','Метформин','Инсулин','Нитроглицерин','Карбамазепин','Сальбутамол (ингалятор)'];
 const BLOOD = ['O(I) Rh+','O(I) Rh−','A(II) Rh+','A(II) Rh−','B(III) Rh+','B(III) Rh−','AB(IV) Rh+','AB(IV) Rh−','Не знаю'];
+const FILLERS = ['Я сам(а)','Помогает родственник','Медсестра поликлиники'];
+// распознавание работает по всем трём языкам: человек мог вписать своё на любом
 const RX = {
-  heart:/инфаркт|ишем|стенокард|аритм|сердеч|клапан/, stroke:/инсульт/, diab:/диабет|инсулин/,
-  asthma:/астм|хобл|сальбутамол/, epi:/эпилеп|карбамазеп/, anticoag:/варфарин|ривароксабан|ксарелто|апиксабан|клопидогрел/,
-  peni:/пеницил|амоксиц/, lido:/новокаин|лидокаин/, aspirin:/аспирин/
+  heart:/инфаркт|ишем|стенокард|аритм|сердеч|клапан|жүрек|heart|coronary|fibrillation|valve|angina/,
+  stroke:/инсульт|stroke/, diab:/диабет|инсулин|diabet|insulin/,
+  asthma:/астм|хобл|сальбутамол|демікпе|asthma|copd|salbutamol/, epi:/эпилеп|карбамазеп|epilep|carbamazep/,
+  anticoag:/варфарин|ривароксабан|ксарелто|апиксабан|клопидогрел|warfarin|rivaroxaban|xarelto|apixaban|clopidogrel/,
+  peni:/пеницил|амоксиц|penicil|amoxic/, lido:/новокаин|лидокаин|novocain|lidocain/, aspirin:/аспирин|aspirin/
 };
-const BT = {cardio:'Кардиологическая', neuro:'Неврологическая', trauma:'Травматологическая', ped:'Педиатрическая', line:'Общая'};
-const BTs = {cardio:'кардио', neuro:'невро', trauma:'травма', ped:'детская', line:'общая'};
-const SYM = {
-  chest:{t:'Боль в груди', s:'давит, жжёт', i:'heart'},
-  stroke:{t:'Трудно говорить', s:'онемела рука, лицо', i:'face'},
-  breath:{t:'Трудно дышать', s:'не хватает воздуха', i:'lungs'},
-  trauma:{t:'Травма, кровь', s:'упал, ударился', i:'drop'},
-  seizure:{t:'Судороги', s:'был приступ', i:'bolt'},
-  other:{t:'Другое', s:'напишу в чат', i:'dots'},
-  unconscious:{t:'Без сознания', s:'', i:'down'}
-};
-const ADVICE = {
-  chest:['Сядьте или полулягте, не ходите.','Расстегните тесную одежду, откройте окно.','Если врач назначал нитроглицерин, примите его, как назначено.','Откройте входную дверь, если можете.'],
-  stroke:['Лягте, приподнимите голову.','Ничего не ешьте и не пейте.','Запомните, во сколько стало плохо. Это важно врачу.','Откройте дверь, если можете.'],
-  breath:['Сядьте, обопритесь руками о колени.','Если есть ингалятор, используйте его.','Откройте окно.'],
-  trauma:['Не двигайтесь, если болит шея или спина.','Прижмите рану чистой тканью.'],
-  seizure:['Уберите острые предметы вокруг.','Ничего не кладите в рот.','После приступа лягте на бок.'],
-  other:['Откройте входную дверь, если можете.','Приготовьте лекарства, которые принимаете.','Держите телефон рядом.']
-};
-const KINDS = {dtp:{t:'ДТП', i:'car'}, unconscious:{t:'Человек без сознания', i:'down'}, street:{t:'Человеку плохо', i:'walk'}, other:{t:'Другое', i:'dots'}};
-const SRC = {'app-sos':'SOS из приложения', 'voice':'Голосовой звонок', 'app-other':'Приложение: «Помочь другому»', 'qr':'QR-браслет + приложение'};
+const SYM_I = {chest:'heart', stroke:'face', breath:'lungs', trauma:'drop', seizure:'bolt', other:'dots', unconscious:'down'};
+const KINDS = {dtp:'car', unconscious:'down', street:'walk', other:'dots'};
+const SRCK = {'app-sos':'src_app_sos', 'voice':'src_voice', 'app-other':'src_app_other', 'qr':'src_qr'};
+const symT = k => t('sym_' + k), symS = k => t('sym_' + k + '_s');
 
 /* ================= люди (вымышленные) ================= */
 const PEOPLE = {
-  G:{name:'Ахметова Гульнара Сабитовна', iin:'520314450128', birth:'1952-03-14', phone:'+7 701 555 01 23', filledBy:'Помогла дочь',
-     addr:{street:'ул. Ерубаева', house:'35', apt:'48', entrance:'2', floor:'4', code:'48В'}, pos:{x:190, y:250},
+  G:{name:'Ахметова Гульнара Сабитовна', name_kk:'Ахметова Гүлнара Сабитқызы', name_en:'Akhmetova Gulnara Sabitovna',
+     iin:'520314450128', birth:'1952-03-14', phone:'+7 701 555 01 23', filledBy:'Помогла дочь',
+     addr:{street:'ул. Ерубаева', house:'35', apt:'48', entrance:'2', floor:'4', code:'4815'}, pos:{x:190, y:250},
      diseases:['Перенесённый инфаркт (2023)','Гипертония'], allergies:['Пенициллин'], meds:['Аспирин кардио','Бисопролол'],
-     blood:'A(II) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Айгерим', rel:'дочь', phone:'+7 705 555 14 70'}, app:true},
-  N:{name:'Ким Николай Петрович', iin:'450702350211', birth:'1945-07-02', phone:'+7 777 555 33 18', filledBy:'Медсестра поликлиники',
-     addr:{street:'пр. Нуркена Абдирова', house:'12', apt:'7', entrance:'1', floor:'2', code:'7К'}, pos:{x:600, y:150},
+     blood:'A(II) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Айгерим', name_kk:'Айгерім', name_en:'Aigerim', rel:'дочь', phone:'+7 705 555 14 70'}, app:true},
+  N:{name:'Ким Николай Петрович', name_en:'Kim Nikolay Petrovich', iin:'450702350211', birth:'1945-07-02', phone:'+7 777 555 33 18', filledBy:'Медсестра поликлиники',
+     addr:{street:'пр. Нуркена Абдирова', house:'12', apt:'7', entrance:'1', floor:'2', code:'0712'}, pos:{x:600, y:150},
      diseases:['Перенесённый инсульт (2021)','Мерцательная аритмия'], allergies:[], meds:['Варфарин'],
-     blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Виктор', rel:'сын', phone:'+7 702 555 40 08'}, app:false},
-  E:{name:'Жумабеков Ерлан Маратович', iin:'921020350447', birth:'1992-10-20', phone:'+7 708 555 21 12', filledBy:'Я сам(а)',
+     blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Виктор', name_en:'Viktor', rel:'сын', phone:'+7 702 555 40 08'}, app:false},
+  E:{name:'Жумабеков Ерлан Маратович', name_kk:'Жұмабеков Ерлан Маратұлы', name_en:'Zhumabekov Yerlan Maratovich',
+     iin:'921020350447', birth:'1992-10-20', phone:'+7 708 555 21 12', filledBy:'Я сам(а)',
      addr:{street:'ул. Гоголя', house:'51', apt:'112', entrance:'3', floor:'6', code:'112'}, pos:{x:330, y:320},
      diseases:['Эпилепсия'], allergies:['Новокаин / лидокаин'], meds:['Карбамазепин'],
-     blood:'O(I) Rh+', deaf:true, speech:false, alone:false, contact:{name:'Сауле', rel:'мама', phone:'+7 701 555 63 05'}, app:true},
-  S:{name:'Иванов Сергей Владимирович', iin:'680511350902', birth:'1968-05-11', phone:'+7 701 555 77 20', filledBy:'Я сам(а)',
+     blood:'O(I) Rh+', deaf:true, speech:false, alone:false, contact:{name:'Сауле', name_kk:'Сәуле', name_en:'Saule', rel:'мама', phone:'+7 701 555 63 05'}, app:true},
+  S:{name:'Иванов Сергей Владимирович', name_en:'Ivanov Sergey Vladimirovich', iin:'680511350902', birth:'1968-05-11', phone:'+7 701 555 77 20', filledBy:'Я сам(а)',
      addr:{street:'ул. Алиханова', house:'8', apt:'15', entrance:'1', floor:'3', code:'15'}, pos:{x:680, y:250},
      diseases:['Протез митрального клапана','Гипертония'], allergies:[], meds:['Варфарин'],
-     blood:'O(I) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Елена', rel:'жена', phone:'+7 701 555 77 21'}, app:true},
-  A:{name:'Сейткали Асель Нурлановна', iin:'990405450331', birth:'1999-04-05', phone:'+7 747 555 12 40', filledBy:'Я сам(а)',
+     blood:'O(I) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Елена', name_en:'Yelena', rel:'жена', phone:'+7 701 555 77 21'}, app:true},
+  A:{name:'Сейткали Асель Нурлановна', name_kk:'Сейтқали Әсел Нұрланқызы', name_en:'Seitkali Assel Nurlanovna',
+     iin:'990405450331', birth:'1999-04-05', phone:'+7 747 555 12 40', filledBy:'Я сам(а)',
      addr:{street:'ул. Ермекова', house:'58', apt:'21', entrance:'1', floor:'3', code:'21'}, pos:{x:420, y:230},
      diseases:['Бронхиальная астма'], allergies:['Аспирин'], meds:['Сальбутамол (ингалятор)'],
-     blood:'A(II) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Нурлан', rel:'папа', phone:'+7 701 555 90 90'}, app:true}
+     blood:'A(II) Rh−', deaf:false, speech:false, alone:false, contact:{name:'Нурлан', name_kk:'Нұрлан', name_en:'Nurlan', rel:'папа', phone:'+7 701 555 90 90'}, app:true}
 };
-const SAMPLE = {name:'Пак Ольга Ивановна', iin:'591103450215', birth:'1959-11-03', phone:'+7 701 555 48 31', filledBy:'Помогает родственник',
-  addr:{street:'ул. Ермекова', house:'58', apt:'21', entrance:'1', floor:'3', code:'21К'},
-  diseases:['Сахарный диабет','Гипертония'], allergies:['Аспирин'], meds:['Метформин','Инсулин','Эналаприл'],
-  blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{name:'Даурен', rel:'сын', phone:'+7 702 555 88 19'}, consent:false};
+const SAMPLE = {
+  name:{ru:'Пак Ольга Ивановна', kk:'Пак Ольга Ивановна', en:'Pak Olga Ivanovna'},
+  cname:{ru:'Даурен', kk:'Дәурен', en:'Dauren'},
+  data:{iin:'591103450215', birth:'1959-11-03', phone:'+7 701 555 48 31', filledBy:'Помогает родственник',
+    addr:{street:'ул. Ермекова', house:'58', apt:'21', entrance:'1', floor:'3', code:'2109'},
+    diseases:['Сахарный диабет','Гипертония'], allergies:['Аспирин'], meds:['Метформин','Инсулин','Эналаприл'],
+    blood:'B(III) Rh+', deaf:false, speech:false, alone:true, contact:{rel:'сын', phone:'+7 702 555 88 19'}, consent:false}
+};
 const blank = () => ({name:'', iin:'', birth:'', phone:'', filledBy:'Я сам(а)', addr:{street:'', house:'', apt:'', entrance:'', floor:'', code:''},
   diseases:[], allergies:[], meds:[], blood:'', deaf:false, speech:false, alone:false, contact:{name:'', rel:'', phone:''}, consent:false});
 const BRIG = [
@@ -142,7 +170,7 @@ function fresh(){
     people, calls:[], nextId:1043, sel:null, audit:[], sms:[], tabletSel:null, drafts:{},
     brigades: BRIG.map(b => ({...b, status: b.busy ? 'busy' : 'free', callId:null})),
     phone:{owner: me ? 'me' : null, screen: me ? 'home' : 'welcome', step:0, draft:null, cd:0, callId:null, kind:null, count:1, scanned:false, err:'',
-           gps:{x:560, y:385, place:'пр. Бухар-Жырау, 54 (по GPS)'}},
+           gps:{x:560, y:385, k:'pl_default'}},
     fs: store.get('fs') || 1, voice: !!store.get('voice'), scn:null
   };
 }
@@ -157,18 +185,24 @@ function bpos(b){
   return {x: b.from.x + (b.to.x - b.from.x) * k, y: b.from.y + (b.to.y - b.from.y) * k};
 }
 const leftMin = b => b.status === 'enroute' ? Math.max(1, Math.ceil((b.dur - (Date.now() - b.start)) / MIN_MS)) : 0;
+// место вызова: ключ словаря (улица по GPS) или домашний адрес из карточки
+function placeOf(c){
+  if (c.placeK) return t(c.placeK);
+  const p = state.people[c.homeOf];
+  return p ? `${street(p.addr.street)} ${p.addr.house}` : '';
+}
 
-function audit(text, pid){ state.audit.unshift({t:new Date(), text, pid}); }
-function sms(person, text){
+function audit(k, a, pid){ state.audit.unshift({t:new Date(), k, a, pid}); }
+function sms(person, k, a){
   if (!person || !person.contact || !person.contact.phone) return;
-  const c = person.contact;
-  state.sms.unshift({t:new Date(), to:`${c.name}${c.rel ? ' (' + c.rel + ')' : ''} · ${maskPhone(c.phone)}`, text});
+  state.sms.unshift({t:new Date(), pid:person, k, a});
   ping('family');
 }
-function sys(c, text){ c.chat.push({from:'sys', text, t:new Date()}); }
+const smsTo = m => { const p = m.pid, c = p.contact; return `${cname(p)}${c.rel ? ' (' + tr(c.rel) + ')' : ''} · ${maskPhone(c.phone)}`; };
+function sys(c, k, ...a){ c.chat.push({from:'sys', k, a, t:new Date()}); }
 function speak(text){
   if (!state.voice || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; u.rate = .92; speechSynthesis.speak(u); } catch {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE_LANG[lang]; u.rate = .92; speechSynthesis.speak(u); } catch {}
 }
 function ping(pane){
   if (document.body.dataset.pane === pane) return;
@@ -176,7 +210,6 @@ function ping(pane){
 }
 
 /* ================= логика вызова ================= */
-// Чья медкарта видна диспетчеру в этом вызове
 function cardOf(c){
   if (!c || c.status === 'closed') return null;
   if (c.mode === 'self' || c.mode === 'ask') return state.people[c.patientId] || null;
@@ -192,56 +225,55 @@ function analyze(c){
   const heart = has(dz, RX.heart), stroke = has(dz, RX.stroke), diab = has(dz, RX.diab) || has(meds, RX.diab),
         asth = has(dz, RX.asthma), epi = has(dz, RX.epi) || has(meds, RX.epi), anti = has(meds, RX.anticoag);
   if (p){
-    if (heart) flags.push(['r','Сердце']);
-    if (stroke) flags.push(['r','Инсульт в анамнезе']);
-    if (anti) flags.push(['r','Антикоагулянт']);
-    if (p.deaf) flags.push(['b','Не слышит — только чат']);
-    if (p.speech) flags.push(['b','Трудно говорить']);
-    if (al.length) flags.push(['y','Аллергия']);
-    if (diab) flags.push(['y','Диабет']);
-    if (epi) flags.push(['y','Эпилепсия']);
-    if (asth) flags.push(['y','Астма']);
-    if (p.alone) flags.push(['y','Живёт один']);
+    if (heart) flags.push(['r', t('fl_heart')]);
+    if (stroke) flags.push(['r', t('fl_stroke')]);
+    if (anti) flags.push(['r', t('fl_anti')]);
+    if (p.deaf) flags.push(['b', t('fl_deaf')]);
+    if (p.speech) flags.push(['b', t('fl_speech')]);
+    if (al.length) flags.push(['y', t('fl_allergy')]);
+    if (diab) flags.push(['y', t('fl_diab')]);
+    if (epi) flags.push(['y', t('fl_epi')]);
+    if (asth) flags.push(['y', t('fl_asthma')]);
+    if (p.alone) flags.push(['y', t('fl_alone')]);
     if (age >= 70) flags.push(['y', yrs(age)]);
   }
   if (S.has('trauma') || c.kind === 'dtp'){
     type = 'trauma'; pr = 'r';
-    reasons.push(c.kind === 'dtp' ? 'ДТП, есть пострадавшие' : S.has('unconscious') ? 'Без сознания после падения' : 'Травма');
+    reasons.push(t(c.kind === 'dtp' ? 'r_dtp' : S.has('unconscious') ? 'r_fall' : 'r_trauma'));
   } else if (S.has('stroke')){
-    type = 'neuro'; pr = 'r'; reasons.push('Нарушена речь или онемение: признаки инсульта');
-    if (stroke) reasons.push('Инсульт в анамнезе');
-    if (has(dz, /аритм/)) reasons.push('Мерцательная аритмия повышает риск инсульта');
+    type = 'neuro'; pr = 'r'; reasons.push(t('r_stroke'));
+    if (stroke) reasons.push(t('r_stroke_hist'));
+    if (has(dz, /аритм|fibrill/)) reasons.push(t('r_afib'));
   } else if (S.has('chest')){
-    type = 'cardio'; pr = 'r'; reasons.push('Боль в груди');
-    if (heart) reasons.push('В анамнезе: ' + find(dz, RX.heart));
+    type = 'cardio'; pr = 'r'; reasons.push(t('r_chest'));
+    if (heart) reasons.push(t('r_hist', tr(find(dz, RX.heart))));
   } else if (S.has('seizure')){
-    type = 'neuro'; pr = 'r'; reasons.push('Судорожный приступ');
-    if (epi) reasons.push('Эпилепсия в анамнезе');
+    type = 'neuro'; pr = 'r'; reasons.push(t('r_seizure'));
+    if (epi) reasons.push(t('r_epi'));
   } else if (S.has('breath')){
-    type = heart ? 'cardio' : 'line'; pr = 'r'; reasons.push('Трудно дышать');
-    if (asth) reasons.push('Астма или ХОБЛ в анамнезе');
-    if (heart) reasons.push('Болезнь сердца в анамнезе');
+    type = heart ? 'cardio' : 'line'; pr = 'r'; reasons.push(t('r_breath'));
+    if (asth) reasons.push(t('r_asthma'));
+    if (heart) reasons.push(t('r_heart'));
   } else if (S.has('unconscious')){
-    type = heart ? 'cardio' : stroke ? 'neuro' : 'line'; pr = 'r'; reasons.push('Без сознания');
+    type = heart ? 'cardio' : stroke ? 'neuro' : 'line'; pr = 'r'; reasons.push(t('r_unconscious'));
   } else if (p){
-    if (heart){ type = 'cardio'; reasons.push('Жалобы уточняются. По карточке: ' + find(dz, RX.heart)); }
-    else if (stroke){ type = 'neuro'; reasons.push('Жалобы уточняются. По карточке: ' + find(dz, RX.stroke)); }
-    else reasons.push('Жалобы уточняются, тяжёлых диагнозов в карточке нет');
+    if (heart){ type = 'cardio'; reasons.push(t('r_by_card', tr(find(dz, RX.heart)))); }
+    else if (stroke){ type = 'neuro'; reasons.push(t('r_by_card', tr(find(dz, RX.stroke)))); }
+    else reasons.push(t('r_no_heavy'));
     pr = (heart || stroke || age >= 70) ? 'r' : 'y';
-  } else reasons.push('Жалобы уточняются, медкарты нет');
-  if (age != null && age < 14 && type !== 'trauma'){ type = 'ped'; reasons.push('Ребёнок, ' + yrs(age)); }
+  } else reasons.push(t('r_no_card'));
+  if (age != null && age < 14 && type !== 'trauma'){ type = 'ped'; reasons.push(t('r_child', yrs(age))); }
 
-  if (has(al, RX.peni)) warns.push(['r','Аллергия на пенициллин: не вводить пенициллины (амоксициллин, ампициллин)']);
-  if (has(al, RX.lido)) warns.push(['r','Аллергия на новокаин и лидокаин: обезболивать другими препаратами']);
-  if (has(al, RX.aspirin)) warns.push(['r','Аллергия на аспирин: не давать аспирин']);
-  al.filter(a => !RX.peni.test(a.toLowerCase()) && !RX.lido.test(a.toLowerCase()) && !RX.aspirin.test(a.toLowerCase()))
-    .forEach(a => warns.push(['r','Аллергия: ' + a]));
-  if (anti) warns.push(['r', `Принимает ${find(meds, RX.anticoag).toLowerCase()}: риск сильного кровотечения${type === 'trauma' ? ', предупредить больницу' : ''}`]);
-  if (diab) warns.push(['y','Диабет: проверить уровень сахара']);
-  if (p && p.deaf) warns.push(['y','Не слышит: связь только через чат']);
-  if (p && p.alone && c.mode !== 'other') warns.push(['y', `Живёт один: дверь может быть закрыта. Код домофона ${p.addr.code || 'не указан'}`]);
-  if (type === 'neuro' && S.has('stroke')) warns.push(['y','Отметить время начала симптомов: важно для лечения инсульта']);
-  if (c.count > 1) warns.push(['y', `Пострадавших: ${c.count}. При необходимости вторая бригада`]);
+  if (has(al, RX.peni)) warns.push(['r', t('w_peni')]);
+  if (has(al, RX.lido)) warns.push(['r', t('w_lido')]);
+  if (has(al, RX.aspirin)) warns.push(['r', t('w_aspirin')]);
+  al.filter(a => !RX.peni.test(lower(a)) && !RX.lido.test(lower(a)) && !RX.aspirin.test(lower(a))).forEach(a => warns.push(['r', t('w_allergy', tr(a))]));
+  if (anti) warns.push(['r', t('w_anti', lower(tr(find(meds, RX.anticoag))), type === 'trauma')]);
+  if (diab) warns.push(['y', t('w_diab')]);
+  if (p && p.deaf) warns.push(['y', t('w_deaf')]);
+  if (p && p.alone && c.mode !== 'other') warns.push(['y', t('w_alone', p.addr.code || t('not_set'))]);
+  if (type === 'neuro' && S.has('stroke')) warns.push(['y', t('w_time')]);
+  if (c.count > 1) warns.push(['y', t('w_count', c.count)]);
   return {p, type, pr, reasons, warns, flags, age};
 }
 function options(c){
@@ -255,9 +287,9 @@ function createCall(o){
     mergedInto:null, hospital:false, iinShown:false, count:1, openMs: 300 + Math.round(Math.random() * 400)}, o);
   state.calls.push(c);
   const p = cardOf(c);
-  if (p) audit(`Карточка открыта автоматически: ${names(p).short} (вызов #${c.id})`, c.mode === 'other' ? c.victimId : c.patientId);
-  if (c.mode === 'other' && !c.victimId && c.patientId) audit(`Вызов #${c.id}: помощь нужна другому, карточка звонящего скрыта`, c.patientId);
-  sys(c, 'Вызов принят. Диспетчер 103 на связи.');
+  if (p){ const pid = c.mode === 'other' ? c.victimId : c.patientId; audit('a_opened', [P_(pid), c.id], pid); }
+  if (c.mode === 'other' && !c.victimId && c.patientId) audit('a_hidden', [c.id], c.patientId);
+  sys(c, 'm_accepted');
   tryMerge(c);
   if (!c.mergedInto) state.sel = c.id;
   ping('dispatcher');
@@ -269,8 +301,8 @@ function tryMerge(c){
   if (!p) return;
   c.mergedInto = p.id; p.linked.push(c.id);
   p.count = Math.max(p.count, c.count);
-  audit(`Звонок #${c.id} объединён с происшествием #${p.id}: та же точка, ${Math.round(dist(p.pos, c.pos) * 1.5)} м`);
-  sys(c, p.brigadeId ? `Об этом уже сообщили. Бригада ${p.brigadeId} едет, ~${leftMin(brig(p.brigadeId))} мин.` : 'Об этом происшествии уже сообщили. Диспетчер отправляет бригаду.');
+  audit('a_merged', [c.id, p.id, Math.round(dist(p.pos, c.pos) * 1.5)]);
+  if (p.brigadeId) sys(c, 'm_merged_go', p.brigadeId, leftMin(brig(p.brigadeId))); else sys(c, 'm_merged');
   if (state.sel === c.id) state.sel = p.id;
 }
 function dispatch(cid, bid){
@@ -280,54 +312,52 @@ function dispatch(cid, bid){
   Object.assign(b, {status:'enroute', callId:c.id, from:{x:b.x, y:b.y}, to:{...c.pos}, eta:etaMin(d), start:Date.now()});
   b.dur = b.eta * MIN_MS;
   c.status = 'dispatched'; c.brigadeId = b.id;
-  const msg = `Диспетчер отправил бригаду ${b.id} (${BT[b.type].toLowerCase()}). Будет примерно через ${b.eta} мин.`;
-  [c, ...c.linked.map(call)].forEach(x => { x.status = 'dispatched'; x.brigadeId = b.id; sys(x, msg); });
-  audit(`Бригада ${b.id} (${BTs[b.type]}) отправлена на вызов #${c.id}, ~${b.eta} мин`);
+  [c, ...c.linked.map(call)].forEach(x => { x.status = 'dispatched'; x.brigadeId = b.id; sys(x, 'm_dispatched', b.id, {k:'btl_' + b.type}, b.eta); });
+  audit('a_dispatched', [b.id, {k:'bts_' + b.type}, c.id, b.eta]);
   const p = cardOf(c);
   if (p){
-    const n = names(p);
-    const who = c.victimId ? `прохожий вызвал скорую. Пострадавший: ${n.short}` : `вызвана скорая. Пациент: ${n.short}`;
-    const where = c.victimId ? c.place : `${p.addr.street} ${p.addr.house}, подъезд ${p.addr.entrance}`;
-    sms(p, `Жедел: в ${hhmm()} ${who}. Бригада ${b.id} (${BTs[b.type]}) едет, ~${b.eta} мин. Место: ${where}. Диспетчер 103 на связи.`);
+    const pid = c.victimId || c.patientId;
+    const where = c.victimId ? {k:c.placeK} : {addr:pid};
+    sms(p, c.victimId ? 's_victim' : 's_self', [hhmm(), P_(pid), b.id, {k:'bts_' + b.type}, b.eta, where]);
   }
   state.tabletSel = b.id; ping('brigade');
-  if (isMine(c)) speak(`Бригада ${b.id} едет. Примерно ${b.eta} минут.`);
+  if (isMine(c)) speak(t('sp_go', b.id, b.eta));
 }
 function arrive(b){
   const c = call(b.callId); if (!c) return;
   b.status = 'onsite'; b.x = b.to.x; b.y = b.to.y;
-  [c, ...c.linked.map(call)].forEach(x => { if (x.status !== 'closed'){ x.status = 'arrived'; sys(x, `Бригада ${b.id} на месте.`); } });
-  audit(`Бригада ${b.id} прибыла на вызов #${c.id}`);
-  const p = cardOf(c); if (p) sms(p, `Жедел: бригада ${b.id} на месте, врач с пациентом (${names(p).short}). Мы сообщим, куда повезут.`);
-  if (isMine(c)) speak('Бригада на месте.');
+  [c, ...c.linked.map(call)].forEach(x => { if (x.status !== 'closed'){ x.status = 'arrived'; sys(x, 'm_arrived', b.id); } });
+  audit('a_arrived', [b.id, c.id]);
+  const p = cardOf(c); if (p) sms(p, 's_arrived', [b.id, P_(c.victimId || c.patientId)]);
+  if (isMine(c)) speak(t('sp_arrived'));
 }
 function closeCall(cid){
   const c = call(cid); if (!c || c.status === 'closed') return;
   const p = cardOf(c), b = brig(c.brigadeId);
-  if (p && c.hospital) sms(p, `Жедел: пациента везут в областную больницу. Приёмный покой предупреждён.`);
-  [c, ...c.linked.map(call)].forEach(x => { x.status = 'closed'; sys(x, 'Вызов завершён.'); });
+  if (p && c.hospital) sms(p, 's_hosp', []);
+  [c, ...c.linked.map(call)].forEach(x => { x.status = 'closed'; sys(x, 'm_closed'); });
   if (b){ b.status = 'free'; b.callId = null; const q = bpos(b); b.x = q.x; b.y = q.y; }
-  audit(`Вызов #${c.id} завершён. Карточка снова скрыта от диспетчера`, c.patientId || c.victimId);
+  audit('a_closed', [c.id], c.patientId || c.victimId);
 }
 function hospital(cid){
   const c = call(cid); if (!c || c.hospital) return;
   c.hospital = true;
   const A = analyze(c);
-  c.hospMsg = A.type === 'trauma' && has(A.p ? A.p.meds : [], RX.anticoag) ? 'готовят КТ головы и антидот к варфарину'
-    : A.type === 'cardio' ? 'готовят ангиографию сердца' : A.type === 'neuro' ? 'инсультный центр готовит КТ' : 'приёмный покой готов';
-  audit(`Бригада ${c.brigadeId} предупредила областную больницу: ${c.hospMsg}`);
+  c.hospK = A.type === 'trauma' && has(A.p ? A.p.meds : [], RX.anticoag) ? 'h_anti' : A.type === 'cardio' ? 'h_cardio' : A.type === 'neuro' ? 'h_neuro' : 'h_line';
+  audit('a_hosp', [c.brigadeId, {k:c.hospK}]);
 }
 function setSym(cid, k, by){
   const c = call(cid); if (!c) return;
   const i = c.symptoms.findIndex(s => s.k === k);
   if (i >= 0){ if (by === 'disp') c.symptoms.splice(i, 1); return; }
   c.symptoms.push({k, by});
-  if (by === 'patient') sys(c, `Пациент отметил: ${SYM[k].t.toLowerCase()}`);
+  if (by === 'patient') sys(c, 'm_patient_marked', {k:'sym_' + k});
 }
-function chat(cid, from, text){
-  const c = call(cid); text = (text || '').trim(); if (!c || !text) return;
-  c.chat.push({from, text, t:new Date()});
-  if (from === 'disp' && isMine(c)){ const p = state.people[state.phone.owner]; if (!p || !p.deaf) speak(text); }
+function chat(cid, from, msg){
+  const c = call(cid); if (!c || !msg) return;
+  if (msg.text != null){ msg.text = msg.text.trim(); if (!msg.text) return; }
+  c.chat.push(Object.assign({from, t:new Date()}, msg));
+  if (from === 'disp' && isMine(c)){ const p = state.people[state.phone.owner]; if (!p || !p.deaf) speak(say(msg)); }
   if (from === 'patient') ping('dispatcher'); else ping('patient');
 }
 const isMine = c => c && state.phone.callId && (state.phone.callId === c.id || prim(call(state.phone.callId)) === c);
@@ -338,7 +368,7 @@ function sosStart(){
   const P = state.phone;
   if (myCall()){ P.screen = 'active'; return; }
   if (P.screen === 'countdown') return;
-  P.screen = 'countdown'; P.cd = 2; speak('Вызываем скорую. Нажмите «Отменить», если нажали случайно.');
+  P.screen = 'countdown'; P.cd = 2; speak(t('sp_countdown'));
   clearInterval(cdTimer);
   cdTimer = setInterval(() => {
     P.cd--;
@@ -349,51 +379,48 @@ function sosStart(){
 function sosCancel(){ clearInterval(cdTimer); cdTimer = null; state.phone.screen = 'home'; }
 function sosSend(){
   const P = state.phone, p = state.people[P.owner];
-  const c = createCall({source:'app-sos', mode:'self', patientId:P.owner, callerId:P.owner, pos:{...p.pos},
-    place:`${p.addr.street} ${p.addr.house}`, loc:'GPS телефона ±8 м, совпадает с домашним адресом'});
+  const c = createCall({source:'app-sos', mode:'self', patientId:P.owner, callerId:P.owner, pos:{...p.pos}, homeOf:P.owner, locK:'loc_sos'});
   P.callId = c.id; P.screen = 'active';
 }
 function sendOther(){
   const P = state.phone, me = state.people[P.owner];
   const c = createCall({source:'app-other', mode:'other', patientId:P.owner, callerId:P.owner, callerPhone: me ? me.phone : '',
-    kind: P.kind || 'other', count: P.count, pos:{...P.gps}, place:P.gps.place, loc:'GPS телефона звонящего ±10 м'});
+    kind: P.kind || 'other', count: P.count, pos:{x:P.gps.x, y:P.gps.y}, placeK:P.gps.k, locK:'loc_other'});
   P.callId = c.id; P.screen = 'active';
 }
 function doScan(){
   const P = state.phone, me = state.people[P.owner];
   P.scanned = true; P.screen = 'scanned';
-  audit(`QR-браслет: ${names(state.people.S).short} — открыт прохожим ${me ? maskPhone(me.phone) : ''}, место по GPS`, 'S');
+  audit('a_qr', [P_('S'), me ? maskPhone(me.phone) : ''], 'S');
 }
 function callScanned(){
   const P = state.phone, me = state.people[P.owner];
   const c = createCall({source:'qr', mode:'other', victimId:'S', patientId:P.owner, callerId:P.owner, callerPhone: me ? me.phone : '',
-    kind:'unconscious', symptoms:[{k:'unconscious', by:'caller'}, {k:'trauma', by:'caller'}], pos:{...P.gps}, place:P.gps.place,
-    loc:'GPS телефона прохожего ±12 м'});
+    kind:'unconscious', symptoms:[{k:'unconscious', by:'caller'}, {k:'trauma', by:'caller'}], pos:{x:P.gps.x, y:P.gps.y}, placeK:P.gps.k, locK:'loc_qr'});
   P.callId = c.id; P.screen = 'active';
 }
 function voiceCall(pid){
   const p = state.people[pid];
-  const c = createCall({source:'voice', mode:'ask', patientId:pid, callerId:pid, pos:{...p.pos}, place:`${p.addr.street} ${p.addr.house}`,
-    loc:'Адрес из карточки: номер привязан. Координаты AML: после подключения 103'});
+  const c = createCall({source:'voice', mode:'ask', patientId:pid, callerId:pid, pos:{...p.pos}, homeOf:pid, locK:'loc_voice'});
   if (state.phone.owner === pid) state.phone.callId = c.id;
   return c;
 }
 function resolveAsk(cid, self){
   const c = call(cid); if (!c) return;
-  if (self){ c.mode = 'self'; audit(`Вызов #${c.id}: помощь нужна самому звонящему`, c.patientId); }
-  else { c.mode = 'other'; c.kind = c.kind || 'street'; audit(`Вызов #${c.id}: помощь нужна другому, карточка звонящего скрыта`, c.patientId); tryMerge(c); }
+  if (self){ c.mode = 'self'; audit('a_self', [c.id], c.patientId); }
+  else { c.mode = 'other'; c.kind = c.kind || 'street'; audit('a_hidden', [c.id], c.patientId); tryMerge(c); }
 }
 
 /* ================= QR ================= */
 function emergText(p){
-  const n = names(p);
-  return ['ЖЕДЕЛ · ЭКСТРЕННЫЙ МИНИМУМ', `${n.short}, ${yrs(ageOf(p.birth))}`,
-    'Болезни: ' + (p.diseases.join(', ') || 'нет данных'),
-    'Аллергии: ' + (p.allergies.join(', ') || 'не известны'),
-    'Лекарства: ' + (p.meds.join(', ') || 'нет'),
-    'Группа крови: ' + (p.blood || 'не указана'),
-    p.contact.phone ? `Близкий: ${p.contact.name} (${p.contact.rel}) ${p.contact.phone}` : '',
-    'Звоните 103 и скажите: QR «Жедел»'].filter(Boolean).join('\n');
+  const n = names(p), q = t('qr_lines');
+  return [q[0], `${n.short}, ${yrs(ageOf(p.birth))}`,
+    `${q[1]}: ${trList(p.diseases) || t('no_data')}`,
+    `${q[2]}: ${trList(p.allergies) || t('unknown_al')}`,
+    `${q[3]}: ${trList(p.meds) || t('none')}`,
+    `${q[4]}: ${tr(p.blood) || t('not_set')}`,
+    p.contact.phone ? `${q[5]}: ${cname(p)} (${tr(p.contact.rel)}) ${p.contact.phone}` : '',
+    q[6]].filter(Boolean).join('\n');
 }
 const qrCache = {};
 function qrSVG(text){
@@ -401,8 +428,8 @@ function qrSVG(text){
   try {
     qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
-    return (qrCache[text] = q.createSvgTag({cellSize:4, margin:2, scalable:true, alt:'QR-код с экстренным минимумом'}));
-  } catch { return '<p>QR недоступен</p>'; }
+    return (qrCache[text] = q.createSvgTag({cellSize:4, margin:2, scalable:true, alt:'QR'}));
+  } catch { return '<p>QR —</p>'; }
 }
 
 /* ================= карта ================= */
@@ -410,9 +437,10 @@ const H_ST = [[150,'пр. Нуркена Абдирова'],[320,'ул. Гого
 const V_ST = [[180,'ул. Ерубаева'],[420,'ул. Ермекова'],[680,'ул. Алиханова'],[880,'пр. Строителей']];
 function mapSVG(kind, focus){
   const mini = kind === 'mini';
-  const C = mini ? {blk:'#f2f3ef', minor:'#ffffff', road:'#ffffff', edge:'#dcdfd8', park:'#d3ebcf', water:'#bdd7f0', txt:'#6a7380'}
-                 : {blk:'#151c25', minor:'#1c2530', road:'#2b3646', edge:'#2b3646', park:'#15301f', water:'#13324f', txt:'#7f8c9e'};
-  let s = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Карта Караганды: вызовы и бригады"><rect width="1000" height="620" fill="${C.blk}"/>`;
+  const C = mini ? {blk:'#f2f3ef', minor:'#ffffff', road:'#ffffff', park:'#d3ebcf', water:'#bdd7f0', txt:'#6a7380'}
+                 : {blk:'#151c25', minor:'#1c2530', road:'#2b3646', park:'#15301f', water:'#13324f', txt:'#7f8c9e'};
+  const F = 'font-family="Golos Text,system-ui,sans-serif"';
+  let s = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t('map_aria'))}"><rect width="1000" height="620" fill="${C.blk}"/>`;
   s += `<path d="M0 598 C180 570 320 612 520 590 S820 560 1000 585" fill="none" stroke="${C.water}" stroke-width="18"/>`;
   s += `<rect x="470" y="182" width="175" height="112" rx="10" fill="${C.park}"/>`;
   [60,300,550,790,960].forEach(x => s += `<line x1="${x}" y1="0" x2="${x}" y2="620" stroke="${C.minor}" stroke-width="7"/>`);
@@ -420,34 +448,36 @@ function mapSVG(kind, focus){
   H_ST.forEach(([y]) => s += `<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="${C.road}" stroke-width="16"/>`);
   V_ST.forEach(([x]) => s += `<line x1="${x}" y1="0" x2="${x}" y2="620" stroke="${C.road}" stroke-width="16"/>`);
   if (!mini){
-    s += `<g font-size="22" font-weight="600" fill="${C.txt}" font-family="Golos Text,system-ui,sans-serif">`;
-    H_ST.forEach(([y, n]) => s += `<text x="12" y="${y - 13}">${n}</text>`);
-    V_ST.forEach(([x, n]) => s += `<text transform="translate(${x + 13} 338) rotate(90)">${n}</text>`);
-    s += `<text x="557" y="244" text-anchor="middle">Центральный парк</text><text x="980" y="612" text-anchor="end">р. Букпа</text></g>`;
+    s += `<g font-size="22" font-weight="600" fill="${C.txt}" ${F}>`;
+    H_ST.forEach(([y, n]) => s += `<text x="12" y="${y - 13}">${esc(street(n))}</text>`);
+    V_ST.forEach(([x, n]) => s += `<text transform="translate(${x + 13} 338) rotate(90)">${esc(street(n))}</text>`);
+    s += `<text x="557" y="244" text-anchor="middle">${esc(t('map_park'))}</text><text x="980" y="612" text-anchor="end">${esc(t('map_river'))}</text></g>`;
   }
-  s += `<g transform="translate(${HOSP.x} ${HOSP.y})"><rect x="-15" y="-15" width="30" height="30" rx="7" fill="#fff" stroke="#d7262e" stroke-width="3"/><path d="M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#d7262e"/>${mini ? '' : `<text y="40" text-anchor="middle" font-size="20" font-weight="600" fill="${C.txt}" font-family="Golos Text,system-ui,sans-serif">Областная больница</text>`}</g>`;
+  s += `<g transform="translate(${HOSP.x} ${HOSP.y})"><rect x="-15" y="-15" width="30" height="30" rx="7" fill="#fff" stroke="#d7262e" stroke-width="3"/><path d="M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#d7262e"/>${mini ? '' : `<text y="40" text-anchor="middle" font-size="20" font-weight="600" fill="${C.txt}" ${F}>${esc(t('map_hosp'))}</text>`}</g>`;
 
   const calls = mini ? (focus ? [focus] : []) : state.calls.filter(c => !c.mergedInto && c.status !== 'closed');
   calls.forEach(c => {
     c.linked.map(call).forEach(l => s += `<circle cx="${l.pos.x}" cy="${l.pos.y}" r="7" fill="#ff8a90" stroke="#fff" stroke-width="2"/>`);
     const sel = !mini && state.sel === c.id;
+    const lbl = mini ? t(focus.mode === 'other' ? 'map_here' : 'map_you') : '#' + c.id;
     s += `<g transform="translate(${c.pos.x} ${c.pos.y})"><circle r="26" fill="#d7262e" opacity=".22" class="pulse"/><circle r="13" fill="#d7262e" stroke="#fff" stroke-width="${sel ? 4 : 3}"/>
-      <text y="-22" text-anchor="middle" font-size="${mini ? 30 : 22}" font-weight="800" fill="${mini ? '#12161c' : '#fff'}" font-family="Golos Text,system-ui,sans-serif">${mini ? (focus.mode === 'other' ? 'Здесь' : 'Вы') : '#' + c.id}</text></g>`;
+      <text y="-22" text-anchor="middle" font-size="${mini ? 30 : 22}" font-weight="800" fill="${mini ? '#12161c' : '#fff'}" ${F}>${esc(lbl)}</text></g>`;
   });
   const bs = mini ? (focus && focus.brigadeId ? [brig(focus.brigadeId)] : []) : state.brigades;
   bs.forEach(b => {
     const q = bpos(b);
     const col = {free:'#14935a', enroute:'#d7262e', onsite:'#e79a00', busy:'#5b6472'}[b.status];
     if (b.status === 'enroute') s += `<line x1="${q.x}" y1="${q.y}" x2="${b.to.x}" y2="${b.to.y}" stroke="${col}" stroke-width="${mini ? 6 : 3}" stroke-dasharray="${mini ? '14 10' : '8 7'}"/>`;
-    const sc = mini ? 1.7 : 1;
-    s += `<g transform="translate(${q.x} ${q.y}) scale(${sc})"><rect x="-21" y="-13" width="42" height="26" rx="7" fill="${col}" stroke="#fff" stroke-width="2"/>
-      <text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="Golos Text,system-ui,sans-serif">${b.id}</text></g>`;
+    s += `<g transform="translate(${q.x} ${q.y}) scale(${mini ? 1.7 : 1})"><rect x="-21" y="-13" width="42" height="26" rx="7" fill="${col}" stroke="#fff" stroke-width="2"/>
+      <text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" ${F}>${b.id}</text></g>`;
   });
   return s + '</svg>';
 }
 
 /* ================= ТЕЛЕФОН ================= */
-const REG_STEPS = ['Кто вы','Где вы живёте','Болезни','Аллергии','Лекарства','Важно знать','Проверьте и согласитесь'];
+function langSeg(big){
+  return `<div class="seg lang" role="group" aria-label="${esc(t('lang_label'))}">${LANGS.map(([k, s, full]) => `<button class="${lang === k ? 'on' : ''}" data-act="lang" data-v="${k}" lang="${k}" aria-pressed="${lang === k}" title="${full}">${big ? full : s}</button>`).join('')}</div>`;
+}
 function fld(label, path, val, attrs = ''){
   const id = 'f-' + path.replace('.', '-');
   return `<div class="fld"><label for="${id}">${label}</label><input id="${id}" data-f="${path}" value="${esc(val)}" ${attrs}></div>`;
@@ -455,8 +485,8 @@ function fld(label, path, val, attrs = ''){
 function chipsHTML(key, list){
   const d = state.phone.draft, sel = d[key];
   const all = [...list, ...sel.filter(x => !list.includes(x))];
-  return `<div class="chips">${all.map(v => `<button class="chip ${sel.includes(v) ? 'on' : ''}" data-act="chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(v)}</button>`).join('')}</div>
-    <div class="addrow"><input id="add-${key}" placeholder="Добавить своё, например «Инфаркт (2023)»" aria-label="Добавить своё"><button data-act="addc" data-k="${key}">Добавить</button></div>`;
+  return `<div class="chips">${all.map(v => `<button class="chip ${sel.includes(v) ? 'on' : ''}" data-act="chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(tr(v))}</button>`).join('')}</div>
+    <div class="addrow"><input id="add-${key}" placeholder="${esc(t('add_own'))}" aria-label="${esc(t('add_own'))}"><button data-act="addc" data-k="${key}">${t('add')}</button></div>`;
 }
 function sw(key, label){
   const on = state.phone.draft[key];
@@ -465,205 +495,204 @@ function sw(key, label){
 function regBody(){
   const d = state.phone.draft, st = state.phone.step;
   switch (st){
-    case 0: return `<div class="chips" role="group" aria-label="Кто заполняет">${['Я сам(а)','Помогает родственник','Медсестра поликлиники'].map(v => `<button class="chip ${d.filledBy === v ? 'on' : ''}" data-act="by" data-v="${v}">${v}</button>`).join('')}</div>
-      ${fld('Фамилия, имя, отчество', 'name', d.name, 'autocomplete="name" placeholder="Ахметова Гульнара Сабитовна"')}
-      ${fld('ИИН (12 цифр)', 'iin', d.iin, 'inputmode="numeric" maxlength="12" placeholder="520314450128"')}
-      ${fld('Дата рождения', 'birth', d.birth, 'type="date"')}
-      ${fld('Номер телефона', 'phone', d.phone, 'type="tel" inputmode="tel" placeholder="+7 701 555 01 23"')}
-      <p class="hint">По этому номеру карточка откроется у диспетчера, даже если вы позвоните на 103 с кнопочного телефона.</p>
-      <button class="lnk" data-act="sample">Заполнить примером для показа</button>`;
-    case 1: return `${fld('Улица', 'addr.street', d.addr.street, 'autocomplete="address-line1" placeholder="ул. Ерубаева"')}
-      <div class="row">${fld('Дом', 'addr.house', d.addr.house)}${fld('Квартира', 'addr.apt', d.addr.apt, 'inputmode="numeric"')}</div>
-      <div class="row">${fld('Подъезд', 'addr.entrance', d.addr.entrance, 'inputmode="numeric"')}${fld('Этаж', 'addr.floor', d.addr.floor, 'inputmode="numeric"')}</div>
-      ${fld('Код домофона', 'addr.code', d.addr.code, 'placeholder="например 48В"')}
-      <p class="hint">Подъезд, этаж и код домофона экономят бригаде минуты у двери.</p>`;
-    case 2: return `<p class="muted small">Отметьте всё, что есть. Можно добавить год, например «Инфаркт (2023)».</p>${chipsHTML('diseases', DISEASES)}`;
-    case 3: return `<p class="muted small">На какие лекарства или вещества у вас аллергия?</p>${chipsHTML('allergies', ALLERGIES)}`;
-    case 4: return `<p class="muted small">Что вы принимаете постоянно?</p>${chipsHTML('meds', MEDS)}
-      <button class="btn soft" disabled>Загрузить из паспорта здоровья · скоро</button>`;
-    case 5: return `${sw('deaf', 'Я не слышу: со мной только переписка')}${sw('speech', 'Мне трудно говорить')}${sw('alone', 'Я живу один (одна)')}
-      <h3>Группа крови</h3><div class="chips">${BLOOD.map(v => `<button class="chip ${d.blood === v ? 'on' : ''}" data-act="blood" data-v="${v}">${v}</button>`).join('')}</div>
-      <h3>Кому отправить SMS, если вызовут скорую</h3>
-      <div class="row">${fld('Имя', 'contact.name', d.contact.name, 'placeholder="Айгерим"')}${fld('Кем приходится', 'contact.rel', d.contact.rel, 'placeholder="дочь"')}</div>
-      ${fld('Телефон', 'contact.phone', d.contact.phone, 'type="tel" placeholder="+7 705 555 14 70"')}`;
+    case 0: return `<div class="chips" role="group" aria-label="${esc(t('who_fills'))}">${FILLERS.map(v => `<button class="chip ${d.filledBy === v ? 'on' : ''}" data-act="by" data-v="${v}">${esc(tr(v))}</button>`).join('')}</div>
+      ${fld(t('f_name'), 'name', d.name, `autocomplete="name" placeholder="${esc(t('f_name_ph'))}"`)}
+      ${fld(t('f_iin'), 'iin', d.iin, 'inputmode="numeric" maxlength="12" placeholder="520314450128"')}
+      ${fld(t('f_birth'), 'birth', d.birth, 'type="date"')}
+      ${fld(t('f_phone'), 'phone', d.phone, 'type="tel" inputmode="tel" placeholder="+7 701 555 01 23"')}
+      <p class="hint">${t('h_phone')}</p>
+      <button class="lnk" data-act="sample">${t('sample')}</button>`;
+    case 1: return `${fld(t('f_street'), 'addr.street', d.addr.street, `autocomplete="address-line1" placeholder="${esc(t('f_street_ph'))}"`)}
+      <div class="row">${fld(t('f_house'), 'addr.house', d.addr.house)}${fld(t('f_apt'), 'addr.apt', d.addr.apt, 'inputmode="numeric"')}</div>
+      <div class="row">${fld(t('f_ent'), 'addr.entrance', d.addr.entrance, 'inputmode="numeric"')}${fld(t('f_floor'), 'addr.floor', d.addr.floor, 'inputmode="numeric"')}</div>
+      ${fld(t('f_code'), 'addr.code', d.addr.code, `placeholder="${esc(t('f_code_ph'))}"`)}
+      <p class="hint">${t('h_addr')}</p>`;
+    case 2: return `<p class="muted small">${t('h_dz')}</p>${chipsHTML('diseases', DISEASES)}`;
+    case 3: return `<p class="muted small">${t('h_al')}</p>${chipsHTML('allergies', ALLERGIES)}`;
+    case 4: return `<p class="muted small">${t('h_meds')}</p>${chipsHTML('meds', MEDS)}
+      <button class="btn soft" disabled>${t('passport')}</button>`;
+    case 5: return `${sw('deaf', t('sw_deaf'))}${sw('speech', t('sw_speech'))}${sw('alone', t('sw_alone'))}
+      <h3>${t('blood')}</h3><div class="chips">${BLOOD.map(v => `<button class="chip ${d.blood === v ? 'on' : ''}" data-act="blood" data-v="${v}">${esc(tr(v))}</button>`).join('')}</div>
+      <h3>${t('sms_to')}</h3>
+      <div class="row">${fld(t('f_cname'), 'contact.name', d.contact.name, `placeholder="${esc(t('f_cname_ph'))}"`)}${fld(t('f_rel'), 'contact.rel', tr(d.contact.rel), `placeholder="${esc(t('f_rel_ph'))}"`)}</div>
+      ${fld(t('f_cphone'), 'contact.phone', d.contact.phone, 'type="tel" placeholder="+7 705 555 14 70"')}`;
     default: return `<div class="sum">
-        <div><b>${esc(d.name || 'Имя не указано')}</b>, ${yrs(ageOf(d.birth))}</div>
-        <div>ИИН: ${esc(maskIIN(d.iin))}</div>
-        <div>${esc(d.addr.street)} ${esc(d.addr.house)}, кв. ${esc(d.addr.apt || '—')}, подъезд ${esc(d.addr.entrance || '—')}, этаж ${esc(d.addr.floor || '—')}, код ${esc(d.addr.code || '—')}</div>
-        <div><b>Болезни:</b> ${esc(d.diseases.join(', ') || 'нет')}</div>
-        <div><b>Аллергии:</b> ${esc(d.allergies.join(', ') || 'нет')}</div>
-        <div><b>Лекарства:</b> ${esc(d.meds.join(', ') || 'нет')}</div>
-        <div><b>Группа крови:</b> ${esc(d.blood || 'не указана')}${d.deaf ? ' · не слышит' : ''}${d.alone ? ' · живёт один' : ''}</div>
-        <div><b>SMS:</b> ${esc(d.contact.name || 'никому')} ${esc(d.contact.phone)}</div>
+        <div><b>${esc(d.name || t('name_missing'))}</b>, ${yrs(ageOf(d.birth))}</div>
+        <div>${t('iin')}: ${esc(maskIIN(d.iin))}</div>
+        <div>${esc(street(d.addr.street))} ${esc(d.addr.house)}, ${t('apt_s')} ${esc(d.addr.apt || '—')}, ${t('ent_s')} ${esc(d.addr.entrance || '—')}, ${t('floor_s')} ${esc(d.addr.floor || '—')}, ${t('code_s')} ${esc(d.addr.code || '—')}</div>
+        <div><b>${t('dz')}:</b> ${esc(trList(d.diseases) || t('none'))}</div>
+        <div><b>${t('al')}:</b> ${esc(trList(d.allergies) || t('none'))}</div>
+        <div><b>${t('meds')}:</b> ${esc(trList(d.meds) || t('none'))}</div>
+        <div><b>${t('blood_s')}:</b> ${esc(tr(d.blood) || t('not_set'))}${d.deaf ? ' · ' + t('deaf_s') : ''}${d.alone ? ' · ' + t('alone_s') : ''}</div>
+        <div><b>${t('sms_s')}:</b> ${esc(d.contact.name || t('nobody'))} ${esc(d.contact.phone)}</div>
       </div>
-      <label class="consent"><input type="checkbox" data-f="consent" ${d.consent ? 'checked' : ''}><span>Согласен(на): диспетчер 103 и бригада видят мою карточку <b>только во время моего вызова</b>. Каждое открытие записывается. Карточку можно удалить в любой момент.</span></label>
-      <p class="hint">Данные хранятся на серверах в Казахстане (в прототипе — только в этом браузере).</p>`;
+      <label class="consent"><input type="checkbox" data-f="consent" ${d.consent ? 'checked' : ''}><span>${t('consent')}</span></label>
+      <p class="hint">${t('h_store')}</p>`;
   }
 }
 function phoneScreen(){
   const P = state.phone, me = state.people[P.owner];
-  const back = to => `<button class="lnk" data-act="go" data-v="${to}" style="align-self:flex-start;text-decoration:none">← Назад</button>`;
+  const back = to => `<button class="lnk" data-act="go" data-v="${to}" style="align-self:flex-start;text-decoration:none">${t('back_arrow')}</button>`;
   switch (P.screen){
   case 'welcome': return `<div class="scr">
-      <svg viewBox="0 0 40 40" width="64" height="64" aria-hidden="true" style="margin-top:.6em"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/></svg>
-      <h1>Скорая узнает о вас главное с первой секунды</h1>
-      <p class="muted">Заполните карточку один раз. Когда вы нажмёте SOS или позвоните на 103, она сама откроется у диспетчера и у бригады.</p>
-      <div class="note">${ic('shield')}<span>Карточку видят только во время вашего вызова. Удалить её можно в любой момент. Бесплатно.</span></div>
-      <button class="btn red" data-act="reg-start">Создать карточку</button>
-      <button class="btn line" data-act="owner" data-v="G">Пример: Гульнара, 74 года</button>
-      <p class="small muted">Заполнить может сам человек, его дети или медсестра поликлиники.</p></div>`;
+      <div class="langpick">${ic('globe', 22)}<span>${t('choose_lang')}</span></div>${langSeg(true)}
+      <svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true" style="margin-top:.3em"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/></svg>
+      <h1>${t('w_title')}</h1>
+      <p class="muted">${t('w_text')}</p>
+      <div class="note">${ic('shield')}<span>${t('w_note')}</span></div>
+      <button class="btn red" data-act="reg-start">${t('w_create')}</button>
+      <button class="btn line" data-act="owner" data-v="G">${t('w_sample')}</button>
+      <p class="small muted">${t('w_who')}</p></div>`;
   case 'reg': {
-    const st = P.step, n = REG_STEPS.length;
+    const st = P.step, steps = t('steps_reg'), n = steps.length;
     return `<div class="scr">
-      <div class="prog" aria-hidden="true">${REG_STEPS.map((_, i) => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</div>
-      <p class="small muted">Шаг ${st + 1} из ${n}</p>
-      <h1>${REG_STEPS[st]}</h1>
+      <div class="prog" aria-hidden="true">${steps.map((_, i) => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</div>
+      <p class="small muted">${t('step_of', st + 1, n)}</p>
+      <h1>${steps[st]}</h1>
       ${regBody()}
-      ${P.err ? `<p class="warn small" role="alert">${esc(P.err)}</p>` : ''}
-      <div class="navbar"><button class="btn soft" data-act="reg-back">${st ? 'Назад' : 'Отмена'}</button>
-      ${st < n - 1 ? `<button class="btn dark" data-act="reg-next">Далее</button>` : `<button class="btn red" data-act="reg-save" ${P.draft.consent ? '' : 'disabled'}>Сохранить</button>`}</div></div>`;
+      ${P.err ? `<p class="warn small" role="alert">${t(P.err)}</p>` : ''}
+      <div class="navbar"><button class="btn soft" data-act="reg-back">${st ? t('back') : t('cancel')}</button>
+      ${st < n - 1 ? `<button class="btn dark" data-act="reg-next">${t('next')}</button>` : `<button class="btn red" data-act="reg-save" ${P.draft.consent ? '' : 'disabled'}>${t('save')}</button>`}</div></div>`;
   }
   case 'home': {
     const n = names(me), c = myCall();
     return `<div class="scr">
-      <div class="hello"><div><p class="muted small">Здравствуйте,</p><h1>${esc(n.greet)}</h1></div><span class="badge">${ic('check').replace('<svg', '<svg width="14" height="14"')} Карточка активна</span></div>
-      ${me.deaf ? `<div class="note">${ic('chat')}<span>Звонить не нужно. После SOS диспетчер напишет вам в чат.</span></div>` : ''}
-      ${c ? `<button class="btn green" data-act="go" data-v="active">Идёт вызов: открыть</button>` : ''}
-      <button class="sos" data-act="sos" aria-label="SOS: вызвать скорую себе"><b>SOS</b><span>вызвать скорую</span></button>
-      <div class="row"><button class="btn red" data-act="sos">Мне плохо</button><button class="btn dark" data-act="go" data-v="other">Помочь другому</button></div>
+      <div class="hello"><div><p class="muted small">${t('hello')}</p><h1>${esc(n.greet)}</h1></div><span class="badge">${ic('check', 14)} ${t('active_card')}</span></div>
+      ${me.deaf ? `<div class="note">${ic('chat')}<span>${t('deaf_note')}</span></div>` : ''}
+      ${c ? `<button class="btn green" data-act="go" data-v="active">${t('ongoing')}</button>` : ''}
+      <button class="sos" data-act="sos" aria-label="${esc(t('sos_aria'))}"><b>SOS</b><span>${t('sos_sub')}</span></button>
+      <div class="row"><button class="btn red" data-act="sos">${t('bad')}</button><button class="btn dark" data-act="go" data-v="other">${t('help_other')}</button></div>
       <div class="tiles">
-        <button class="tile" data-act="go" data-v="card">${ic('card')}Моя карточка<small>болезни, лекарства</small></button>
-        <button class="tile" data-act="go" data-v="qr">${ic('qr')}QR-браслет<small>если я без сознания</small></button>
+        <button class="tile" data-act="go" data-v="card">${ic('card')}${t('my_card')}<small>${t('my_card_s')}</small></button>
+        <button class="tile" data-act="go" data-v="qr">${ic('qr')}${t('qr_t')}<small>${t('qr_s')}</small></button>
       </div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Размер текста">${[1,2,3].map(i => `<button class="${state.fs === i ? 'on' : ''}" data-act="fs" data-v="${i}" aria-label="Размер текста ${i}">А</button>`).join('')}</div>
-        <button class="tgl ${state.voice ? 'on' : ''}" data-act="voice" aria-pressed="${state.voice}">${ic('sound').replace('<svg', '<svg width="20" height="20"')} Озвучка ${state.voice ? 'вкл' : 'выкл'}</button>
-      </div></div>`;
+        <div class="seg" role="group" aria-label="${esc(t('text_size'))}">${[1,2,3].map(i => `<button class="${state.fs === i ? 'on' : ''}" data-act="fs" data-v="${i}" aria-label="${esc(t('text_size'))} ${i}">${lang === 'en' ? 'A' : 'А'}</button>`).join('')}</div>
+        <button class="tgl ${state.voice ? 'on' : ''}" data-act="voice" aria-pressed="${state.voice}">${ic('sound', 20)} ${t('voice')} ${state.voice ? t('on') : t('off')}</button>
+      </div>
+      <div class="tools langrow">${ic('globe', 22)}${langSeg(false)}</div></div>`;
   }
-  case 'countdown': return `<div class="count" role="alertdialog" aria-label="Вызов скорой">
-      <p style="font-size:1.15em;font-weight:700;margin:0">Вызываем скорую через</p><div class="num">${P.cd}</div>
-      <p style="margin:0">Диспетчер 103 получит вашу карточку и место по GPS</p>
-      <button class="btn" data-act="sos-cancel">Отменить</button></div>`;
+  case 'countdown': return `<div class="count" role="alertdialog" aria-label="${esc(t('cd_aria'))}">
+      <p style="font-size:1.15em;font-weight:700;margin:0">${t('cd_title')}</p><div class="num">${P.cd}</div>
+      <p style="margin:0">${t('cd_text')}</p>
+      <button class="btn" data-act="sos-cancel">${t('cd_cancel')}</button></div>`;
   case 'active': return activeScreen();
   case 'other': return `<div class="scr">${back('home')}
-      <h1>Что случилось?</h1>
-      <div class="note lock">${ic('lock')}<span>Ваша медкарта <b>не уйдёт</b> в вызов. Диспетчер получит только место по GPS вашего телефона.</span></div>
-      <div class="tiles">${Object.entries(KINDS).map(([k, v]) => `<button class="tile ${P.kind === k ? 'on' : ''}" data-act="kind" data-v="${k}" aria-pressed="${P.kind === k}">${ic(v.i)}${v.t}</button>`).join('')}</div>
-      <h3>Сколько пострадавших?</h3>
-      <div class="seg" role="group" aria-label="Сколько пострадавших" style="align-self:flex-start">${[1,2,3].map(i => `<button class="${P.count === i ? 'on' : ''}" data-act="count" data-v="${i}" style="font-size:1em;min-width:3.2em">${i === 3 ? '3+' : i}</button>`).join('')}</div>
-      <button class="btn red" data-act="send-other" ${P.kind ? '' : 'disabled'}>Вызвать скорую сюда</button>
-      <p class="small muted">Место: ${esc(P.gps.place)}</p>
-      <button class="btn line" data-act="go" data-v="scan">${ic('qr')} Сканировать QR-браслет пострадавшего</button></div>`;
+      <h1>${t('what')}</h1>
+      <div class="note lock">${ic('lock')}<span>${t('lock_other')}</span></div>
+      <div class="tiles">${Object.entries(KINDS).map(([k, i]) => `<button class="tile ${P.kind === k ? 'on' : ''}" data-act="kind" data-v="${k}" aria-pressed="${P.kind === k}">${ic(i)}${t('kind_' + k)}</button>`).join('')}</div>
+      <h3>${t('how_many')}</h3>
+      <div class="seg" role="group" aria-label="${esc(t('how_many'))}" style="align-self:flex-start">${[1,2,3].map(i => `<button class="${P.count === i ? 'on' : ''}" data-act="count" data-v="${i}" style="font-size:1em;min-width:3.2em">${i === 3 ? '3+' : i}</button>`).join('')}</div>
+      <button class="btn red" data-act="send-other" ${P.kind ? '' : 'disabled'}>${t('call_here')}</button>
+      <p class="small muted">${t('place')}: ${esc(t(P.gps.k))}</p>
+      <button class="btn line" data-act="go" data-v="scan">${ic('qr')} ${t('scan_btn')}</button></div>`;
   case 'scan': return `<div class="scr">${back('other')}
-      <h1>Наведите камеру на QR-код</h1>
+      <h1>${t('scan_title')}</h1>
       <div class="cam"><svg class="scene" viewBox="0 0 400 340" aria-hidden="true"><rect width="400" height="340" fill="#3a3f46"/><path d="M-20 250 C80 200 160 190 420 170 L420 300 C200 300 80 320 -20 340z" fill="#c99a7a"/><rect x="120" y="160" width="160" height="150" rx="18" fill="#1f2937" transform="rotate(-6 200 235)"/></svg>
         <div class="frame" style="display:grid;place-items:center;background:#fff;padding:6%">${qrSVG(emergText(state.people.S))}</div>
-        <span class="lbl">Браслет «Жедел» на руке пострадавшего</span></div>
-      <button class="btn red" data-act="scan">Сканировать</button>
-      <p class="small muted">В прототипе камера имитируется. Настоящий код справа на экране QR-браслета можно отсканировать любым телефоном.</p></div>`;
-  case 'scanned': {
-    const s = state.people.S;
-    return `<div class="scr">${back('other')}${emergHTML(s)}
-      <div class="note lock">${ic('lock')}<span>Открытие записано в журнал: вы, ${hhmm()}, место по GPS. ИИН и домашний адрес не показываются.</span></div>
-      <button class="btn red" data-act="call-scanned">Вызвать скорую к этому человеку</button></div>`;
-  }
+        <span class="lbl">${t('scan_lbl')}</span></div>
+      <button class="btn red" data-act="scan">${t('scan')}</button>
+      <p class="small muted">${t('scan_note')}</p></div>`;
+  case 'scanned': return `<div class="scr">${back('other')}${emergHTML(state.people.S)}
+      <div class="note lock">${ic('lock')}<span>${t('scanned_note', hhmm())}</span></div>
+      <button class="btn red" data-act="call-scanned">${t('call_scanned')}</button></div>`;
   case 'card': return cardScreen();
   case 'qr': return `<div class="scr">${back('home')}
-      <h1>Ваш QR для браслета</h1>
-      <div class="qrbox">${qrSVG(emergText(me))}<b>Жедел · экстренный минимум</b><span class="small muted">Отсканируйте камерой телефона</span></div>
-      <p class="small">Распечатайте на браслет, наклейку на телефон, паспорт или трость. Любой телефон покажет болезни, аллергии, лекарства и номер близкого даже без интернета.</p>
-      <div class="note lock">${ic('lock')}<span>В пилоте код будет вести на защищённую ссылку: каждое открытие записывается в журнал.</span></div></div>`;
+      <h1>${t('qr_title')}</h1>
+      <div class="qrbox">${qrSVG(emergText(me))}<b>${t('qr_cap')}</b><span class="small muted">${t('qr_scan')}</span></div>
+      <p class="small">${t('qr_text')}</p>
+      <div class="note lock">${ic('lock')}<span>${t('qr_note')}</span></div></div>`;
   case 'dumb': {
-    const c = call(P.callId);
+    const c = call(P.callId), live = c && c.status !== 'closed';
     return `<div class="scr" style="background:#eceff2;border-radius:0 0 35px 35px">
       <div style="align-self:center;width:8em;border-radius:1.2em;background:#2b3038;padding:.8em .7em 1.6em;margin-top:.6em">
-        <div style="background:#b9d3b0;border-radius:.4em;padding:.6em .4em;text-align:center;font-weight:800;color:#1f2a1b;font-size:.9em;min-height:3.6em;display:grid;place-items:center">${c && c.status !== 'closed' ? 'Вызов 103<br>идёт' : '103'}</div>
+        <div style="background:#b9d3b0;border-radius:.4em;padding:.6em .4em;text-align:center;font-weight:800;color:#1f2a1b;font-size:.85em;min-height:3.6em;display:grid;place-items:center">${live ? t('dumb_screen') : '103'}</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.3em;margin-top:.7em">${'123456789*0#'.split('').map(k => `<span style="background:#464c56;color:#fff;border-radius:.4em;text-align:center;font-size:.7em;padding:.2em 0">${k}</span>`).join('')}</div></div>
-      <h1 style="text-align:center">Кнопочный телефон</h1>
-      <p style="text-align:center">${esc(names(me).greet)} не нужно приложение: его номер привязан к карточке. Он просто звонит на 103.</p>
-      ${c && c.status !== 'closed' ? statusBlock(c) : `<button class="btn red" data-act="voice-me">${ic('phone')} Позвонить на 103</button>`}</div>`;
+      <h1 style="text-align:center">${t('dumb_title')}</h1>
+      <p style="text-align:center">${esc(t('dumb_text', names(me).greet))}</p>
+      ${live ? statusBlock(c) : `<button class="btn red" data-act="voice-me">${ic('phone')} ${t('call103')}</button>`}
+      <div class="tools langrow" style="justify-content:center">${ic('globe', 22)}${langSeg(false)}</div></div>`;
   }
-  case 'deleted': return `<div class="scr"><h1>Карточка удалена</h1><p>Данные стёрты с этого устройства. Диспетчер больше не увидит карточку при звонке с вашего номера.</p>
-      <button class="btn red" data-act="reg-start">Создать заново</button></div>`;
+  case 'deleted': return `<div class="scr"><h1>${t('del_title')}</h1><p>${t('del_text')}</p>
+      <button class="btn red" data-act="reg-start">${t('recreate')}</button></div>`;
   }
   return '';
 }
 function emergHTML(p){
-  const n = names(p), anti = find(p.meds, RX.anticoag);
-  return `<div class="emerg"><header><span>Экстренный минимум</span><span class="small">QR «Жедел»</span></header><div class="body">
+  const n = names(p), anti = find(p.meds, RX.anticoag), q = t('qr_lines');
+  return `<div class="emerg"><header><span>${t('em_title')}</span><span class="small">${t('em_qr')}</span></header><div class="body">
     <div><b style="font-size:1.15em">${esc(n.short)}</b>, ${yrs(ageOf(p.birth))}</div>
-    <div><span class="k">Болезни</span>${esc(p.diseases.join(', ') || 'нет данных')}</div>
-    <div><span class="k">Аллергии</span>${esc(p.allergies.join(', ') || 'не известны')}</div>
-    <div><span class="k">Лекарства</span>${esc(p.meds.join(', ') || 'нет')}</div>
-    ${anti ? `<div class="warn">Принимает ${esc(anti.toLowerCase())}: при травме возможно сильное кровотечение</div>` : ''}
-    <div><span class="k">Группа крови</span>${esc(p.blood || 'не указана')}</div>
-    <div><span class="k">Близкий</span>${esc(p.contact.name)} (${esc(p.contact.rel)}) — получит SMS после вызова</div></div></div>`;
+    <div><span class="k">${q[1]}</span>${esc(trList(p.diseases) || t('no_data'))}</div>
+    <div><span class="k">${q[2]}</span>${esc(trList(p.allergies) || t('unknown_al'))}</div>
+    <div><span class="k">${q[3]}</span>${esc(trList(p.meds) || t('none'))}</div>
+    ${anti ? `<div class="warn">${esc(t('em_anti', lower(tr(anti))))}</div>` : ''}
+    <div><span class="k">${q[4]}</span>${esc(tr(p.blood) || t('not_set'))}</div>
+    <div><span class="k">${t('em_contact')}</span>${esc(cname(p))} (${esc(tr(p.contact.rel))}) — ${t('em_sms')}</div></div></div>`;
 }
 function statusBlock(c){
   const m = prim(c), b = brig(m.brigadeId);
-  let cls = 'wait', big = 'Диспетчер видит вашу карточку', sub = 'Выбирает бригаду…';
-  if (c.mode === 'other' && m.status === 'new'){ big = 'Вызов у диспетчера'; sub = c.mergedInto ? 'Об этом уже сообщили, вызовы объединены' : 'Выбирает бригаду…'; }
-  if (m.status === 'dispatched' && b){ cls = 'ok'; big = `Бригада ${b.id} едет · ~<span data-eta="${b.id}">${leftMin(b)}</span> мин`; sub = BT[b.type] + ' бригада'; }
-  if (m.status === 'arrived'){ cls = 'ok'; big = 'Бригада на месте'; sub = 'Откройте дверь, если можете'; }
-  if (m.status === 'closed'){ cls = 'done'; big = 'Вызов завершён'; sub = 'Выздоравливайте'; }
+  let cls = 'wait', big = t('st_card'), sub = t('st_choosing');
+  if (c.mode === 'other' && m.status === 'new'){ big = t('st_at_disp'); sub = c.mergedInto ? t('st_merged') : t('st_choosing'); }
+  if (m.status === 'dispatched' && b){ cls = 'ok'; big = t('st_going', b.id, `<span data-eta="${b.id}">${leftMin(b)}</span>`); sub = t('st_brig', t('bt_' + b.type)); }
+  if (m.status === 'arrived'){ cls = 'ok'; big = t('st_onsite'); sub = t('st_door'); }
+  if (m.status === 'closed'){ cls = 'done'; big = t('st_done'); sub = t('st_well'); }
   return `<div class="stat ${cls}" role="status"><span class="big">${big}</span><span class="small">${sub}</span></div>`;
 }
 function activeScreen(){
   const P = state.phone, me = state.people[P.owner], c = call(P.callId);
   if (!c) return '';
   const m = prim(c), done = m.status === 'closed', self = c.mode !== 'other';
-  const st = ['Вызов отправлен', self ? 'Карточка у диспетчера' : 'Место у диспетчера', 'Бригада назначена', 'Бригада на месте'];
+  const st = [t('ps_sent'), self ? t('ps_card') : t('ps_place'), t('ps_assigned'), t('ps_onsite')];
   const lvl = {new:2, dispatched:3, arrived:4, closed:4}[m.status];
   const chosen = c.symptoms.find(s => s.by === 'patient');
   let h = `<div class="scr">${statusBlock(c)}
-    <ul class="steps">${st.map((t, i) => `<li class="${i < lvl ? 'on' : ''}">${t}</li>`).join('')}</ul>
+    <ul class="steps">${st.map((x, i) => `<li class="${i < lvl ? 'on' : ''}">${x}</li>`).join('')}</ul>
     <div class="mini" data-map="mini" data-c="${m.id}">${mapSVG('mini', m)}</div>`;
   if (self && !done){
-    h += `<h3>Что случилось? Нажмите — диспетчер увидит сразу</h3>
-      <div class="tiles">${['chest','stroke','breath','trauma','seizure','other'].map(k => `<button class="tile ${c.symptoms.some(s => s.k === k) ? 'on' : ''}" data-act="psym" data-v="${k}">${ic(SYM[k].i)}${SYM[k].t}<small>${SYM[k].s}</small></button>`).join('')}</div>`;
-    const adv = ADVICE[chosen ? chosen.k : 'other'];
-    h += `<div class="advice"><b>Пока бригада едет</b><ul>${adv.map(a => `<li>${a}</li>`).join('')}</ul></div>`;
+    h += `<h3>${t('tap_what')}</h3>
+      <div class="tiles">${['chest','stroke','breath','trauma','seizure','other'].map(k => `<button class="tile ${c.symptoms.some(s => s.k === k) ? 'on' : ''}" data-act="psym" data-v="${k}">${ic(SYM_I[k])}${symT(k)}<small>${symS(k)}</small></button>`).join('')}</div>`;
+    h += `<div class="advice"><b>${t('while_go')}</b><ul>${t('adv_' + (chosen ? chosen.k : 'other')).map(a => `<li>${a}</li>`).join('')}</ul></div>`;
   }
-  if (!self) h += `<div class="note lock">${ic('lock')}<span>Ваша медкарта скрыта. ${c.mergedInto ? `Ваш звонок объединён с другими об этом же происшествии: лишняя бригада не поедет.` : 'Диспетчер видит только место.'}</span></div>`;
-  if (self && me && me.contact && me.contact.phone && m.status !== 'new') h += `<div class="note">${ic('check')}<span>SMS отправлено: ${esc(me.contact.name)} (${esc(me.contact.rel)})</span></div>`;
+  if (!self) h += `<div class="note lock">${ic('lock')}<span>${t('lock_hidden')} ${c.mergedInto ? t('lock_merged') : t('lock_place')}</span></div>`;
+  if (self && me && me.contact && me.contact.phone && m.status !== 'new') h += `<div class="note">${ic('check')}<span>${esc(t('sms_sent', cname(me), tr(me.contact.rel)))}</span></div>`;
   h += chatHTML(c, 'patient', me && me.deaf);
-  if (done) h += `<button class="btn dark" data-act="go" data-v="home">На главный экран</button>`;
+  if (done) h += `<button class="btn dark" data-act="go" data-v="home">${t('home_btn')}</button>`;
   return h + '</div>';
 }
 function chatHTML(c, side, emph){
   const mine = side === 'patient' ? 'patient' : 'disp';
-  const quick = side === 'patient' ? ['Я в сознании','Дверь открыта','Не могу открыть дверь','Мне хуже']
-    : ['Бригада уже едет к вам','Откройте дверь, если можете','Вы в сознании? Ответьте «да»','Что случилось? Можно отвечать кнопками'];
+  const quick = side === 'patient' ? ['q_p1','q_p2','q_p3','q_p4'] : ['q_d1','q_d2','q_d3','q_d4'];
   const key = side + c.id;
-  return `<div class="chat"><h3 style="margin:0">${emph ? '<b style="color:#d7262e">Диспетчер на связи в чате</b>' : side === 'patient' ? 'Чат с диспетчером' : 'Чат с пациентом'}</h3>
-    <div class="msgs" aria-live="polite">${c.chat.map(m => `<div class="msg ${m.from === 'sys' ? 'sys' : m.from === mine ? 'me' : 'them'}">${m.from !== 'sys' ? `<small>${m.from === 'disp' ? 'Диспетчер 103' : side === 'patient' ? 'Вы' : 'Пациент'} · ${hhmm(m.t)}</small>` : ''}${esc(m.text)}</div>`).join('')}</div>
-    ${c.status === 'closed' ? '' : `<div class="quick">${quick.map(q => `<button data-act="say" data-c="${c.id}" data-side="${mine}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <div class="send"><input id="in-${key}" data-draft="${key}" value="${esc(state.drafts[key] || '')}" placeholder="Написать…" aria-label="Сообщение"><button data-act="send" data-c="${c.id}" data-side="${mine}" data-key="${key}">Отпр.</button></div>`}</div>`;
+  const who = m => m.from === 'disp' ? t('disp103') : side === 'patient' ? t('you') : t('patient');
+  return `<div class="chat"><h3 style="margin:0">${emph ? `<b style="color:#d7262e">${t('chat_disp_live')}</b>` : side === 'patient' ? t('chat_with_disp') : t('chat_with_pat')}</h3>
+    <div class="msgs" aria-live="polite">${c.chat.map(m => `<div class="msg ${m.from === 'sys' ? 'sys' : m.from === mine ? 'me' : 'them'}">${m.from !== 'sys' ? `<small>${who(m)} · ${hhmm(m.t)}</small>` : ''}${esc(say(m))}</div>`).join('')}</div>
+    ${c.status === 'closed' ? '' : `<div class="quick">${quick.map(q => `<button data-act="say" data-c="${c.id}" data-side="${mine}" data-v="${q}">${esc(t(q))}</button>`).join('')}</div>
+    <div class="send"><input id="in-${key}" data-draft="${key}" value="${esc(state.drafts[key] || '')}" placeholder="${esc(t('write'))}" aria-label="${esc(t('msg_aria'))}"><button data-act="send" data-c="${c.id}" data-side="${mine}" data-key="${key}">${t('send')}</button></div>`}</div>`;
 }
 function cardScreen(){
-  const P = state.phone, me = state.people[P.owner], n = names(me);
+  const P = state.phone, me = state.people[P.owner];
   const log = state.audit.filter(a => a.pid === P.owner).slice(0, 6);
-  return `<div class="scr"><button class="lnk" data-act="go" data-v="home" style="align-self:flex-start;text-decoration:none">← Назад</button>
-    <h1>Моя карточка</h1>
+  return `<div class="scr"><button class="lnk" data-act="go" data-v="home" style="align-self:flex-start;text-decoration:none">${t('back_arrow')}</button>
+    <h1>${t('c_title')}</h1>
     <div class="sum">
-      <div><b>${esc(me.name)}</b>, ${yrs(ageOf(me.birth))}</div>
-      <div>ИИН: ${esc(maskIIN(me.iin))} · ${esc(me.phone)}</div>
-      <div>${esc(me.addr.street)} ${esc(me.addr.house)}, кв. ${esc(me.addr.apt)}, подъезд ${esc(me.addr.entrance)}, этаж ${esc(me.addr.floor)}, код ${esc(me.addr.code)}</div>
-      <div><b>Болезни:</b> ${esc(me.diseases.join(', ') || 'нет')}</div>
-      <div><b>Аллергии:</b> ${esc(me.allergies.join(', ') || 'нет')}</div>
-      <div><b>Лекарства:</b> ${esc(me.meds.join(', ') || 'нет')}</div>
-      <div><b>Группа крови:</b> ${esc(me.blood || 'не указана')}</div>
-      <div><b>SMS близкому:</b> ${esc(me.contact.name)} (${esc(me.contact.rel)}) ${esc(me.contact.phone)}</div>
-      <div class="muted">Заполнил(а): ${esc(me.filledBy || '—')}</div>
+      <div><b>${esc(pname(me))}</b>, ${yrs(ageOf(me.birth))}</div>
+      <div>${t('iin')}: ${esc(maskIIN(me.iin))} · ${esc(me.phone)}</div>
+      <div>${esc(street(me.addr.street))} ${esc(me.addr.house)}, ${t('apt_s')} ${esc(me.addr.apt)}, ${t('ent_s')} ${esc(me.addr.entrance)}, ${t('floor_s')} ${esc(me.addr.floor)}, ${t('code_s')} ${esc(me.addr.code)}</div>
+      <div><b>${t('dz')}:</b> ${esc(trList(me.diseases) || t('none'))}</div>
+      <div><b>${t('al')}:</b> ${esc(trList(me.allergies) || t('none'))}</div>
+      <div><b>${t('meds')}:</b> ${esc(trList(me.meds) || t('none'))}</div>
+      <div><b>${t('blood_s')}:</b> ${esc(tr(me.blood) || t('not_set'))}</div>
+      <div><b>${t('sms_contact')}:</b> ${esc(cname(me))} (${esc(tr(me.contact.rel))}) ${esc(me.contact.phone)}</div>
+      <div class="muted">${t('filled_by')}: ${esc(tr(me.filledBy) || '—')}</div>
     </div>
-    <h3>Кто открывал мою карточку</h3>
-    <div class="sum">${log.length ? log.map(a => `<div>${hhmm(a.t)} · ${esc(a.text)}</div>`).join('') : '<div class="muted">Пока никто. Карточку видят только во время вашего вызова.</div>'}</div>
-    <div class="row"><button class="btn line" data-act="edit">Изменить</button><button class="btn soft" data-act="del" style="color:#a8161d">Удалить</button></div></div>`;
+    <h3>${t('who_opened')}</h3>
+    <div class="sum">${log.length ? log.map(a => `<div>${hhmm(a.t)} · ${esc(say(a))}</div>`).join('') : `<div class="muted">${t('nobody_opened')}</div>`}</div>
+    <div class="row"><button class="btn line" data-act="edit">${t('edit')}</button><button class="btn soft" data-act="del" style="color:#a8161d">${t('delete')}</button></div></div>`;
 }
 function renderPhone(){
   const P = state.phone, sc = $('#screen'), me = state.people[P.owner];
   sc.className = 'screen' + (state.fs > 1 ? ' fs' + state.fs : '');
-  $('#owner-label').textContent = me ? `· ${names(me).short}, ${yrs(ageOf(me.birth))}` : '· новый пользователь';
+  $('#owner-label').textContent = me ? `· ${names(me).short}, ${yrs(ageOf(me.birth))}` : '· ' + t('new_user');
   sc.innerHTML = `<div class="sbar"><span>${hhmm()}</span><span>${P.screen === 'dumb' ? '' : 'Жедел'}</span></div>` + phoneScreen();
 }
 
@@ -672,132 +701,134 @@ function renderConsole(){
   const act = state.calls.filter(c => !c.mergedInto && c.status !== 'closed');
   const closed = state.calls.filter(c => !c.mergedInto && c.status === 'closed').slice(-2);
   const free = state.brigades.filter(b => b.status === 'free').length;
-  let h = `<div class="chead"><b>Пульт 103 · Караганда</b><span>Диспетчер №4</span><span class="sp"></span><span>Свободно бригад: ${free} из ${state.brigades.length}</span><span>${hhmm()}</span></div>`;
+  let h = `<div class="chead"><b>${t('c_head')}</b><span>${t('c_op')}</span><span class="sp"></span><span>${t('c_free', free, state.brigades.length)}</span><span>${hhmm()}</span></div>`;
   h += `<div class="queue" role="list">${[...act, ...closed].map(c => {
     const A = analyze(c), p = A.p;
-    const who = p ? `${names(p).short}${A.age != null ? ', ' + A.age : ''}` : c.kind ? KINDS[c.kind].t : 'Звонок';
-    const n = c.linked.length ? ` · ${c.linked.length + 1} звонка` : '';
-    return `<button role="listitem" class="qi ${state.sel === c.id ? 'on' : ''}" data-act="sel" data-v="${c.id}"><span class="dot ${c.status === 'closed' ? '' : A.pr === 'r' ? 'r' : 'y'}"></span><span><b>#${c.id} ${esc(who)}</b><small>${SRC[c.source]}${n} · ${c.status === 'closed' ? 'завершён' : {new:'новый', dispatched:'бригада едет', arrived:'на месте'}[c.status]}</small></span></button>`;
-  }).join('') || ''}</div>`;
+    const who = p ? `${names(p).short}${A.age != null ? ', ' + A.age : ''}` : c.kind ? t('kind_' + c.kind) : t('call_word');
+    const n = c.linked.length ? ` · ${t('calls_n', c.linked.length + 1)}` : '';
+    return `<button role="listitem" class="qi ${state.sel === c.id ? 'on' : ''}" data-act="sel" data-v="${c.id}"><span class="dot ${c.status === 'closed' ? '' : A.pr === 'r' ? 'r' : 'y'}"></span><span><b>#${c.id} ${esc(who)}</b><small>${t(SRCK[c.source])}${n} · ${t('q_status_' + c.status)}</small></span></button>`;
+  }).join('')}</div>`;
   const c = call(state.sel);
-  if (!c) h += `<div class="empty"><div><b>Нет активных вызовов</b>Запустите сценарий вверху страницы или нажмите SOS на телефоне пациента.</div></div>`;
-  else if (c.status === 'closed') h += `<div class="empty"><div><b>Вызов #${c.id} завершён</b>Карточка пациента скрыта: диспетчер видит её только во время активного вызова.</div></div>`;
-  else h += `<div class="cgrid"><div class="ccol">${cardBox(c)}</div><div class="ccol">${recBox(c)}<div class="map" data-map="console" data-c="${c.id}">${mapSVG('console')}</div>${c.source === 'voice' ? `<div class="box"><h4>Связь</h4>Голосовой звонок: диспетчер говорит с пациентом по телефону.</div>` : `<div class="box">${chatHTML(c, 'disp', false)}</div>`}</div></div>`;
-  h += `<details class="box" ${state.audit.length ? 'open' : ''}><summary>Журнал доступа к медданным (${state.audit.length})</summary><div class="audit">${state.audit.slice(0, 30).map(a => `<div><span>${hhmm(a.t)}</span><b>${esc(a.text)}</b></div>`).join('') || '<div><span></span>Пусто</div>'}</div></details>`;
+  if (!c) h += `<div class="empty"><div><b>${t('e_none')}</b>${t('e_none_x')}</div></div>`;
+  else if (c.status === 'closed') h += `<div class="empty"><div><b>${t('e_closed', c.id)}</b>${t('e_closed_x')}</div></div>`;
+  else h += `<div class="cgrid"><div class="ccol">${cardBox(c)}</div><div class="ccol">${recBox(c)}<div class="map" data-map="console" data-c="${c.id}">${mapSVG('console')}</div>${c.source === 'voice' ? `<div class="box"><h4>${t('link')}</h4>${t('voice_link')}</div>` : `<div class="box">${chatHTML(c, 'disp', false)}</div>`}</div></div>`;
+  h += `<details class="box" ${state.audit.length ? 'open' : ''}><summary>${t('audit')} (${state.audit.length})</summary><div class="audit">${state.audit.slice(0, 30).map(a => `<div><span>${hhmm(a.t)}</span><b>${esc(say(a))}</b></div>`).join('') || `<div><span></span>${t('empty')}</div>`}</div></details>`;
   $('#console').innerHTML = h;
 }
 function cardBox(c){
   const A = analyze(c), p = A.p;
-  let h = `<div class="box"><div class="src"><span class="tag ${A.pr}">${A.pr === 'r' ? 'Срочно' : 'Уточнить'}</span><span class="tag">${SRC[c.source]}</span><span>#${c.id} · ${hhmm(new Date(c.t))}</span>${p ? `<span class="tag g">Карточка открыта за ${(c.openMs / 1000).toFixed(1).replace('.', ',')} с</span>` : ''}</div>`;
-  if (c.mode === 'ask') h += `<div class="ask" style="margin-top:10px"><span><b>Спросите:</b> «Помощь нужна вам или другому человеку?»</span><div class="row2"><button class="cbtn white" data-act="ask" data-c="${c.id}" data-v="self">Звонящему</button><button class="cbtn" data-act="ask" data-c="${c.id}" data-v="other">Другому человеку</button></div></div>`;
+  const secs = (c.openMs / 1000).toFixed(1);
+  let h = `<div class="box"><div class="src"><span class="tag ${A.pr}">${A.pr === 'r' ? t('urgent') : t('clarify')}</span><span class="tag">${t(SRCK[c.source])}</span><span>#${c.id} · ${hhmm(new Date(c.t))}</span>${p ? `<span class="tag g">${t('opened_in', lang === 'en' ? secs : secs.replace('.', ','))}</span>` : ''}</div>`;
+  if (c.mode === 'ask') h += `<div class="ask" style="margin-top:10px"><span>${t('ask')}</span><div class="row2"><button class="cbtn white" data-act="ask" data-c="${c.id}" data-v="self">${t('ask_self')}</button><button class="cbtn" data-act="ask" data-c="${c.id}" data-v="other">${t('ask_other')}</button></div></div>`;
   if (c.mode === 'other'){
     const caller = state.people[c.patientId];
-    h += `<div class="hid">${ic('lock')}<div><b>Звонящий:</b> ${esc(c.callerPhone ? maskPhone(c.callerPhone) : caller ? maskPhone(caller.phone) : 'номер скрыт')}. ${caller ? 'Его медкарта <b>скрыта</b>: помощь нужна другому, чужие диагнозы не попадут в вызов.' : 'Карточки нет.'}<br>${c.kind ? `Что случилось: <b>${KINDS[c.kind].t}</b>` : ''}${c.count > 1 ? ` · пострадавших: <b>${c.count}</b>` : ''}</div></div>`;
-    if (c.victimId) h += `<div class="flags"><span class="tag b">Пострадавший опознан по QR-браслету</span></div>`;
+    const ph = c.callerPhone ? maskPhone(c.callerPhone) : caller ? maskPhone(caller.phone) : t('num_hidden');
+    h += `<div class="hid">${ic('lock')}<div><b>${t('caller')}:</b> ${esc(ph)}. ${caller ? t('hidden_caller') : t('no_card')}<br>${c.kind ? `${t('what_happened')}: <b>${t('kind_' + c.kind)}</b>` : ''}${c.count > 1 ? ` · ${t('victims')}: <b>${c.count}</b>` : ''}</div></div>`;
+    if (c.victimId) h += `<div class="flags"><span class="tag b">${t('by_qr')}</span></div>`;
   }
   if (p){
-    const n = names(p);
-    h += `<div class="pname">${esc(p.name)}</div><div class="pmeta"><span>${yrs(A.age)}</span><span>ИИН <span class="iin">${esc(c.iinShown ? p.iin : maskIIN(p.iin))}</span></span><button class="mini-btn" data-act="iin" data-c="${c.id}">${c.iinShown ? 'Скрыть' : 'Показать ИИН'}</button><span>${esc(p.phone)}</span></div>`;
-    if (c.victimId) h += `<div class="addr"><div class="a1">${esc(c.place)}</div><div class="a3">${esc(c.loc)}. Домашний адрес не нужен: человек на улице.</div></div>`;
-    else h += `<div class="addr"><div class="a1">${esc(p.addr.street)}, ${esc(p.addr.house)}</div><div class="a2"><span>Подъезд <b>${esc(p.addr.entrance || '—')}</b></span><span>Этаж <b>${esc(p.addr.floor || '—')}</b></span><span>Кв. <b>${esc(p.addr.apt || '—')}</b></span><span>Домофон <b>${esc(p.addr.code || '—')}</b></span></div><div class="a3">${esc(c.loc)}</div></div>`;
-    h += `<dl class="facts"><dt>Болезни</dt><dd>${esc(p.diseases.join(', ') || 'нет')}</dd><dt>Аллергии</dt><dd class="${p.allergies.length ? 'al' : ''}">${esc(p.allergies.join(', ') || 'нет')}</dd><dt>Лекарства</dt><dd>${esc(p.meds.join(', ') || 'нет')}</dd><dt>Кровь</dt><dd>${esc(p.blood || '—')}</dd><dt>Близкий</dt><dd>${esc(p.contact.name)} (${esc(p.contact.rel)}), ${esc(p.contact.phone)}</dd></dl>`;
-    if (A.flags.length) h += `<div class="flags">${A.flags.map(([k, t]) => `<span class="tag ${k}">${esc(t)}</span>`).join('')}</div>`;
-    void n;
+    h += `<div class="pname">${esc(pname(p))}</div><div class="pmeta"><span>${yrs(A.age)}</span><span>${t('iin')} <span class="iin">${esc(c.iinShown ? p.iin : maskIIN(p.iin))}</span></span><button class="mini-btn" data-act="iin" data-c="${c.id}">${c.iinShown ? t('hide') : t('show_iin')}</button><span>${esc(p.phone)}</span></div>`;
+    if (c.victimId) h += `<div class="addr"><div class="a1">${esc(placeOf(c))}</div><div class="a3">${t(c.locK)}. ${t('street_note')}</div></div>`;
+    else h += `<div class="addr"><div class="a1">${esc(street(p.addr.street))}, ${esc(p.addr.house)}</div><div class="a2"><span>${t('ent')} <b>${esc(p.addr.entrance || '—')}</b></span><span>${t('floor')} <b>${esc(p.addr.floor || '—')}</b></span><span>${t('apt')} <b>${esc(p.addr.apt || '—')}</b></span><span>${t('intercom')} <b>${esc(p.addr.code || '—')}</b></span></div><div class="a3">${t(c.locK)}</div></div>`;
+    h += `<dl class="facts"><dt>${t('dz')}</dt><dd>${esc(trList(p.diseases) || t('none'))}</dd><dt>${t('al')}</dt><dd class="${p.allergies.length ? 'al' : ''}">${esc(trList(p.allergies) || t('none'))}</dd><dt>${t('meds')}</dt><dd>${esc(trList(p.meds) || t('none'))}</dd><dt>${t('blood_short')}</dt><dd>${esc(tr(p.blood) || '—')}</dd><dt>${t('contact')}</dt><dd>${esc(cname(p))} (${esc(tr(p.contact.rel))}), ${esc(p.contact.phone)}</dd></dl>`;
+    if (A.flags.length) h += `<div class="flags">${A.flags.map(([k, x]) => `<span class="tag ${k}">${esc(x)}</span>`).join('')}</div>`;
   } else if (c.mode !== 'ask'){
-    h += `<div class="addr"><div class="a1">${esc(c.place)}</div><div class="a3">${esc(c.loc)}</div></div>`;
+    h += `<div class="addr"><div class="a1">${esc(placeOf(c))}</div><div class="a3">${t(c.locK)}</div></div>`;
   }
   if (c.linked.length){
-    h += `<h4 style="margin-top:12px">Одно происшествие: ${c.linked.length + 1} звонка из одной точки</h4><div class="merged">${[c, ...c.linked.map(call)].map(x => {
-      const who = x.callerPhone || (state.people[x.patientId] || {}).phone || '';
-      return `<div><span>#${x.id} · ${SRC[x.source]} · ${esc(maskPhone(who))}</span><span>${x === c ? 'первый' : Math.round(dist(x.pos, c.pos) * 1.5) + ' м'} · ${hhmm(new Date(x.t))}</span></div>`;
+    h += `<h4 style="margin-top:12px">${t('one_incident', t('calls_n', c.linked.length + 1))}</h4><div class="merged">${[c, ...c.linked.map(call)].map(x => {
+      const ph = x.callerPhone || (state.people[x.patientId] || {}).phone || '';
+      return `<div><span>#${x.id} · ${t(SRCK[x.source])} · ${esc(maskPhone(ph))}</span><span>${x === c ? t('first') : Math.round(dist(x.pos, c.pos) * 1.5) + ' ' + t('m')} · ${hhmm(new Date(x.t))}</span></div>`;
     }).join('')}</div>`;
   }
-  h += `<h4 style="margin-top:12px">Жалобы <span style="font-weight:500">(отметьте со слов звонящего)</span></h4><div class="symp">${['chest','stroke','breath','trauma','seizure','unconscious'].map(k => {
+  h += `<h4 style="margin-top:12px">${t('complaints')} <span style="font-weight:500">${t('complaints_x')}</span></h4><div class="symp">${['chest','stroke','breath','trauma','seizure','unconscious'].map(k => {
     const s = c.symptoms.find(x => x.k === k);
-    return `<button class="${s ? 'on' : ''}" data-act="dsym" data-c="${c.id}" data-v="${k}">${SYM[k].t}${s && s.by === 'patient' ? ' · от пациента' : ''}</button>`;
+    return `<button class="${s ? 'on' : ''}" data-act="dsym" data-c="${c.id}" data-v="${k}">${symT(k)}${s && s.by === 'patient' ? ' · ' + t('from_patient') : ''}</button>`;
   }).join('')}</div>`;
   return h + '</div>';
 }
 function recBox(c){
   const A = analyze(c);
+  const warns = A.warns.length ? `<div class="warns">${A.warns.map(([k, x]) => `<div class="w ${k === 'y' ? 'y' : ''}">${esc(x)}</div>`).join('')}</div>` : '';
   if (c.brigadeId){
     const b = brig(c.brigadeId);
-    return `<div class="box rec"><h4>Бригада</h4><div class="rt">Бригада ${b.id} · ${BT[b.type].toLowerCase()}</div>
-      <p style="margin:0 0 8px;font-size:15px">${c.status === 'arrived' ? 'На месте.' : `Едет, осталось ~<span data-eta="${b.id}">${leftMin(b)}</span> мин.`}${c.hospital ? ` Больница предупреждена: ${esc(c.hospMsg)}.` : ''}</p>
-      ${A.warns.length ? `<div class="warns">${A.warns.map(([k, t]) => `<div class="w ${k === 'y' ? 'y' : ''}">${esc(t)}</div>`).join('')}</div>` : ''}
-      <div class="alts">${c.hospital ? '' : `<button class="cbtn" data-act="hosp" data-c="${c.id}">Предупредить больницу</button>`}<button class="cbtn white" data-act="close" data-c="${c.id}">Завершить вызов</button></div></div>`;
+    return `<div class="box rec"><h4>${t('brigade')}</h4><div class="rt">${t('brig_n', b.id, t('btl_' + b.type))}</div>
+      <p style="margin:0 0 8px;font-size:15px">${c.status === 'arrived' ? t('onsite_dot') : `${t('going_left')}<span data-eta="${b.id}">${leftMin(b)}</span> ${t('min_dot')}`}${c.hospital ? ' ' + esc(t('hosp_ready', t(c.hospK))) : ''}</p>
+      ${warns}
+      <div class="alts">${c.hospital ? '' : `<button class="cbtn" data-act="hosp" data-c="${c.id}">${t('warn_hosp')}</button>`}<button class="cbtn white" data-act="close" data-c="${c.id}">${t('finish')}</button></div></div>`;
   }
   const o = options(c), best = bestOf(c);
-  return `<div class="box rec"><h4>Подсказка системы</h4><div class="rt">Рекомендуем: ${BT[A.type].toLowerCase()} бригада</div>
+  return `<div class="box rec"><h4>${t('hint_sys')}</h4><div class="rt">${t('recommend', t('btl_' + A.type))}</div>
     <ul>${A.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-    ${A.warns.length ? `<div class="warns">${A.warns.map(([k, t]) => `<div class="w ${k === 'y' ? 'y' : ''}">${esc(t)}</div>`).join('')}</div>` : ''}
-    ${best ? `${best.b.type !== A.type ? '<p style="margin:0 0 8px;font-size:13px;color:#ffe3a3">Свободной профильной бригады нет: предлагаем ближайшую.</p>' : ''}
-      <button class="cbtn red" style="width:100%" data-act="dispatch" data-c="${c.id}" data-b="${best.b.id}">Отправить бригаду ${best.b.id} · ~${best.eta} мин</button>
-      <div class="alts">${o.filter(x => x !== best).slice(0, 4).map(x => `<button class="mini-btn" data-act="dispatch" data-c="${c.id}" data-b="${x.b.id}">${x.b.id} · ${BTs[x.b.type]} · ${x.eta} мин</button>`).join('')}</div>`
-      : '<p>Свободных бригад нет.</p>'}</div>`;
+    ${warns}
+    ${best ? `${best.b.type !== A.type ? `<p style="margin:0 0 8px;font-size:13px;color:#ffe3a3">${t('no_profile')}</p>` : ''}
+      <button class="cbtn red" style="width:100%" data-act="dispatch" data-c="${c.id}" data-b="${best.b.id}">${t('send_brig', best.b.id, best.eta)}</button>
+      <div class="alts">${o.filter(x => x !== best).slice(0, 4).map(x => `<button class="mini-btn" data-act="dispatch" data-c="${c.id}" data-b="${x.b.id}">${x.b.id} · ${t('bts_' + x.b.type)} · ${x.eta} ${t('min')}</button>`).join('')}</div>`
+      : `<p>${t('no_free')}</p>`}</div>`;
 }
 
 /* ================= ПЛАНШЕТ ================= */
 function renderTablet(){
   const list = state.brigades.filter(b => b.callId);
   let h = '<div class="tscr">';
-  if (!list.length) h += `<div class="tempty"><b>Нет активного вызова</b><br>Когда диспетчер назначит бригаду, карточка пациента появится здесь ещё до выезда.</div>`;
+  if (!list.length) h += `<div class="tempty"><b>${t('t_none')}</b><br>${t('t_none_x')}</div>`;
   else {
     if (!list.some(b => b.id === state.tabletSel)) state.tabletSel = list[0].id;
     const b = brig(state.tabletSel), c = call(b.callId), A = analyze(c), p = A.p;
-    if (list.length > 1) h += `<div class="tbar">${list.map(x => `<button class="${x.id === b.id ? 'on' : ''}" data-act="tab" data-v="${x.id}">Бригада ${x.id}</button>`).join('')}</div>`;
-    h += `<div class="thead"><b>Бригада ${b.id} · ${BT[b.type].toLowerCase()}</b><span class="eta">${b.status === 'enroute' ? `~<span data-eta="${b.id}">${leftMin(b)}</span> мин` : 'На месте'}</span></div>`;
-    if (p && !c.victimId) h += `<div class="taddr"><b>${esc(p.addr.street)}, ${esc(p.addr.house)}, кв. ${esc(p.addr.apt)}</b><span>Подъезд ${esc(p.addr.entrance)} · этаж ${esc(p.addr.floor)} · домофон ${esc(p.addr.code)}</span></div>`;
-    else h += `<div class="taddr"><b>${esc(c.place)}</b><span>${esc(c.loc)}</span></div>`;
-    h += A.warns.map(([k, t]) => `<div class="alarm ${k === 'y' ? 'y' : ''}">${esc(t)}</div>`).join('');
-    if (p) h += `<dl class="tlist"><dt>Пациент</dt><dd><b>${esc(p.name)}</b>, ${yrs(A.age)}</dd><dt>Болезни</dt><dd>${esc(p.diseases.join(', ') || 'нет')}</dd><dt>Лекарства</dt><dd>${esc(p.meds.join(', ') || 'нет')}</dd><dt>Аллергии</dt><dd>${esc(p.allergies.join(', ') || 'нет')}</dd><dt>Кровь</dt><dd>${esc(p.blood || '—')}</dd><dt>Жалобы</dt><dd>${esc(c.symptoms.map(s => SYM[s.k].t.toLowerCase()).join(', ') || 'уточняются')}</dd><dt>Близкий</dt><dd>${esc(p.contact.name)} (${esc(p.contact.rel)}) ${esc(p.contact.phone)}</dd></dl>`;
-    else h += `<dl class="tlist"><dt>Пострадавший</dt><dd>Не опознан, медкарты нет</dd><dt>Что случилось</dt><dd>${c.kind ? KINDS[c.kind].t : 'уточняется'}${c.count > 1 ? `, пострадавших: ${c.count}` : ''}</dd><dt>Звонков</dt><dd>${c.linked.length + 1}</dd></dl>`;
-    if (c.hospital) h += `<div class="alarm y" style="background:#e2f5eb;color:#0c6b40">✓ Областная больница предупреждена: ${esc(c.hospMsg)}</div>`;
-    h += `<div class="row" style="display:flex;gap:8px"><button class="tbtn" style="flex:1" data-act="arrive" data-v="${b.id}" ${b.status === 'enroute' ? '' : 'disabled'}>Прибыли</button><button class="tbtn green" style="flex:1" data-act="hosp" data-c="${c.id}" ${c.hospital ? 'disabled' : ''}>Предупредить больницу</button></div>`;
+    if (list.length > 1) h += `<div class="tbar">${list.map(x => `<button class="${x.id === b.id ? 'on' : ''}" data-act="tab" data-v="${x.id}">${t('t_brig', x.id)}</button>`).join('')}</div>`;
+    h += `<div class="thead"><b>${t('brig_n', b.id, t('btl_' + b.type))}</b><span class="eta">${b.status === 'enroute' ? `~<span data-eta="${b.id}">${leftMin(b)}</span> ${t('min')}` : t('onsite_dot').replace('.', '')}</span></div>`;
+    if (p && !c.victimId) h += `<div class="taddr"><b>${esc(street(p.addr.street))}, ${esc(p.addr.house)}, ${t('apt_s')} ${esc(p.addr.apt)}</b><span>${t('ent')} ${esc(p.addr.entrance)} · ${t('floor_s')} ${esc(p.addr.floor)} · ${lower(t('intercom'))} ${esc(p.addr.code)}</span></div>`;
+    else h += `<div class="taddr"><b>${esc(placeOf(c))}</b><span>${t(c.locK)}</span></div>`;
+    h += A.warns.map(([k, x]) => `<div class="alarm ${k === 'y' ? 'y' : ''}">${esc(x)}</div>`).join('');
+    if (p) h += `<dl class="tlist"><dt>${t('t_patient')}</dt><dd><b>${esc(pname(p))}</b>, ${yrs(A.age)}</dd><dt>${t('dz')}</dt><dd>${esc(trList(p.diseases) || t('none'))}</dd><dt>${t('meds')}</dt><dd>${esc(trList(p.meds) || t('none'))}</dd><dt>${t('al')}</dt><dd>${esc(trList(p.allergies) || t('none'))}</dd><dt>${t('blood_short')}</dt><dd>${esc(tr(p.blood) || '—')}</dd><dt>${t('t_complaints')}</dt><dd>${esc(c.symptoms.map(s => lower(symT(s.k))).join(', ') || t('t_clarify'))}</dd><dt>${t('contact')}</dt><dd>${esc(cname(p))} (${esc(tr(p.contact.rel))}) ${esc(p.contact.phone)}</dd></dl>`;
+    else h += `<dl class="tlist"><dt>${t('t_victim')}</dt><dd>${t('t_unknown')}</dd><dt>${t('t_what')}</dt><dd>${c.kind ? t('kind_' + c.kind) : t('t_clarify')}${c.count > 1 ? `, ${t('victims')}: ${c.count}` : ''}</dd><dt>${t('t_calls')}</dt><dd>${c.linked.length + 1}</dd></dl>`;
+    if (c.hospital) h += `<div class="alarm y" style="background:#e2f5eb;color:#0c6b40">${esc(t('t_hosp', t(c.hospK)))}</div>`;
+    h += `<div class="row" style="display:flex;gap:8px"><button class="tbtn" style="flex:1" data-act="arrive" data-v="${b.id}" ${b.status === 'enroute' ? '' : 'disabled'}>${t('t_arrived')}</button><button class="tbtn green" style="flex:1" data-act="hosp" data-c="${c.id}" ${c.hospital ? 'disabled' : ''}>${t('t_hosp_btn')}</button></div>`;
   }
   $('#tablet').innerHTML = h + '</div>';
 }
 function renderSMS(){
-  $('#sms').innerHTML = `<div class="in">${state.sms.length ? state.sms.map(m => `<div class="sm"><div class="to"><span>${esc(m.to)}</span><span>${hhmm(m.t)}</span></div>${esc(m.text)}</div>`).join('')
-    : '<div class="smempty">Здесь появятся SMS, которые получат близкие пациента: дочь, сын, жена.</div>'}</div>`;
+  $('#sms').innerHTML = `<div class="in">${state.sms.length ? state.sms.map(m => `<div class="sm"><div class="to"><span>${esc(smsTo(m))}</span><span>${hhmm(m.t)}</span></div>${esc(say(m))}</div>`).join('')
+    : `<div class="smempty">${t('sms_empty')}</div>`}</div>`;
 }
 
 /* ================= СЦЕНАРИИ ДЛЯ ЖЮРИ ================= */
 const by = pid => last(c => c.callerId === pid || c.patientId === pid);
+const qrc = () => last(c => c.source === 'qr');
 const SCN = [
-  {t:'1 · Инфаркт у бабушки', setup(){ setOwner('G'); }, steps:[
-    {h:'Гульнара Сабитовна, 74 года, нажимает <b>SOS</b>. Есть 2 секунды, чтобы отменить случайное нажатие.', do: sosStart, done: () => by('G')},
-    {h:'Карточка открылась у диспетчера меньше чем за секунду: адрес с подъездом, инфаркт в 2023, аллергия на пенициллин. Бабушка отмечает на телефоне <b>«Боль в груди»</b>.', do: () => setSym(by('G').id, 'chest', 'patient'), done: () => by('G') && by('G').symptoms.some(s => s.k === 'chest')},
-    {h:'Система советует <b>кардиологическую бригаду</b> и ближайшую свободную. Диспетчер подтверждает одним нажатием.', do: () => dispatchBest(by('G')), done: () => by('G') && by('G').brigadeId},
-    {h:'Бригада видит на планшете аллергию и лекарства, <b>дочь получила SMS</b>, бабушка видит «Бригада едет». Ждём прибытия.', do: () => fast(by('G')), done: () => ['arrived','closed'].includes(by('G').status)},
-    {h:'Бригада на месте. Диспетчер завершает вызов, и карточка у него <b>снова скрыта</b>.', do: () => closeCall(by('G').id), done: () => by('G').status === 'closed'}
+  {setup(){ setOwner('G'); }, steps:[
+    {do: sosStart, done: () => by('G')},
+    {do: () => setSym(by('G').id, 'chest', 'patient'), done: () => by('G') && by('G').symptoms.some(s => s.k === 'chest')},
+    {do: () => dispatchBest(by('G')), done: () => by('G') && by('G').brigadeId},
+    {do: () => fast(by('G')), done: () => ['arrived','closed'].includes(by('G').status)},
+    {do: () => closeCall(by('G').id), done: () => by('G').status === 'closed'}
   ]},
-  {t:'2 · ДТП, звонят прохожие', setup(){ setOwner('A'); state.phone.gps = {x:425, y:462, place:'пр. Бухар-Жырау × ул. Ермекова (GPS ±10 м)'}; }, steps:[
-    {h:'Асель видит аварию и выбирает <b>«Помочь другому» → «ДТП»</b>. У неё самой астма, но её медкарта <b>не уйдёт</b> в вызов.', do(){ const P = state.phone; P.kind = 'dtp'; P.count = 2; sendOther(); }, done: () => by('A')},
-    {h:'С того же перекрёстка звонят ещё трое: двое из приложения и один голосом с номера бабушки Гульнары. Её карточка тоже <b>скрыта</b>: помощь нужна не ей.', do: injectDTP, done: () => by('A') && prim(by('A')).linked.length >= 3},
-    {h:'Система объединила 4 звонка в <b>одно происшествие</b>. Диспетчер отправляет одну травматологическую бригаду, а не четыре.', do: () => dispatchBest(prim(by('A'))), done: () => prim(by('A')).brigadeId},
-    {h:'Каждый звонивший видит в приложении, что бригада уже едет. Ждём прибытия.', do: () => fast(prim(by('A'))), done: () => ['arrived','closed'].includes(prim(by('A')).status)},
-    {h:'Бригада на месте, вызов закрыт.', do: () => closeCall(prim(by('A')).id), done: () => prim(by('A')).status === 'closed'}
+  {setup(){ setOwner('A'); state.phone.gps = {x:425, y:462, k:'pl_dtp'}; }, steps:[
+    {do(){ const P = state.phone; P.kind = 'dtp'; P.count = 2; sendOther(); }, done: () => by('A')},
+    {do: injectDTP, done: () => by('A') && prim(by('A')).linked.length >= 3},
+    {do: () => dispatchBest(prim(by('A'))), done: () => prim(by('A')).brigadeId},
+    {do: () => fast(prim(by('A'))), done: () => ['arrived','closed'].includes(prim(by('A')).status)},
+    {do: () => closeCall(prim(by('A')).id), done: () => prim(by('A')).status === 'closed'}
   ]},
-  {t:'3 · Без сознания: QR-браслет', setup(){ setOwner('A'); state.phone.gps = {x:880, y:300, place:'пр. Строителей, остановка у дома 31 (GPS ±12 м)'}; state.phone.screen = 'other'; }, steps:[
-    {h:'На остановке лежит мужчина без сознания, на руке браслет «Жедел». Асель нажимает <b>«Сканировать QR-браслет»</b>.', do(){ state.phone.screen = 'scan'; }, done: () => ['scan','scanned'].includes(state.phone.screen) || by('A')},
-    {h:'Скан показывает <b>экстренный минимум</b>: протез клапана, варфарин. Открытие записано в журнал.', do: doScan, done: () => state.phone.scanned},
-    {h:'Асель нажимает «Вызвать скорую к этому человеку». Диспетчер видит карточку <b>пострадавшего</b>, а не Асель.', do: callScanned, done: () => last(c => c.source === 'qr')},
-    {h:'Падение + варфарин = риск кровотечения. Система советует <b>травматологическую бригаду</b>, жене уходит SMS.', do: () => dispatchBest(last(c => c.source === 'qr')), done: () => last(c => c.source === 'qr').brigadeId},
-    {h:'Бригада <b>заранее предупреждает больницу</b>: там готовят КТ и антидот к варфарину.', do: () => hospital(last(c => c.source === 'qr').id), done: () => last(c => c.source === 'qr').hospital}
+  {setup(){ setOwner('A'); state.phone.gps = {x:880, y:300, k:'pl_stop'}; state.phone.screen = 'other'; }, steps:[
+    {do(){ state.phone.screen = 'scan'; }, done: () => ['scan','scanned'].includes(state.phone.screen) || by('A')},
+    {do: doScan, done: () => state.phone.scanned},
+    {do: callScanned, done: () => qrc()},
+    {do: () => dispatchBest(qrc()), done: () => qrc().brigadeId},
+    {do: () => hospital(qrc().id), done: () => qrc().hospital}
   ]},
-  {t:'4 · Человек не слышит', setup(){ setOwner('E'); }, steps:[
-    {h:'Ерлан не слышит. Он нажимает <b>SOS</b>: звонить не нужно.', do: sosStart, done: () => by('E')},
-    {h:'Диспетчер сразу видит отметку <b>«Не слышит — только чат»</b> и пишет ему.', do: () => chat(by('E').id, 'disp', 'Ерлан, это 103. Что случилось? Можно отвечать кнопками.'), done: () => by('E') && by('E').chat.some(m => m.from === 'disp')},
-    {h:'Ерлан отвечает одной кнопкой: <b>«Судороги»</b>. В карточке: эпилепсия, карбамазепин, аллергия на лидокаин.', do: () => setSym(by('E').id, 'seizure', 'patient'), done: () => by('E').symptoms.some(s => s.k === 'seizure')},
-    {h:'Система советует <b>неврологическую бригаду</b>. Ерлан читает в чате, что бригада едет.', do: () => dispatchBest(by('E')), done: () => by('E').brigadeId},
-    {h:'Ждём бригаду. Мама Ерлана получила SMS.', do: () => fast(by('E')), done: () => ['arrived','closed'].includes(by('E').status)}
+  {setup(){ setOwner('E'); }, steps:[
+    {do: sosStart, done: () => by('E')},
+    {do: () => chat(by('E').id, 'disp', {k:'chat_erlan'}), done: () => by('E') && by('E').chat.some(m => m.from === 'disp')},
+    {do: () => setSym(by('E').id, 'seizure', 'patient'), done: () => by('E').symptoms.some(s => s.k === 'seizure')},
+    {do: () => dispatchBest(by('E')), done: () => by('E').brigadeId},
+    {do: () => fast(by('E')), done: () => ['arrived','closed'].includes(by('E').status)}
   ]},
-  {t:'5 · Кнопочный телефон', setup(){ setOwner('N'); }, steps:[
-    {h:'Николай Петрович, 81 год, звонит на 103 с <b>кнопочного телефона</b>. Номер привязан к карточке, и она открылась сама.', do: () => voiceCall('N'), done: () => by('N')},
-    {h:'Диспетчер спрашивает: «Помощь нужна вам?» Речь невнятная. Диспетчер отмечает: помощь <b>звонящему</b>, <b>нарушение речи</b>.', do(){ const c = by('N'); resolveAsk(c.id, true); setSym(c.id, 'stroke', 'disp'); }, done: () => by('N') && by('N').mode === 'self' && by('N').symptoms.some(s => s.k === 'stroke')},
-    {h:'Инсульт в прошлом, аритмия и варфарин: система советует <b>неврологическую бригаду</b>. Адрес с подъездом и кодом взят из карточки.', do: () => dispatchBest(by('N')), done: () => by('N').brigadeId},
-    {h:'Сын Виктор получил SMS. Бригада едет.', do: () => fast(by('N')), done: () => ['arrived','closed'].includes(by('N').status)}
+  {setup(){ setOwner('N'); }, steps:[
+    {do: () => voiceCall('N'), done: () => by('N')},
+    {do(){ const c = by('N'); resolveAsk(c.id, true); setSym(c.id, 'stroke', 'disp'); }, done: () => by('N') && by('N').mode === 'self' && by('N').symptoms.some(s => s.k === 'stroke')},
+    {do: () => dispatchBest(by('N')), done: () => by('N').brigadeId},
+    {do: () => fast(by('N')), done: () => ['arrived','closed'].includes(by('N').status)}
   ]}
 ];
 function dispatchBest(c){ if (!c) return; const b = bestOf(c); if (b) dispatch(c.id, b.b.id); }
@@ -805,11 +836,10 @@ function fast(c){ const b = c && brig(c.brigadeId); if (b && b.status === 'enrou
 function injectDTP(){
   const base = by('A'); if (!base) return;
   const mk = (src, phone, dx, dy, extra = {}) => createCall(Object.assign({source:src, mode:'other', kind:'dtp', count:2, callerPhone:phone,
-    pos:{x:base.pos.x + dx, y:base.pos.y + dy}, place:base.place, loc:src === 'voice' ? 'Координаты AML (пилот МЧС)' : 'GPS телефона звонящего'}, extra));
+    pos:{x:base.pos.x + dx, y:base.pos.y + dy}, placeK:base.placeK, locK: src === 'voice' ? 'loc_aml' : 'loc_gps'}, extra));
   mk('app-other', '+7 775 555 20 11', 18, -10);
   mk('voice', '+7 708 555 63 91', -20, 14);
-  const g = mk('voice', PEOPLE.G.phone, 10, 22, {patientId:'G'});
-  void g;
+  mk('voice', PEOPLE.G.phone, 10, 22, {patientId:'G'});
 }
 function setOwner(pid){
   const P = state.phone; P.owner = pid; P.callId = null; P.scanned = false; P.kind = null; P.count = 1;
@@ -827,15 +857,23 @@ function advance(){
 }
 function renderGuide(){
   const s = state.scn;
-  let h = `<div class="scn" role="group" aria-label="Сценарии для показа">${SCN.map((x, i) => `<button class="${s && s.i === i ? 'on' : ''}" data-act="scn" data-v="${i}">${x.t}</button>`).join('')}<button class="${s && s.i === -1 ? 'on' : ''}" data-act="scn" data-v="-1">Свой вызов</button></div>`;
-  if (!s) h += `<div class="step"><p><span class="n">Как смотреть</span>Выберите сценарий: подсказка проведёт по шагам. Можно нажимать сами на телефоне и на пульте или кнопкой <b>«Дальше»</b>.</p></div>`;
-  else if (s.i < 0) h += `<div class="step"><p><span class="n">Свободный режим</span>Заполните свою карточку на телефоне и нажмите SOS. Пульт, бригада и SMS отреагируют на ваши данные.</p></div>`;
+  let h = `<div class="scn" role="group" aria-label="${esc(t('scn_aria'))}">${SCN.map((x, i) => `<button class="${s && s.i === i ? 'on' : ''}" data-act="scn" data-v="${i}">${t('scn' + i)}</button>`).join('')}<button class="${s && s.i === -1 ? 'on' : ''}" data-act="scn" data-v="-1">${t('scn_own')}</button></div>`;
+  if (!s) h += `<div class="step"><p><span class="n">${t('how_watch')}</span>${t('how_watch_x')}</p></div>`;
+  else if (s.i < 0) h += `<div class="step"><p><span class="n">${t('free_mode')}</span>${t('free_mode_x')}</p></div>`;
   else {
-    const steps = SCN[s.i].steps;
-    if (s.step >= steps.length) h += `<div class="step"><p><span class="n">Сценарий пройден</span>Всё, что видели жюри, работало в связке. Выберите следующий сценарий.</p><button class="ghost" data-act="scn" data-v="${s.i}">Ещё раз</button></div>`;
-    else h += `<div class="step"><p><span class="n">Шаг ${s.step + 1} из ${steps.length}</span>${steps[s.step].h}</p><button data-act="next">Дальше ▶</button></div>`;
+    const n = SCN[s.i].steps.length;
+    if (s.step >= n) h += `<div class="step"><p><span class="n">${t('scn_done')}</span>${t('scn_done_x')}</p><button class="ghost" data-act="scn" data-v="${s.i}">${t('again')}</button></div>`;
+    else h += `<div class="step"><p><span class="n">${t('step_of', s.step + 1, n)}</span>${t(`scn${s.i}_${s.step}`)}</p><button data-act="next">${t('go_next')}</button></div>`;
   }
   $('#guide').innerHTML = h;
+}
+
+/* ================= статичный текст страницы ================= */
+function renderStatic(){
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  $('#langs').innerHTML = langSeg(false);
 }
 
 /* ================= рендер и события ================= */
@@ -843,7 +881,7 @@ function render(){
   advance();
   const a = document.activeElement, id = a && a.id, sel = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
   const scrolls = [...document.querySelectorAll('.screen,.msgs,.audit,.queue')].map(el => el.scrollTop);
-  renderGuide(); renderPhone(); renderConsole(); renderTablet(); renderSMS();
+  renderStatic(); renderGuide(); renderPhone(); renderConsole(); renderTablet(); renderSMS();
   document.querySelectorAll('.screen,.msgs,.audit,.queue').forEach((el, i) => { if (el.classList.contains('msgs')) el.scrollTop = el.scrollHeight; else if (scrolls[i] != null) el.scrollTop = scrolls[i]; });
   if (id){ const el = document.getElementById(id); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch {} } }
 }
@@ -852,34 +890,35 @@ function reset(){
   const fs = state ? state.fs : 1, voice = state ? state.voice : false;
   state = fresh(); state.fs = fs; state.voice = voice;
 }
-function setPath(o, path, v){ const k = path.split('.'); let t = o; while (k.length > 1) t = t[k.shift()]; t[k[0]] = v; }
+function setPath(o, path, v){ const k = path.split('.'); let x = o; while (k.length > 1) x = x[k.shift()]; x[k[0]] = v; }
 function modal(title, text, yes, onYes){
   const m = $('#modal');
-  m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-t"><h3 id="m-t">${title}</h3><p>${text}</p><div class="row"><button class="btn soft" data-m="no">Отмена</button><button class="btn red" data-m="yes">${yes}</button></div></div>`;
+  m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-t"><h3 id="m-t">${title}</h3><p>${text}</p><div class="row"><button class="btn soft" data-m="no">${t('cancel')}</button><button class="btn red" data-m="yes">${yes}</button></div></div>`;
   m.hidden = false; m.querySelector('[data-m=no]').focus();
   m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b && e.target !== m) return; m.hidden = true; if (b && b.dataset.m === 'yes'){ onYes(); render(); } };
 }
 function regValidate(){
   const d = state.phone.draft, st = state.phone.step;
   if (st === 0){
-    if (d.name.trim().split(/\s+/).length < 2) return 'Напишите хотя бы фамилию и имя.';
-    if (d.iin && !/^\d{12}$/.test(d.iin)) return 'ИИН состоит из 12 цифр.';
+    if (d.name.trim().split(/\s+/).length < 2) return 'err_name';
+    if (d.iin && !/^\d{12}$/.test(d.iin)) return 'err_iin';
   }
-  if (st === 1 && (!d.addr.street.trim() || !d.addr.house.trim())) return 'Укажите улицу и дом: без них бригада не найдёт вас.';
+  if (st === 1 && (!d.addr.street.trim() || !d.addr.house.trim())) return 'err_addr';
   return '';
 }
 
 const ACT = {
+  lang(d){ lang = d.v; store.set('lang', lang); speak(t('sp_voice')); },
   'reg-start'(){ const P = state.phone; P.draft = blank(); P.step = 0; P.err = ''; P.screen = 'reg'; },
-  sample(){ state.phone.draft = clone(SAMPLE); },
+  sample(){ const d = clone(SAMPLE.data); d.name = SAMPLE.name[lang]; d.contact.name = SAMPLE.cname[lang]; state.phone.draft = Object.assign(blank(), d); },
   'reg-back'(){ const P = state.phone; P.err = ''; if (P.step) P.step--; else P.screen = P.owner ? 'home' : 'welcome'; },
-  'reg-next'(){ const P = state.phone; P.err = regValidate(); if (!P.err){ P.step++; speak(REG_STEPS[P.step]); } },
+  'reg-next'(){ const P = state.phone; P.err = regValidate(); if (!P.err){ P.step++; speak(t('steps_reg')[P.step]); } },
   'reg-save'(){
     const P = state.phone, d = P.draft; if (!d.consent) return;
     const prev = state.people.me;
     const me = Object.assign(clone(d), {app:true, pos: prev ? prev.pos : {x:560, y:385}});
     state.people.me = me; store.set('me', me); P.owner = 'me'; P.screen = 'home';
-    audit(`Карточка создана: ${names(me).short} (${d.filledBy}). Согласие получено`, 'me');
+    audit('a_created', [P_('me'), {it:d.filledBy}], 'me');
   },
   by(d){ state.phone.draft.filledBy = d.v; },
   chip(d){ const a = state.phone.draft[d.k], i = a.indexOf(d.v); if (i >= 0) a.splice(i, 1); else a.push(d.v); },
@@ -898,20 +937,20 @@ const ACT = {
   'voice-me'(){ voiceCall(state.phone.owner); },
   psym(d){ const c = myCall(); if (c) setSym(c.id, d.v, 'patient'); ping('dispatcher'); },
   fs(d){ state.fs = +d.v; store.set('fs', state.fs); },
-  voice(){ state.voice = !state.voice; store.set('voice', state.voice); speak('Озвучка включена'); },
+  voice(){ state.voice = !state.voice; store.set('voice', state.voice); speak(t('sp_voice')); },
   edit(){ const P = state.phone; P.draft = Object.assign(blank(), clone(state.people[P.owner]), {consent:false}); P.step = 0; P.err = ''; P.screen = 'reg'; },
   del(){
-    modal('Удалить карточку?', 'Диспетчер больше не увидит ваши данные при вызове. Это можно отменить, только заполнив карточку заново.', 'Удалить', () => {
+    modal(t('m_del_t'), t('m_del_x'), t('delete'), () => {
       const P = state.phone; if (P.owner === 'me') store.del('me');
-      audit(`Карточка удалена владельцем: ${names(state.people[P.owner]).short}`, P.owner);
+      audit('a_deleted', [P_(P.owner)], P.owner);
       delete state.people[P.owner]; P.owner = null; P.screen = 'deleted';
     });
   },
-  say(d){ chat(+d.c, d.side, d.v); },
-  send(d){ chat(+d.c, d.side, state.drafts[d.key]); state.drafts[d.key] = ''; },
+  say(d){ chat(+d.c, d.side, {k:d.v}); },
+  send(d){ chat(+d.c, d.side, {text:state.drafts[d.key] || ''}); state.drafts[d.key] = ''; },
   sel(d){ state.sel = +d.v; },
   ask(d){ resolveAsk(+d.c, d.v === 'self'); },
-  iin(d){ const c = call(+d.c); c.iinShown = !c.iinShown; if (c.iinShown) audit(`Диспетчер №4 открыл полный ИИН: ${names(cardOf(c)).short} (вызов #${c.id})`, c.victimId || c.patientId); },
+  iin(d){ const c = call(+d.c); c.iinShown = !c.iinShown; if (c.iinShown){ const pid = c.victimId || c.patientId; audit('a_iin', [P_(pid), c.id], pid); } },
   dsym(d){ setSym(+d.c, d.v, 'disp'); },
   dispatch(d){ dispatch(+d.c, +d.b); },
   hosp(d){ hospital(+d.c); },
