@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жедел — прототип</title>
+<meta name="claude:search" content="Интерактивный прототип сервиса экстренного вызова скорой помощи. На одном экране связаны приложение пациента с большой кнопкой SOS, пульт диспетчера с карточкой пациента и подсказкой бригады, планшет бригады и SMS близким. Кнопки сценариев проигрывают вызов шаг за шагом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/><path d="M4 21h9l3-5 4 9 3-6 3 2h10" fill="none" stroke="#d7262e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div>
+      <b>Жедел</b>
+      <span>Карточка здоровья, которая сама открывается у диспетчера 103</span>
+    </div>
+  </div>
+  <div class="guide" id="guide" aria-live="polite"></div>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Части системы">
+  <a href="#patient" data-pane="patient">Пациент</a>
+  <a href="#dispatcher" data-pane="dispatcher">Пульт 103</a>
+  <a href="#brigade" data-pane="brigade">Бригада</a>
+  <a href="#family" data-pane="family">Близкие</a>
+</nav>
+
+<main class="stage" id="stage">
+  <section class="pane pane-patient" id="pane-patient" aria-label="Приложение пациента">
+    <h2 class="pane-t">Телефон пациента <small id="owner-label"></small></h2>
+    <div class="phone" id="phone"><div class="screen" id="screen"></div></div>
+  </section>
+
+  <section class="pane pane-dispatcher" id="pane-dispatcher" aria-label="Пульт диспетчера 103">
+    <h2 class="pane-t">Пульт диспетчера 103 <small>модуль «Жедел»</small></h2>
+    <div class="console" id="console"></div>
+  </section>
+
+  <section class="pane pane-side" aria-label="Бригада и близкие">
+    <div id="pane-brigade" class="pane-sub">
+      <h2 class="pane-t">Планшет бригады</h2>
+      <div class="tablet" id="tablet"></div>
+    </div>
+    <div id="pane-family" class="pane-sub">
+      <h2 class="pane-t">SMS близким <small>имитация</small></h2>
+      <div class="sms" id="sms"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  Прототип для жюри. Связь с системой 103, настоящие SMS и хранение на сервере в Казахстане появятся в пилоте.
+  Люди, номера и ИИН вымышлены. Время в демо ускорено в 30 раз.
+</footer>
+
+<div class="modal" id="modal" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
