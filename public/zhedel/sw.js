@@ -1,7 +1,7 @@
 // «Жедел» без интернета: после первого открытия всё приложение хранится в телефоне.
 // Сканер браслета, советы первой помощи и режим медика работают офлайн.
 // Когда интернет есть, всегда берётся свежая версия.
-const CACHE = 'zhedel-v4';
+const CACHE = 'zhedel-v5';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'qrcode.js', 'jsqr.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {

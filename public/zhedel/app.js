@@ -1168,7 +1168,11 @@ function renderTour(){
         <p class="thint">${s.shown ? t('tour_hint_next') : t('tour_hint_show')}</p></div>`;
     }
   }
-  $('#tour').innerHTML = h;
+  const el = $('#tour'); el.innerHTML = h; el.classList.toggle('pick', !s); fitTour();
+}
+function fitTour(){
+  const el = $('#tour'); if (!el) return;
+  document.body.style.setProperty('--tourh', el.classList.contains('pick') ? '0px' : (el.offsetHeight + 16) + 'px');
 }
 function renderAppSide(){
   $('#appside').innerHTML = `<h2>${t('as_h')}</h2><ol>${t('as_steps').map(x => `<li>${x}</li>`).join('')}</ol>
@@ -1380,7 +1384,7 @@ render();
 if (window.ResizeObserver){
   const ro = new ResizeObserver(() => {
     document.body.style.setProperty('--toph', $('.top').offsetHeight + 'px');
-    document.body.style.setProperty('--tourh', ($('#tour').offsetHeight + 16) + 'px');
+    fitTour();
   });
   ro.observe($('.top')); ro.observe($('#tour'));
 }

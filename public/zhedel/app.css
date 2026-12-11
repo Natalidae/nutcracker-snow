@@ -520,8 +520,14 @@ body[data-mode=bracelet] .stage,body[data-mode=print] .stage,body[data-mode=brac
 }
 
 /* панель пошагового показа */
-.tour{position:sticky;top:var(--toph,65px);z-index:12;padding:10px max(2vw,14px) 0;pointer-events:none}
-.tour-in{pointer-events:auto;max-width:1100px;margin:0 auto;background:var(--panel);border:2px solid var(--red);border-radius:18px;padding:12px 16px;box-shadow:0 14px 34px -18px rgba(0,0,0,.45);display:grid;gap:8px}
+/* подсказка шага — панель внизу экрана; страница получает отступ снизу, поэтому ничего не перекрывается */
+.tour{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 max(2vw,14px) 12px;pointer-events:none}
+body[data-mode=demo]{padding-bottom:var(--tourh,200px)}
+.tour-in{pointer-events:auto;max-width:1100px;margin:0 auto;background:var(--panel);border:2px solid var(--red);border-radius:18px;padding:12px 16px;box-shadow:0 -10px 30px -16px rgba(0,0,0,.45);display:grid;gap:8px}
+/* выбор истории — обычный блок в потоке страницы, не плавает поверх */
+.tour.pick{position:static;padding:16px max(2vw,14px) 0}
+.tour.pick .tour-in{border-color:var(--line);box-shadow:none}
+.tour.pick .story{min-height:0;padding:10px 14px}
 .tour-in.row1{display:flex;gap:12px;align-items:center;border-color:var(--line)}
 .tour-in .stories{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .tmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
@@ -584,6 +590,12 @@ body[data-mode=bracelet] .stage,body[data-mode=print] .stage,body[data-mode=brac
 
 @media (min-width:900px){
   .stage{padding-top:20px}
+  /* компактная подсказка: текст слева, кнопка справа — меньше места внизу экрана */
+  .tour:not(.pick) .tour-in:not(.row1){grid-template-columns:1fr auto;column-gap:18px;row-gap:6px;padding:10px 16px}
+  .tour:not(.pick) .tmeta{grid-column:1/-1}
+  .tour:not(.pick) .tfoot{flex-direction:row-reverse}
+  .tour:not(.pick) .thint{display:none}
+  .tour:not(.pick) .tb{min-height:46px}
 }
 @media (max-width:899px){
   .tour{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0;z-index:30}
@@ -596,6 +608,8 @@ body[data-mode=bracelet] .stage,body[data-mode=print] .stage,body[data-mode=brac
   .tmeta .muted{margin-left:auto}
   .tmeta .sp{display:none}
   body[data-mode=demo]{padding-bottom:var(--tourh,250px)}
+  .tour.pick{padding:12px 12px 0}
+  .tour.pick .tour-in{border-radius:18px;border-width:2px;max-height:none;padding:12px}
   .tabs{top:var(--toph,60px)}
   .looked{outline:none}
   .dimmed{opacity:1;filter:none}
