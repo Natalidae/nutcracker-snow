@@ -1,0 +1,14 @@
+{
+  "name": "Жедел — карточка здоровья для скорой",
+  "short_name": "Жедел",
+  "description": "Карточка здоровья, которая сама открывается у диспетчера 103. Сканер QR-браслета работает без интернета.",
+  "start_url": "./#app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#d7262e",
+  "lang": "ru",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

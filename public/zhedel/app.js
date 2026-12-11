@@ -23,6 +23,15 @@ const L = window.ZH_L, IT = window.ZH_ITEMS, ST = window.ZH_STREETS;
 const LANGS = [['ru','РУС','Русский'], ['kk','ҚАЗ','Қазақша'], ['en','ENG','English']];
 const VOICE_LANG = {ru:'ru-RU', kk:'kk-KZ', en:'en-US'};
 let lang = LANGS.some(x => x[0] === store.get('lang')) ? store.get('lang') : 'ru';
+// тема: светлая / тёмная, выбор запоминается; по умолчанию — как в системе
+let theme = ['light', 'dark'].includes(store.get('theme')) ? store.get('theme')
+  : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const isDark = () => theme === 'dark';
+function applyTheme(){
+  document.documentElement.dataset.theme = theme;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = isDark() ? '#0b0e12' : '#f4f5f7';
+}
+applyTheme();
 function t(k, ...a){
   let v = (L[lang] || L.ru)[k];
   if (v == null) v = L.ru[k];
@@ -95,7 +104,15 @@ const I = {
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
-  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  play:'<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>',
+  monitor:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 11h3l1.5-2.5 2 5 1.5-2.5H18"/>',
+  amb:'<path d="M2.5 16V8a1 1 0 0 1 1-1h10v9"/><path d="M13.5 10h4l3 3.5V16h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 9.5v4M6 11.5h4"/>',
+  eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ic = (k, sz) => `<svg viewBox="0 0 24 24" ${sz ? `width="${sz}" height="${sz}"` : ''} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 
@@ -128,6 +145,7 @@ const PEOPLE = {
      say:{ru:'Я перенесла инфаркт. Если у меня болит или давит в груди — усадите меня и звоните 103. В сумке, в боковом кармане, нитроглицерин: дайте мне его, я приму сама, сидя.',
           kk:'Маған бұрын инфаркт болған. Кеудем ауырса не қысса — мені отырғызып, 103-ке қоңырау шалыңыз. Сөмкемнің бүйір қалтасында нитроглицерин бар: беріңіз, өзім отырып ішемін.',
           en:'I’ve had a heart attack. If my chest hurts or feels tight, sit me down and call 103. There’s nitroglycerin in the side pocket of my bag: hand it to me and I’ll take it myself, sitting down.'},
+     band:{ru:'Инфаркт в прошлом. Нитроглицерин — в сумке. Аллергия на пенициллин.', kk:'Бұрын инфаркт. Нитроглицерин — сөмкеде. Пенициллинге аллергия.', en:'Past heart attack. Nitroglycerin in bag. Penicillin allergy.'},
      carry:[{what:{ru:'Нитроглицерин (спрей)', kk:'Нитроглицерин (спрей)', en:'Nitroglycerin (spray)'}, where:{ru:'сумка, боковой карман', kk:'сөмке, бүйір қалта', en:'bag, side pocket'}}],
      medNote:{ru:'Инфаркт 2023, стент в ПНА. Бисопролол 5 мг утром, аспирин 100 мг. Аллергия на пенициллин: анафилаксия в 2015.',
               kk:'Инфаркт 2023, АҚТ-да стент. Бисопролол 5 мг таңертең, аспирин 100 мг. Пенициллинге аллергия: 2015 жылы анафилаксия.',
@@ -148,6 +166,7 @@ const PEOPLE = {
      say:{ru:'У меня искусственный клапан сердца, я пью варфарин: кровь сворачивается плохо. Если я упал, ударился головой или кровоточу — сразу звоните 103 и сильно прижмите рану.',
           kk:'Менде жасанды жүрек қақпақшасы бар, варфарин ішемін: қаным нашар ұюы мүмкін. Құласам, басымды соқсам немесе қан ақса — бірден 103-ке қоңырау шалып, жараны қатты басыңыз.',
           en:'I have an artificial heart valve and take warfarin, so my blood clots poorly. If I fell, hit my head or am bleeding, call 103 at once and press hard on the wound.'},
+     band:{ru:'Клапан сердца, пью варфарин: риск кровотечения.', kk:'Жүрек қақпақшасы, варфарин ішемін: қан кету қаупі.', en:'Heart valve, on warfarin: bleeding risk.'},
      carry:[{what:{ru:'Карточка пациента на варфарине', kk:'Варфарин қабылдайтын пациент картасы', en:'Warfarin patient card'}, where:{ru:'паспорт, обложка', kk:'паспорт мұқабасы', en:'passport cover'}}],
      medNote:{ru:'Механический протез митрального клапана (2019). Варфарин 5 мг вечером, целевое МНО 2,5–3,5. При травме головы — срочная КТ; антидот — по протоколу стационара.',
               kk:'Митральды қақпақшаның механикалық протезі (2019). Варфарин 5 мг кешке, мақсатты ХҚҚ 2,5–3,5. Бас жарақатында — шұғыл КТ; антидот — стационар хаттамасы бойынша.',
@@ -160,6 +179,7 @@ const PEOPLE = {
      say:{ru:'У меня диабет 1 типа. Если я бледный, потный, дрожу или путаюсь — это низкий сахар. В левом кармане куртки глюкоза в таблетках: дайте мне 4 штуки, если я могу глотать. Если я без сознания — ничего в рот, звоните 103, глюкагон в рюкзаке.',
           kk:'Менде 1 типті қант диабеті бар. Бозарып, терлеп, қалтырап не шатасып жатсам — бұл қант төмендеуі. Күртешемнің сол қалтасында таблеткалы глюкоза бар: жұта алсам, 4 дана беріңіз. Есімнен танып қалсам — аузыма ештеңе салмаңыз, 103-ке қоңырау шалыңыз, глюкагон рюкзакта.',
           en:'I have type 1 diabetes. If I’m pale, sweaty, shaky or confused, my sugar is low. Glucose tablets are in my left jacket pocket: give me 4 if I can swallow. If I’m unconscious, nothing by mouth: call 103. Glucagon is in my backpack.'},
+     band:{ru:'Диабет 1 типа. Глюкоза — левый карман. Без сознания — ничего в рот.', kk:'1 типті диабет. Глюкоза — сол қалтада. Есінен танса — аузына ештеңе салмаңыз.', en:'Type 1 diabetes. Glucose in left pocket. Unconscious: nothing by mouth.'},
      carry:[{what:{ru:'Глюкоза в таблетках', kk:'Таблеткалы глюкоза', en:'Glucose tablets'}, where:{ru:'левый карман куртки', kk:'күртешенің сол қалтасы', en:'left jacket pocket'}},
             {what:{ru:'Глюкагон 1 мг (шприц-ручка)', kk:'Глюкагон 1 мг (шприц-қалам)', en:'Glucagon 1 mg (pen)'}, where:{ru:'рюкзак, передний карман', kk:'рюкзак, алдыңғы қалта', en:'backpack, front pocket'}}],
      medNote:{ru:'СД 1 типа с 2005, инсулиновая помпа (аспарт). Склонен к гипогликемиям. Без сознания: глюкагон 1 мг в/м (в рюкзаке) или глюкоза 40% в/в. Помпу при гипогликемии — остановить.',
@@ -201,7 +221,7 @@ function fresh(){
     brigades: BRIG.map(b => ({...b, status: b.busy ? 'busy' : 'free', callId:null})),
     phone:{owner: me ? 'me' : null, screen: me ? 'home' : 'welcome', step:0, draft:null, cd:0, callId:null, kind:null, count:1, scanned:false, err:'',
            gps:{x:560, y:385, k:'pl_default'}},
-    fs: store.get('fs') || 1, voice: !!store.get('voice'), scn:null
+    fs: store.get('fs') || 1, voice: !!store.get('voice'), scn:null, pane:'patient', pings:{}
   };
 }
 let cdTimer = null;
@@ -235,8 +255,7 @@ function speak(text){
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE_LANG[lang]; u.rate = .92; speechSynthesis.speak(u); } catch {}
 }
 function ping(pane){
-  if (document.body.dataset.pane === pane) return;
-  const a = document.querySelector(`.tabs a[data-pane="${pane}"]`); if (a) a.classList.add('ping');
+  if (state.pane !== pane) state.pings[pane] = true;
 }
 
 /* ================= логика вызова ================= */
@@ -532,6 +551,7 @@ function bvHTML(bv, inApp){
   h += inApp ? `<button class="btn red" data-act="call-scanned">${ic('phone')} ${t('call_scanned')}</button>`
              : `<a class="btn red" href="tel:103">${ic('phone')} ${t('call103_btn')}</a><p class="small muted" style="text-align:center">${t('say_dispatcher', `<b class="nw">${esc(code)}</b>`)}</p>`;
   h += `<div class="seg role" role="tablist" aria-label="${esc(t('role_q'))}">${['help', 'medic'].map(r => `<button role="tab" class="${bv.role === r ? 'on' : ''}" aria-selected="${bv.role === r}" data-act="bv-role" data-v="${r}">${ic(r === 'help' ? 'heart' : 'shield')}${t('role_' + r)}</button>`).join('')}</div>`;
+  h += `<div class="offline">${ic('check', 18)}<span>${t('bv_offline')}</span></div>`;
   return h + (bv.role === 'help' ? helpHTML(bv, p) : medicHTML(bv, p, A));
 }
 function helpHTML(bv, p){
@@ -642,7 +662,7 @@ function renderPrint(){
   document.title = t('print_title');
   const lbl = tok => { const p = state.people[BR[tok]]; return `<figure class="label">
       <div class="lq">${qrSVG(brURL(tok), 'Q')}</div>
-      <figcaption><span class="lt">${LOGO}ЖЕДЕЛ · 103</span><b class="ln">${esc(names(p).short)}</b><span class="lc">B-${tok}</span>
+      <figcaption><span class="lt">${LOGO}ЖЕДЕЛ · 103</span><b class="ln">${esc(names(p).short)}</b><span class="lband">${esc(loc(p.band))}</span><span class="lc">B-${tok}</span>
       <span class="ls" lang="ru">Сканируйте, если мне плохо</span><span class="ls" lang="kk">Маған көмек керек болса, сканерлеңіз</span><span class="ls" lang="en">Scan if I’m unwell</span></figcaption></figure>`; };
   $('#bview').innerHTML = `<div class="bhead noprint">${LOGO}<b>${t('print_title')}</b><span class="sp"></span>${langSeg(false)}<button class="btn dark" data-act="print" style="width:auto">${t('print_btn')}</button></div>
     <p class="noprint pnote">${t('print_x')}</p>
@@ -655,8 +675,9 @@ const H_ST = [[150,'пр. Нуркена Абдирова'],[320,'ул. Гого
 const V_ST = [[180,'ул. Ерубаева'],[420,'ул. Ермекова'],[680,'ул. Алиханова'],[880,'пр. Строителей']];
 function mapSVG(kind, focus){
   const mini = kind === 'mini';
-  const C = mini ? {blk:'#f2f3ef', minor:'#ffffff', road:'#ffffff', park:'#d3ebcf', water:'#bdd7f0', txt:'#6a7380'}
-                 : {blk:'#151c25', minor:'#1c2530', road:'#2b3646', park:'#15301f', water:'#13324f', txt:'#7f8c9e'};
+  const C = isDark() ? {blk:'#151c25', minor:'#1c2530', road:'#2b3646', park:'#15301f', water:'#13324f', txt:'#7f8c9e', lbl:'#ffffff'}
+          : mini ? {blk:'#f2f3ef', minor:'#ffffff', road:'#ffffff', park:'#d3ebcf', water:'#bdd7f0', txt:'#6a7380', lbl:'#12161c'}
+                 : {blk:'#e6e9e3', minor:'#f3f4f0', road:'#ffffff', park:'#cde5c7', water:'#b6d2ec', txt:'#5b6472', lbl:'#12161c'};
   const F = 'font-family="Golos Text,system-ui,sans-serif"';
   let s = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t('map_aria'))}"><rect width="1000" height="620" fill="${C.blk}"/>`;
   s += `<path d="M0 598 C180 570 320 612 520 590 S820 560 1000 585" fill="none" stroke="${C.water}" stroke-width="18"/>`;
@@ -679,7 +700,7 @@ function mapSVG(kind, focus){
     const sel = !mini && state.sel === c.id;
     const lbl = mini ? t(focus.mode === 'other' ? 'map_here' : 'map_you') : '#' + c.id;
     s += `<g transform="translate(${c.pos.x} ${c.pos.y})"><circle r="26" fill="#d7262e" opacity=".22" class="pulse"/><circle r="13" fill="#d7262e" stroke="#fff" stroke-width="${sel ? 4 : 3}"/>
-      <text y="-22" text-anchor="middle" font-size="${mini ? 30 : 22}" font-weight="800" fill="${mini ? '#12161c' : '#fff'}" ${F}>${esc(lbl)}</text></g>`;
+      <text y="-22" text-anchor="middle" font-size="${mini ? 30 : 22}" font-weight="800" fill="${C.lbl}" ${F}>${esc(lbl)}</text></g>`;
   });
   const bs = mini ? (focus && focus.brigadeId ? [brig(focus.brigadeId)] : []) : state.brigades;
   bs.forEach(b => {
@@ -828,7 +849,7 @@ function phoneScreen(){
       <div class="note lock">${ic('lock')}<span>${t('qr_note')}</span></div></div>`;
   case 'dumb': {
     const c = call(P.callId), live = c && c.status !== 'closed';
-    return `<div class="scr" style="background:#eceff2;border-radius:0 0 35px 35px">
+    return `<div class="scr" style="background:var(--s-soft);border-radius:0 0 35px 35px">
       <div style="align-self:center;width:8em;border-radius:1.2em;background:#2b3038;padding:.8em .7em 1.6em;margin-top:.6em">
         <div style="background:#b9d3b0;border-radius:.4em;padding:.6em .4em;text-align:center;font-weight:800;color:#1f2a1b;font-size:.85em;min-height:3.6em;display:grid;place-items:center">${live ? t('dumb_screen') : '103'}</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.3em;margin-top:.7em">${'123456789*0#'.split('').map(k => `<span style="background:#464c56;color:#fff;border-radius:.4em;text-align:center;font-size:.7em;padding:.2em 0">${k}</span>`).join('')}</div></div>
@@ -911,7 +932,7 @@ function cardScreen(){
     </div>
     <h3>${t('who_opened')}</h3>
     <div class="sum">${log.length ? log.map(a => `<div>${hhmm(a.t)} · ${esc(say(a))}</div>`).join('') : `<div class="muted">${t('nobody_opened')}</div>`}</div>
-    <div class="row"><button class="btn line" data-act="edit">${t('edit')}</button><button class="btn soft" data-act="del" style="color:#a8161d">${t('delete')}</button></div></div>`;
+    <div class="row"><button class="btn line" data-act="edit">${t('edit')}</button><button class="btn soft" data-act="del" style="color:var(--red-d)">${t('delete')}</button></div></div>`;
 }
 function renderPhone(){
   const P = state.phone, sc = $('#screen'), me = state.people[P.owner];
@@ -985,7 +1006,7 @@ function recBox(c){
   return `<div class="box rec"><h4>${t('hint_sys')}</h4><div class="rt">${t('recommend', t('btl_' + A.type))}</div>
     <ul>${A.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     ${warns}
-    ${best ? `${best.b.type !== A.type ? `<p style="margin:0 0 8px;font-size:13px;color:#ffe3a3">${t('no_profile')}</p>` : ''}
+    ${best ? `${best.b.type !== A.type ? `<p style="margin:0 0 8px;font-size:13px;color:var(--tag-y-i)">${t('no_profile')}</p>` : ''}
       <button class="cbtn red" style="width:100%" data-act="dispatch" data-c="${c.id}" data-b="${best.b.id}">${t('send_brig', best.b.id, best.eta)}</button>
       <div class="alts">${o.filter(x => x !== best).slice(0, 4).map(x => `<button class="mini-btn" data-act="dispatch" data-c="${c.id}" data-b="${x.b.id}">${x.b.id} · ${t('bts_' + x.b.type)} · ${x.eta} ${t('min')}</button>`).join('')}</div>`
       : `<p>${t('no_free')}</p>`}</div>`;
@@ -1006,7 +1027,7 @@ function renderTablet(){
     h += A.warns.map(([k, x]) => `<div class="alarm ${k === 'y' ? 'y' : ''}">${esc(x)}</div>`).join('');
     if (p) h += `<dl class="tlist"><dt>${t('t_patient')}</dt><dd><b>${esc(pname(p))}</b>, ${yrs(A.age)}</dd><dt>${t('dz')}</dt><dd>${esc(trList(p.diseases) || t('none'))}</dd><dt>${t('meds')}</dt><dd>${esc(trList(p.meds) || t('none'))}</dd><dt>${t('al')}</dt><dd>${esc(trList(p.allergies) || t('none'))}</dd><dt>${t('blood_short')}</dt><dd>${esc(tr(p.blood) || '—')}</dd><dt>${t('t_complaints')}</dt><dd>${esc(c.symptoms.map(s => lower(symT(s.k))).join(', ') || t('t_clarify'))}</dd><dt>${t('contact')}</dt><dd>${esc(cname(p))} (${esc(tr(p.contact.rel))}) ${esc(p.contact.phone)}</dd></dl>`;
     else h += `<dl class="tlist"><dt>${t('t_victim')}</dt><dd>${t('t_unknown')}</dd><dt>${t('t_what')}</dt><dd>${c.kind ? t('kind_' + c.kind) : t('t_clarify')}${c.count > 1 ? `, ${t('victims')}: ${c.count}` : ''}</dd><dt>${t('t_calls')}</dt><dd>${c.linked.length + 1}</dd></dl>`;
-    if (c.hospital) h += `<div class="alarm y" style="background:#e2f5eb;color:#0c6b40">${esc(t('t_hosp', t(c.hospK)))}</div>`;
+    if (c.hospital) h += `<div class="alarm y" style="background:var(--green-l);color:var(--green-d)">${esc(t('t_hosp', t(c.hospK)))}</div>`;
     h += `<div class="row" style="display:flex;gap:8px"><button class="tbtn" style="flex:1" data-act="arrive" data-v="${b.id}" ${b.status === 'enroute' ? '' : 'disabled'}>${t('t_arrived')}</button><button class="tbtn green" style="flex:1" data-act="hosp" data-c="${c.id}" ${c.hospital ? 'disabled' : ''}>${t('t_hosp_btn')}</button></div>`;
   }
   $('#tablet').innerHTML = h + '</div>';
@@ -1069,27 +1090,99 @@ function setOwner(pid){
   const P = state.phone; P.owner = pid; P.callId = null; P.scanned = false; P.bv = null; P.err = ''; P.kind = null; P.count = 1;
   P.screen = pid === 'N' ? 'dumb' : 'home';
 }
+// куда смотреть на каждом шаге каждой истории (первая часть — главная, на телефоне откроется она)
+const AT = [
+  [['patient'], ['dispatcher', 'patient'], ['dispatcher'], ['brigade', 'family'], ['dispatcher']],
+  [['patient'], ['dispatcher'], ['dispatcher'], ['patient'], ['dispatcher']],
+  [['patient'], ['patient'], ['dispatcher'], ['dispatcher', 'family'], ['brigade', 'dispatcher']],
+  [['patient'], ['dispatcher', 'patient'], ['patient', 'dispatcher'], ['dispatcher', 'patient'], ['brigade', 'family']],
+  [['dispatcher', 'patient'], ['dispatcher'], ['dispatcher'], ['family', 'brigade']]
+];
+const SCN_IC = ['heart', 'car', 'qr', 'chat', 'phone'];
+function lookNow(){
+  const s = state.scn;
+  if (document.body.dataset.mode !== 'demo' || !s || s.i < 0 || s.step >= SCN[s.i].steps.length) return [];
+  return AT[s.i][s.step] || [];
+}
+function setPane(p){ state.pane = p; delete state.pings[p]; }
 function startScn(i){
   reset();
   if (i < 0){ state.scn = {i:-1}; return; }
-  state.scn = {i, step:0}; SCN[i].setup();
+  state.scn = {i, step:0, shown:false}; SCN[i].setup();
+  setPane(AT[i][0][0]);
 }
+// шаг в два касания: «Показать» выполняет действие, «Дальше» переходит к следующему шагу
 function advance(){
   const s = state.scn; if (!s || s.i < 0) return;
-  const steps = SCN[s.i].steps;
-  while (s.step < steps.length && steps[s.step].done()) s.step++;
+  const st = SCN[s.i].steps[s.step];
+  if (st && !s.shown && st.done()) s.shown = true;
 }
-function renderGuide(){
+function tourNext(){
+  const s = state.scn; if (!s || s.i < 0) return;
+  const steps = SCN[s.i].steps;
+  if (s.step >= steps.length) return;
+  if (!s.shown){ steps[s.step].do(); s.shown = true; }
+  else { s.step++; s.shown = false; }
+  const at = lookNow(); if (at[0]) setPane(at[0]);
+}
+const PANES = [['patient', 'phone', 'tab_patient'], ['dispatcher', 'monitor', 'tab_disp'], ['brigade', 'amb', 'tab_brig'], ['family', 'chat', 'tab_family']];
+const paneName = p => t(PANES.find(x => x[0] === p)[2]);
+function storyCards(){
+  return `<div class="stories">${SCN.map((x, i) => `<button class="story" data-act="story" data-v="${i}"><span class="sic">${ic(SCN_IC[i])}</span><span><b>${t('scn' + i)}</b><small>${t('scn' + i + '_goal')}</small></span>${ic('arrow')}</button>`).join('')}</div>`;
+}
+function renderStart(){
+  $('#start').innerHTML = `<div class="hero">
+      <h1>${t('st_h1')}</h1>
+      <p class="lead">${t('st_lead')}</p>
+    </div>
+    <h2>${t('st_choose')}</h2>
+    <div class="choices">
+      <button class="choice main" data-act="story" data-v="0">${ic('play')}<span><b>${t('ch_tour')}</b><small>${t('ch_tour_x')}</small></span></button>
+      <button class="choice" data-act="mode" data-v="app">${ic('phone')}<span><b>${t('ch_app')}</b><small>${t('ch_app_x')}</small></span></button>
+      <button class="choice" data-act="mode" data-v="help">${ic('qr')}<span><b>${t('ch_help')}</b><small>${t('ch_help_x')}</small></span></button>
+      <button class="choice" data-act="console">${ic('monitor')}<span><b>${t('ch_console')}</b><small>${t('ch_console_x')}</small></span></button>
+    </div>
+    <h2>${t('st_how')}</h2>
+    <ol class="how">${[['card', 'how1'], ['phone', 'how2'], ['amb', 'how3']].map(([k, x], i) => `<li><span class="hic">${ic(k)}</span><span><b>${i + 1}. ${t(x)}</b><small>${t(x + '_x')}</small></span></li>`).join('')}</ol>
+    <h2>${t('st_stories')}</h2>
+    ${storyCards()}
+    <p class="small muted printlink">${ic('qr', 18)} <a href="#print">${t('st_print')}</a></p>`;
+}
+function renderTour(){
   const s = state.scn;
-  let h = `<div class="scn" role="group" aria-label="${esc(t('scn_aria'))}">${SCN.map((x, i) => `<button class="${s && s.i === i ? 'on' : ''}" data-act="scn" data-v="${i}">${t('scn' + i)}</button>`).join('')}<button class="${s && s.i === -1 ? 'on' : ''}" data-act="scn" data-v="-1">${t('scn_own')}</button></div>`;
-  if (!s) h += `<div class="step"><p><span class="n">${t('how_watch')}</span>${t('how_watch_x')}</p></div>`;
-  else if (s.i < 0) h += `<div class="step"><p><span class="n">${t('free_mode')}</span>${t('free_mode_x')}</p></div>`;
+  let h;
+  if (!s) h = `<div class="tour-in"><div class="tmeta"><b>${t('tour_pick')}</b></div>${storyCards()}</div>`;
+  else if (s.i < 0) h = `<div class="tour-in row1"><div class="ttext"><b>${t('free_mode')}.</b> ${t('free_mode_x')}</div>
+      <button class="tb ghost" data-act="tour-list">${t('tour_all')}</button></div>`;
   else {
-    const n = SCN[s.i].steps.length;
-    if (s.step >= n) h += `<div class="step"><p><span class="n">${t('scn_done')}</span>${t('scn_done_x')}</p><button class="ghost" data-act="scn" data-v="${s.i}">${t('again')}</button></div>`;
-    else h += `<div class="step"><p><span class="n">${t('step_of', s.step + 1, n)}</span>${t(`scn${s.i}_${s.step}`)}</p><button data-act="next">${t('go_next')}</button></div>`;
+    const steps = SCN[s.i].steps, n = steps.length, done = s.step >= n;
+    const dots = `<span class="dots" aria-hidden="true">${steps.map((_, k) => `<i class="${k < s.step || (k === s.step && s.shown) ? 'on' : k === s.step ? 'cur' : ''}"></i>`).join('')}</span>`;
+    const head = `<div class="tmeta"><span class="sic">${ic(SCN_IC[s.i])}</span><b>${t('scn' + s.i)}</b>${dots}<span class="muted">${done ? t('scn_done') : t('step_of', s.step + 1, n)}</span><span class="sp"></span><button class="tx" data-act="tour-list" aria-label="${esc(t('tour_all'))}">${t('tour_all')}</button></div>`;
+    if (done) h = `<div class="tour-in">${head}<p class="ttext">${ic('check', 22)} ${t('scn_done_x')}</p>
+      <div class="tfoot"><span class="sp"></span><button class="tb ghost" data-act="scn" data-v="${s.i}">${t('again')}</button>${s.i < SCN.length - 1 ? `<button class="tb main" data-act="story" data-v="${s.i + 1}">${t('tour_next_story')} ${ic('arrow')}</button>` : `<button class="tb main" data-act="home">${t('home')}</button>`}</div></div>`;
+    else {
+      const at = AT[s.i][s.step];
+      h = `<div class="tour-in">${head}<p class="ttext">${t(`scn${s.i}_${s.step}`)}</p>
+        <div class="tfoot"><span class="tlook">${ic('eye')} ${t('look_at')} ${at.map(p => `<button class="lchip" data-act="pane" data-v="${p}">${paneName(p)}</button>`).join('')}</span><span class="sp"></span>
+        <button class="tb main ${s.shown ? '' : 'pulse-b'}" data-act="next">${s.shown ? `${t('next_btn')} ${ic('arrow')}` : `${ic('play')} ${t('show_btn')}`}</button></div>
+        <p class="thint">${s.shown ? t('tour_hint_next') : t('tour_hint_show')}</p></div>`;
+    }
   }
-  $('#guide').innerHTML = h;
+  $('#tour').innerHTML = h;
+}
+function renderAppSide(){
+  $('#appside').innerHTML = `<h2>${t('as_h')}</h2><ol>${t('as_steps').map(x => `<li>${x}</li>`).join('')}</ol>
+    <button class="btn line" data-act="console">${ic('monitor')} ${t('as_console')}</button>
+    <button class="btn soft" data-act="home">${ic('home')} ${t('home')}</button>`;
+}
+function applyLook(){
+  const look = lookNow();
+  document.body.dataset.pane = state.pane;
+  document.body.classList.toggle('looking', look.length > 0);
+  [['patient', '#pane-patient'], ['dispatcher', '#pane-dispatcher'], ['brigade', '#pane-brigade'], ['family', '#pane-family']].forEach(([p, sel]) => {
+    const el = $(sel); el.classList.toggle('looked', look.includes(p)); el.classList.toggle('dimmed', look.length > 0 && !look.includes(p));
+  });
+  $('#tabs').innerHTML = PANES.map(([p, i, k]) => `<button data-act="pane" data-v="${p}" class="${state.pane === p ? 'on' : ''} ${look.includes(p) ? 'lk' : ''} ${state.pings[p] ? 'ping' : ''}" aria-current="${state.pane === p ? 'page' : 'false'}">${ic(i)}<span>${t(k)}</span></button>`).join('');
 }
 
 /* ================= статичный текст страницы ================= */
@@ -1098,6 +1191,10 @@ function renderStatic(){
   document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   $('#langs').innerHTML = langSeg(false);
+  $('#homebtn').innerHTML = `${ic('home')}<span>${t('home')}</span>`;
+  $('#themebtn').innerHTML = `${ic(isDark() ? 'sun' : 'moon')}<span>${t(isDark() ? 'theme_light' : 'theme_dark')}</span>`;
+  $('#themebtn').setAttribute('aria-label', t(isDark() ? 'theme_light' : 'theme_dark'));
+  document.querySelectorAll('.pic[data-ic]').forEach(el => { if (!el.firstChild) el.innerHTML = ic(el.dataset.ic); });
 }
 
 /* ================= рендер и события ================= */
@@ -1109,14 +1206,16 @@ function render(){
   renderStatic();
   if (mode === 'bracelet') renderBracelet();
   else if (mode === 'print') renderPrint();
-  else { renderGuide(); renderPhone(); renderConsole(); renderTablet(); renderSMS(); }
+  else if (mode === 'start') renderStart();
+  else if (mode === 'app'){ renderPhone(); renderAppSide(); applyLook(); }
+  else { renderTour(); renderPhone(); renderConsole(); renderTablet(); renderSMS(); applyLook(); }
   document.querySelectorAll('.screen,.msgs,.audit,.queue').forEach((el, i) => { if (el.classList.contains('msgs')) el.scrollTop = el.scrollHeight; else if (scrolls[i] != null) el.scrollTop = scrolls[i]; });
   if (id){ const el = document.getElementById(id); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch {} } }
 }
 function reset(){
   clearInterval(cdTimer); cdTimer = null;
-  const fs = state ? state.fs : 1, voice = state ? state.voice : false;
-  state = fresh(); state.fs = fs; state.voice = voice;
+  const fs = state ? state.fs : 1, voice = state ? state.voice : false, pane = state ? state.pane : 'patient';
+  state = fresh(); state.fs = fs; state.voice = voice; state.pane = pane;
 }
 function setPath(o, path, v){ const k = path.split('.'); let x = o; while (k.length > 1) x = x[k.shift()]; x[k[0]] = v; }
 function modal(title, text, yes, onYes){
@@ -1197,7 +1296,18 @@ const ACT = {
   arrive(d){ const b = brig(+d.v); if (b && b.status === 'enroute') arrive(b); },
   tab(d){ state.tabletSel = +d.v; },
   scn(d){ startScn(+d.v); },
-  next(){ const s = state.scn; if (!s || s.i < 0) return; const st = SCN[s.i].steps[s.step]; if (st) st.do(); }
+  next: tourNext,
+  home(){ scanClose(); goHash(''); },
+  mode(d){ goHash(d.v); },
+  story(d){ startScn(+d.v); goHash('demo'); window.scrollTo(0, 0); },
+  console(){ if (!state.scn) state.scn = {i:-1}; setPane('dispatcher'); goHash('demo'); window.scrollTo(0, 0); },
+  'tour-list'(){ reset(); state.scn = null; setPane('patient'); },
+  pane(d){
+    setPane(d.v);
+    if (matchMedia('(min-width:900px)').matches){ const el = $(d.v === 'patient' ? '#pane-patient' : d.v === 'dispatcher' ? '#pane-dispatcher' : '#pane-' + d.v); if (el) el.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+    else window.scrollTo(0, 0);
+  },
+  theme(){ theme = isDark() ? 'light' : 'dark'; store.set('theme', theme); applyTheme(); },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
@@ -1224,7 +1334,8 @@ document.addEventListener('keydown', e => {
 });
 
 /* вкладки на узком экране */
-let bvHash = null;
+let bvHash = null, lastHash = null;
+function goHash(h){ if (location.hash.slice(1) === h) { route(); render(); } else location.hash = h; }
 function route(){
   const h = location.hash.slice(1);
   if (/^[be]-/.test(h)){
@@ -1233,11 +1344,21 @@ function route(){
     return;
   }
   bvHash = null;
-  document.body.dataset.mode = h === 'print' ? 'print' : 'demo';
-  if (h === 'print') return;
-  const pane = ['patient','dispatcher','brigade','family'].includes(h) ? h : 'patient';
-  document.body.dataset.pane = pane;
-  document.querySelectorAll('.tabs a').forEach(a => { const on = a.dataset.pane === pane; a.classList.toggle('on', on); if (on) a.classList.remove('ping'); a.setAttribute('aria-current', on ? 'page' : 'false'); });
+  const first = lastHash !== h; lastHash = h;
+  let mode = 'start';
+  if (h === 'print') mode = 'print';
+  else if (h === 'app' || h === 'help') mode = 'app';
+  else if (['demo', 'patient', 'dispatcher', 'brigade', 'family'].includes(h)){
+    mode = 'demo';
+    if (h !== 'demo') setPane(h);
+  }
+  document.body.dataset.mode = mode;
+  if (mode === 'app' && first){
+    if (state.scn && state.scn.i >= 0) reset();
+    const P = state.phone;
+    if (h === 'help'){ P.screen = 'scan'; P.err = ''; }
+    else if (['scan', 'scanned'].includes(P.screen)) P.screen = P.owner ? 'home' : 'welcome';
+  }
 }
 window.addEventListener('hashchange', () => { route(); render(); });
 
@@ -1255,4 +1376,14 @@ setInterval(() => {
 state = fresh();
 route();
 render();
+// высота шапки и нижней подсказки — чтобы вкладки и содержимое не прятались под ними
+if (window.ResizeObserver){
+  const ro = new ResizeObserver(() => {
+    document.body.style.setProperty('--toph', $('.top').offsetHeight + 'px');
+    document.body.style.setProperty('--tourh', ($('#tour').offsetHeight + 16) + 'px');
+  });
+  ro.observe($('.top')); ro.observe($('#tour'));
+}
+// работает без интернета: после первого открытия всё приложение хранится в телефоне
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

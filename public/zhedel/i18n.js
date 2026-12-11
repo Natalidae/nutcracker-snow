@@ -675,3 +675,107 @@ Object.assign(ZH_L.en, {
   f_note:'What to tell someone helping you on the street (optional)', f_note_ph:'E.g. I have diabetes, glucose in my pocket — give me 4 tablets',
   h_note:'A bystander sees this after scanning your bracelet. Write it in the first person.'
 });
+
+/* ======================= Понятная навигация: старт, пошаговый показ, темы ======================= */
+Object.assign(ZH_L.ru, {
+  home:'Главная', theme_dark:'Тёмная тема', theme_light:'Светлая тема',
+  look_here:'Смотрите сюда', look_at:'Смотрите:',
+  pt_patient_x:'что видит человек на своём телефоне', pt_disp_x:'экран диспетчера скорой: сюда приходит вызов',
+  pt_brig_x:'в машине скорой: куда ехать и что важно', pt_sms_x:'сообщения, которые получают родные',
+  st_h1:'Скорая сразу знает, чем болеет человек и где он',
+  st_lead:'«Жедел» — карточка здоровья в телефоне. Человек нажимает SOS, звонит на 103 или прохожий сканирует его браслет — и диспетчер скорой за секунду видит болезни, лекарства, аллергии и точный адрес. Не нужно ничего объяснять, когда плохо.',
+  how1:'Заполняете карточку один раз', how1_x:'болезни, лекарства, аллергии, адрес с подъездом и номер близкого',
+  how2:'Плохо — нажимаете SOS', how2_x:'или звоните на 103, или прохожий сканирует ваш QR-браслет',
+  how3:'Скорая уже всё знает', how3_x:'диспетчер видит карточку, система советует нужную бригаду, родным уходит SMS',
+  st_choose:'Что хотите сделать?',
+  ch_tour:'Посмотреть, как это работает', ch_tour_x:'Короткая история по шагам. Подсказка внизу скажет, куда смотреть и что нажать.',
+  ch_app:'Попробовать приложение', ch_app_x:'Создать свою карточку и нажать SOS — как пациент',
+  ch_help:'Человеку рядом плохо', ch_help_x:'Отсканировать его QR-браслет и узнать, как помочь',
+  ch_console:'Открыть всё сразу', ch_console_x:'Телефон, пульт 103, планшет бригады и SMS на одном экране',
+  st_stories:'5 историй для показа', st_print:'Распечатать демо-браслеты с QR',
+  scn0_goal:'Бабушка с больным сердцем нажала SOS: скорая знает всё за 1 секунду',
+  scn1_goal:'Четверо звонят про одну аварию: система объединяет вызовы в один',
+  scn2_goal:'Мужчина без сознания: прохожий сканирует браслет и вызывает помощь',
+  scn3_goal:'Человек не слышит: общается с диспетчером только через чат',
+  scn4_goal:'Пожилой человек с кнопочным телефоном: карточка открывается по номеру',
+  tour_pick:'Выберите историю — подсказка проведёт по шагам', tour_all:'Все истории', tour_next_story:'Следующая история',
+  show_btn:'Показать', next_btn:'Дальше',
+  tour_hint_show:'Нажмите «Показать» — увидите, что происходит. Подсвеченная часть экрана — та, куда смотреть.',
+  tour_hint_next:'Посмотрите на подсвеченную часть. Когда будете готовы — «Дальше».',
+  free_mode:'Свободный режим', free_mode_x:'Всё работает по-настоящему: нажимайте SOS на телефоне, выбирайте бригаду на пульте, отмечайте прибытие в планшете.',
+  as_h:'Это приложение пациента', as_steps:['Нажмите «Создать карточку» или откройте пример: Гульнара, 74 года.', 'Нажмите большую красную кнопку SOS.', 'Вызов уйдёт на пульт 103 — посмотрите, что увидел диспетчер.'],
+  as_console:'Посмотреть пульт 103'
+});
+Object.assign(ZH_L.kk, {
+  home:'Басты бет', theme_dark:'Қараңғы тақырып', theme_light:'Ашық тақырып',
+  look_here:'Осында қараңыз', look_at:'Қараңыз:',
+  pt_patient_x:'адам өз телефонында не көреді', pt_disp_x:'жедел жәрдем диспетчерінің экраны: шақыру осында келеді',
+  pt_brig_x:'жедел жәрдем көлігінде: қайда бару және не маңызды', pt_sms_x:'туыстары алатын хабарламалар',
+  st_h1:'Жедел жәрдем адамның ауруын және қайда екенін бірден біледі',
+  st_lead:'«Жедел» — телефондағы денсаулық картасы. Адам SOS басады, 103-ке қоңырау шалады немесе жолаушы оның білезігін сканерлейді — диспетчер бір секундта аурулар, дәрілер, аллергия және нақты мекенжайды көреді. Жаман болғанда ештеңе түсіндірудің қажеті жоқ.',
+  how1:'Картаны бір рет толтырасыз', how1_x:'аурулар, дәрілер, аллергия, кіреберісі бар мекенжай және жақын адамның нөмірі',
+  how2:'Жаман болса — SOS басасыз', how2_x:'немесе 103-ке қоңырау шаласыз, немесе жолаушы QR-білезігіңізді сканерлейді',
+  how3:'Жедел жәрдем бәрін біледі', how3_x:'диспетчер картаны көреді, жүйе қажетті бригаданы ұсынады, туыстарға SMS кетеді',
+  st_choose:'Не істегіңіз келеді?',
+  ch_tour:'Бұл қалай жұмыс істейтінін көру', ch_tour_x:'Қадамдап қысқа оқиға. Төмендегі кеңес қайда қарап, не басу керегін айтады.',
+  ch_app:'Қосымшаны байқап көру', ch_app_x:'Өз картаңызды жасап, SOS басу — науқас сияқты',
+  ch_help:'Жаныңыздағы адамға жаман болды', ch_help_x:'Оның QR-білезігін сканерлеп, қалай көмектесу керегін білу',
+  ch_console:'Бәрін бірден ашу', ch_console_x:'Телефон, 103 пульті, бригада планшеті және SMS бір экранда',
+  st_stories:'Көрсетуге арналған 5 оқиға', st_print:'QR бар демо-білезіктерді басып шығару',
+  scn0_goal:'Жүрегі ауру әже SOS басты: жедел жәрдем бәрін 1 секундта біледі',
+  scn1_goal:'Бір апат туралы төртеу қоңырау шалады: жүйе оларды біріктіреді',
+  scn2_goal:'Есінен танған ер адам: жолаушы білезікті сканерлеп, көмек шақырады',
+  scn3_goal:'Адам естімейді: диспетчермен тек чат арқылы сөйлеседі',
+  scn4_goal:'Түймелі телефоны бар қарт адам: карта нөмір бойынша ашылады',
+  tour_pick:'Оқиғаны таңдаңыз — кеңес қадамдар бойынша жүргізеді', tour_all:'Барлық оқиғалар', tour_next_story:'Келесі оқиға',
+  show_btn:'Көрсету', next_btn:'Әрі қарай',
+  tour_hint_show:'«Көрсету» басыңыз — не болатынын көресіз. Жарықталған бөлік — қарайтын жер.',
+  tour_hint_next:'Жарықталған бөлікке қараңыз. Дайын болсаңыз — «Әрі қарай».',
+  free_mode:'Еркін режим', free_mode_x:'Бәрі шынайы жұмыс істейді: телефонда SOS басыңыз, пультте бригада таңдаңыз, планшетте келгенін белгілеңіз.',
+  as_h:'Бұл науқастың қосымшасы', as_steps:['«Карта құру» басыңыз немесе үлгіні ашыңыз: Гүлнара, 74 жас.', 'Үлкен қызыл SOS түймесін басыңыз.', 'Шақыру 103 пультіне кетеді — диспетчер не көргенін қараңыз.'],
+  as_console:'103 пультін көру'
+});
+Object.assign(ZH_L.en, {
+  home:'Home', theme_dark:'Dark theme', theme_light:'Light theme',
+  look_here:'Look here', look_at:'Look at:',
+  pt_patient_x:'what the person sees on their phone', pt_disp_x:'the ambulance dispatcher’s screen: calls arrive here',
+  pt_brig_x:'in the ambulance: where to go and what matters', pt_sms_x:'messages the family receives',
+  st_h1:'The ambulance instantly knows what’s wrong and where you are',
+  st_lead:'Zhedel is a health card on your phone. Press SOS, call 103, or let a passer-by scan your bracelet, and the dispatcher sees your conditions, medicines, allergies and exact address within a second. No need to explain anything when you feel bad.',
+  how1:'Fill in your card once', how1_x:'conditions, medicines, allergies, address with entrance, and a relative’s number',
+  how2:'Feel bad? Press SOS', how2_x:'or call 103, or a passer-by scans your QR bracelet',
+  how3:'The ambulance already knows', how3_x:'the dispatcher sees the card, the system suggests the right crew, family gets an SMS',
+  st_choose:'What would you like to do?',
+  ch_tour:'See how it works', ch_tour_x:'A short story, step by step. The hint at the bottom shows where to look and what to press.',
+  ch_app:'Try the app', ch_app_x:'Create your own card and press SOS, as a patient',
+  ch_help:'Someone nearby is unwell', ch_help_x:'Scan their QR bracelet and learn how to help',
+  ch_console:'Open everything', ch_console_x:'Phone, 103 console, crew tablet and SMS on one screen',
+  st_stories:'5 stories to show', st_print:'Print demo QR bracelets',
+  scn0_goal:'A grandmother with a heart condition presses SOS: the ambulance knows everything in 1 second',
+  scn1_goal:'Four people call about one crash: the system merges them into one call',
+  scn2_goal:'An unconscious man: a passer-by scans his bracelet and calls for help',
+  scn3_goal:'A deaf person talks to the dispatcher only by chat',
+  scn4_goal:'An elderly man with a push-button phone: the card opens by his number',
+  tour_pick:'Pick a story and the hint will guide you step by step', tour_all:'All stories', tour_next_story:'Next story',
+  show_btn:'Show', next_btn:'Next',
+  tour_hint_show:'Press “Show” to see what happens. The highlighted part of the screen is where to look.',
+  tour_hint_next:'Look at the highlighted part. When ready, press “Next”.',
+  free_mode:'Free mode', free_mode_x:'Everything really works: press SOS on the phone, choose a crew on the console, mark arrival on the tablet.',
+  as_h:'This is the patient app', as_steps:['Press “Create my card” or open the sample: Gulnara, 74.', 'Press the big red SOS button.', 'The call goes to the 103 console: see what the dispatcher got.'],
+  as_console:'See the 103 console'
+});
+Object.assign(ZH_L.ru, {
+  bv_offline:'Работает без интернета: данные и советы уже в телефоне. Звонок на 103 идёт по обычной связи.',
+  print_x:'Распечатайте и наклейте на браслет. Главное напечатано текстом — его прочтут и без телефона. Сканер в приложении «Жедел» работает без интернета; обычной камере нужен интернет при первом открытии. Код медика в демо: 103.'
+});
+Object.assign(ZH_L.kk, {
+  bv_offline:'Интернетсіз жұмыс істейді: деректер мен кеңестер телефонда. 103-ке қоңырау кәдімгі байланыспен жүреді.',
+  print_x:'Басып шығарып, білезікке жапсырыңыз. Ең маңыздысы мәтінмен басылған — телефонсыз да оқиды. «Жедел» қосымшасындағы сканер интернетсіз жұмыс істейді; кәдімгі камераға алғаш ашқанда интернет керек. Демодағы медик коды: 103.'
+});
+Object.assign(ZH_L.en, {
+  bv_offline:'Works offline: the data and tips are already on the phone. Calling 103 uses the regular phone network.',
+  print_x:'Print and stick onto a bracelet. The essentials are printed as text, readable without a phone. The scanner in the Zhedel app works offline; a regular camera needs internet the first time. Medic code in the demo: 103.'
+});
+Object.assign(ZH_L.ru, {st_how:'Как это работает'});
+Object.assign(ZH_L.kk, {st_how:'Бұл қалай жұмыс істейді'});
+Object.assign(ZH_L.en, {st_how:'How it works'});

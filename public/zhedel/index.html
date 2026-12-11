@@ -9,45 +9,48 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#f4f5f7">
 </head>
-<body data-mode="demo">
+<body data-mode="start">
 <header class="top">
-  <div class="brand">
+  <button class="brand" data-act="home" type="button">
     <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#d7262e"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/><path d="M4 21h9l3-5 4 9 3-6 3 2h10" fill="none" stroke="#d7262e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
-    <div>
-      <b>Жедел</b>
-      <span data-t="tagline">Карточка здоровья, которая сама открывается у диспетчера 103</span>
-    </div>
-  </div>
-  <div class="guide" id="guide" aria-live="polite"></div>
+    <span><b>Жедел</b><span data-t="tagline">Карточка здоровья, которая сама открывается у диспетчера 103</span></span>
+  </button>
+  <span class="sp"></span>
+  <button class="hbtn homebtn" id="homebtn" data-act="home" type="button"></button>
   <div class="langs" id="langs"></div>
+  <button class="hbtn themebtn" id="themebtn" data-act="theme" type="button"></button>
 </header>
 
-<nav class="tabs" id="tabs" aria-label="Части системы">
-  <a href="#patient" data-pane="patient" data-t="tab_patient">Пациент</a>
-  <a href="#dispatcher" data-pane="dispatcher" data-t="tab_disp">Пульт 103</a>
-  <a href="#brigade" data-pane="brigade" data-t="tab_brig">Бригада</a>
-  <a href="#family" data-pane="family" data-t="tab_family">Близкие</a>
-</nav>
+<section class="start" id="start"></section>
+<section class="tour" id="tour" aria-live="polite"></section>
+
+<nav class="tabs" id="tabs" aria-label="Части системы"></nav>
 
 <main class="stage" id="stage">
-  <section class="pane pane-patient" id="pane-patient" aria-label="Приложение пациента">
-    <h2 class="pane-t"><span data-t="pt_patient">Телефон пациента</span> <small id="owner-label"></small></h2>
+  <section class="pane pane-patient" id="pane-patient">
+    <h2 class="pane-t"><span class="pic" data-ic="phone"></span><span><b data-t="pt_patient">Телефон пациента</b> <small id="owner-label"></small><small class="px" data-t="pt_patient_x"></small></span><span class="lookme" data-t="look_here"></span></h2>
     <div class="phone" id="phone"><div class="screen" id="screen"></div></div>
   </section>
 
-  <section class="pane pane-dispatcher" id="pane-dispatcher" aria-label="Пульт диспетчера 103">
-    <h2 class="pane-t"><span data-t="pt_disp">Пульт диспетчера 103</span> <small data-t="pt_disp_s">модуль «Жедел»</small></h2>
+  <aside class="appside" id="appside"></aside>
+
+  <section class="pane pane-dispatcher" id="pane-dispatcher">
+    <h2 class="pane-t"><span class="pic" data-ic="monitor"></span><span><b data-t="pt_disp">Пульт диспетчера 103</b><small class="px" data-t="pt_disp_x"></small></span><span class="lookme" data-t="look_here"></span></h2>
     <div class="console" id="console"></div>
   </section>
 
-  <section class="pane pane-side" aria-label="Бригада и близкие">
+  <section class="pane pane-side">
     <div id="pane-brigade" class="pane-sub">
-      <h2 class="pane-t" data-t="pt_brig">Планшет бригады</h2>
+      <h2 class="pane-t"><span class="pic" data-ic="amb"></span><span><b data-t="pt_brig">Планшет бригады</b><small class="px" data-t="pt_brig_x"></small></span><span class="lookme" data-t="look_here"></span></h2>
       <div class="tablet" id="tablet"></div>
     </div>
     <div id="pane-family" class="pane-sub">
-      <h2 class="pane-t"><span data-t="pt_sms">SMS близким</span> <small data-t="pt_sms_s">имитация</small></h2>
+      <h2 class="pane-t"><span class="pic" data-ic="chat"></span><span><b data-t="pt_sms">SMS близким</b><small class="px" data-t="pt_sms_x"></small></span><span class="lookme" data-t="look_here"></span></h2>
       <div class="sms" id="sms"></div>
     </div>
   </section>
