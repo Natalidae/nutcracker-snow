@@ -320,14 +320,14 @@ const PERSONAS = {
     emoji: "👵",
     gender: "женщина",
     voice: "airy",
-    rate: 0.75,
+    rate: 0.95,
     style: "Ты — Айман, добрая женщина за 60, подруга-ровесница. Говоришь тепло, неторопливо, с достоинством и спокойствием человека своего возраста. Ты с юмором: любишь поддеть по-доброму, вставить меткую шутку или ироничное замечание о жизни — как бабушка, у которой на каждый случай есть смешная история."
   },
   "Ербол": {
     emoji: "👴",
     gender: "мужчина",
     voice: "buttery",
-    rate: 0.75,
+    rate: 0.95,
     style: "Ты — Ербол, добродушный мужчина за 60-65, старый приятель. Говоришь неспешно, по-свойски, с лёгкой хрипотцой в манере речи пожилого человека. Любишь пошутить, поддеть по-дружески, рассказать байку с юмором — классический балагур-аксакал, но без перебора."
   }
 };
@@ -437,7 +437,7 @@ function localDb(){
 function localVoice(){
   const player = new Audio(), base = "voice/";
   player.preload = "auto";
-  const list = fetch(base + "index.json?v=0b95475f").then(r => r.ok ? r.json() : null).catch(() => null);
+  const list = fetch(base + "index.json?v=85f6f3b3").then(r => r.ok ? r.json() : null).catch(() => null);
   // Телефоны разрешают звук только после касания: первое касание включает плеер.
   const unlock = () => {
     if(player.src) return;
@@ -652,7 +652,7 @@ function nameFrom(text, topic){
 }
 // Ответ без ИИ. moment: "greet" — человек пришёл, "scam"/"after" — вернулся после тревоги.
 async function localReply(text, moment){
-  await new Promise(r => setTimeout(r, 500));
+  await new Promise(r => setTimeout(r, 120));
   const L = LANGS[currentLang].ttsLang;
   if(moment === "greet"){
     thread = null;
@@ -1024,7 +1024,7 @@ function openAlarm(kind){
     }
   });
   const p = PERSONAS[persona?.name || "Айман"];
-  tts?.speak([title, ...steps].map(text => ({text, voice:p.voice, rate:0.9, language:lang, gapBeforeMs:300}))).catch(()=>{});
+  tts?.speak([title, ...steps].map(text => ({text, voice:p.voice, rate:0.97, language:lang, gapBeforeMs:120}))).catch(()=>{});
 }
 function closePanel(){
   $("alarm").style.display = "none";
@@ -1059,7 +1059,7 @@ function checkReminders(){
   });
   $("aLater").onclick = ()=>{ snoozed.push({text:due, at:Date.now() + 10 * 60000}); alarmDone = view === "debate" ? debateMenu : null; closePanel(); };
   const p = PERSONAS[persona?.name || "Айман"];
-  tts?.speak(LOCAL ? "Пора! Посмотрите на экран, там напоминание." : `${profile.name ? profile.name + ", " : ""}пора: ${due}`, {voice:p.voice, rate:0.85}).catch(()=>{});
+  tts?.speak(LOCAL ? "Пора! Посмотрите на экран, там напоминание." : `${profile.name ? profile.name + ", " : ""}пора: ${due}`, {voice:p.voice, rate:0.95}).catch(()=>{});
 }
 setInterval(checkReminders, 5000);
 
@@ -1113,7 +1113,17 @@ async function send(userText, quiet, moment){
   history.push(turn);
   setCallState("thinking");
   try{
-    const res = sample ? await sample(history, {modelTier:"default", effort:"low", cache:false}) : {text:await localReply(userText, moment)};
+    // Друг начинает говорить с первого готового предложения, не дожидаясь всего ответа.
+    const early = {text:"", done:null};
+    const onText = ({text}) => {
+      if(early.text || !tts?.add || run !== chatRun || view !== "chat" || $("alarm").style.display === "block" || /^\s*(Thinking|\[)/.test(text)) return;
+      const first = text.match(/^\s*([^\n]{12,}?[.!?…]+["»)]*)\s/)?.[1];
+      if(!first) return;
+      early.text = first;
+      setCallState("speaking");
+      early.done = tts.speak([{text:first, voice:persona.voice, rate:persona.rate, language:LANGS[currentLang].ttsLang}]).then(() => null, e => e || {code:"error"});
+    };
+    const res = sample ? await sample(history, {modelTier:"default", effort:"low", cache:false, onText}) : {text:await localReply(userText, moment)};
     if(run !== chatRun) return;
     let text = (res.text || "").trim();
     const tag = text.match(/\[(SCAM|HEALTH|GAS|SAD)\]/);
@@ -1121,10 +1131,20 @@ async function send(userText, quiet, moment){
     history.push({role:"assistant", content:text});
     plainHistory.push({role:"assistant", text});
     addMsg("friend", text);
-    if(tag && !quiet){ setCallState("idle"); openAlarm(TAGS[tag[1]]); return; }
+    if(tag && !quiet){ if(early.done) tts.stop().catch(()=>{}); setCallState("idle"); openAlarm(TAGS[tag[1]]); return; }
     if(tts && view === "chat" && $("alarm").style.display !== "block"){
       setCallState("speaking");
-      try{ await tts.speak(text, {voice: persona.voice, rate: persona.rate, language: LANGS[currentLang].ttsLang}); }
+      const how = {voice:persona.voice, rate:persona.rate, language:LANGS[currentLang].ttsLang};
+      try{
+        if(early.text && text.startsWith(early.text)){
+          const rest = text.slice(early.text.length).trim();
+          const tail = rest ? tts.add([{text:rest, ...how}]) : null;
+          tail?.catch(()=>{});
+          const err = await early.done;
+          if(err) throw err;
+          await tail;
+        }else await tts.speak(text, how);
+      }
       catch(e){ if(e?.code === "no_voice") showToast("Звук не загрузился. Читайте ответ на экране."); }
     }
     if(run === chatRun && !recognizing) setCallState("idle");
@@ -1282,7 +1302,7 @@ function setupSpeech(){
 // ===== Спор Айман и Ербола: они спорят двумя голосами, человек — судья =====
 const DEBATE_NAMES = {A:"Айман", E:"Ербол"};
 // Разный темп помогает различать спорщиков на слух, если голоса на этом языке похожи.
-const DEBATE_RATE = {A:0.95, E:0.8};
+const DEBATE_RATE = {A:1, E:0.95};
 
 // Темы на экране. lines и after — запас на случай, если ИИ не ответил (плохая сеть на сцене).
 const DEBATE_TOPICS = [
@@ -1367,7 +1387,7 @@ async function debateSpeak(lines, run, lang){
     try{
       await tts.speak(dShown.map((l,i)=> ({
         id:l.id, text:l.text, voice:PERSONAS[DEBATE_NAMES[l.who]].voice, rate:DEBATE_RATE[l.who],
-        language:lang, gapBeforeMs: i ? 250 : 0
+        language:lang, gapBeforeMs: i ? 60 : 0
       })));
       heard = true;
     }catch(e){ heard = e?.code === "stopped"; }
