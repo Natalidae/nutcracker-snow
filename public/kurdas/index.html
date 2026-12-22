@@ -437,7 +437,7 @@ function localDb(){
 function localVoice(){
   const player = new Audio(), base = "voice/";
   player.preload = "auto";
-  const list = fetch(base + "index.json?v=d414764a").then(r => r.ok ? r.json() : null).catch(() => null);
+  const list = fetch(base + "index.json?v=9cda33f5").then(r => r.ok ? r.json() : null).catch(() => null);
   // Приветствия и тревогу загружаем заранее, чтобы голос начинался сразу
   list.then(k => { for(const p of ["a", "e"]) for(const t in k?.[p] || {}) if(/^(Здравствуйте! Я |Сәлеметсіз бе! Мен |Hello! I am |Стоп! |Тоқтаңыз! |Stop! )/.test(t)) fetch(base + k[p][t] + ".mp3").catch(() => {}); });
   // Телефоны разрешают звук только после касания: первое касание включает плеер.
