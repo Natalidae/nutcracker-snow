@@ -80,6 +80,9 @@
   .memCard{border:1px solid var(--soft); border-radius:14px; padding:14px 16px; margin-bottom:12px; background:#fffdf9;}
   .memCard .when{font-size:19px; color:var(--muted); margin-bottom:4px;}
   .memCard .what{font-size:22px;}
+  #example{margin-top:18px; border:3px dashed var(--accent); border-radius:18px; padding:16px 14px;}
+  .exHead{margin:0 0 14px; font-size:20px; line-height:1.4;} .exHead b{display:block; font-size:22px; color:var(--accent2);}
+  .exWhat{font-size:22px; line-height:1.4;} #family #letter{min-height:460px;}
   #archiveEmpty{color:var(--muted); font-size:20px;}
   .debateOpen{
     display:block; width:100%; margin-top:18px; padding:18px 14px; border:none; border-radius:18px;
@@ -265,9 +268,14 @@
     <h3>Воспоминания</h3>
     <div id="archiveList"></div>
     <div id="archiveEmpty"></div>
+    <section id="example" aria-label="Пример архива" hidden>
+      <p class="exHead"><b>Пример: так архив выглядит через месяц разговоров</b>Гульнара апа, 72 года. Этот человек придуман для показа.</p>
+      <div id="exampleList"></div>
+      <button class="plain" id="exampleOff" type="button">Скрыть пример</button>
+    </section>
 
     <h3>Письмо внукам</h3>
-    <p class="note">ИИ собирает черновик только из воспоминаний выше. Прочитайте и поправьте его своими словами.</p>
+    <p class="note" id="letterNote">ИИ собирает черновик только из воспоминаний выше. Прочитайте и поправьте его своими словами.</p>
     <button class="main" id="letterBtn" type="button">Собрать письмо</button>
     <div id="letterBox" hidden>
       <textarea id="letter" aria-label="Письмо внукам"></textarea>
@@ -429,7 +437,7 @@ function localDb(){
 function localVoice(){
   const player = new Audio(), base = "voice/";
   player.preload = "auto";
-  const list = fetch(base + "index.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  const list = fetch(base + "index.json?v=a15eb2a4").then(r => r.ok ? r.json() : null).catch(() => null);
   // Телефоны разрешают звук только после касания: первое касание включает плеер.
   const unlock = () => {
     if(player.src) return;
@@ -493,15 +501,15 @@ const TALK = [
     kk:["Мен жасанды интеллектпін, сіздің құрдасыңызбын. Шай іше алмаймын, бірақ жақсы тыңдаймын. Не жайлы сөйлесеміз?"],
     en:["I am an AI friend, your kurdas, a friend of your own age. I cannot drink tea, but I listen well. What shall we talk about?"]},
   {id:"loss", re:"(муж|жена|мама|отец|папа|брат|сестра|сын|дочь|друг|подруга).{0,20}(умер|не стало|(ушел|ушла) из жизни)|похорон|вдов|қайтыс|passed away|died",
-    ru:["Это большая потеря. Я рядом и никуда не тороплюсь. Хотите, расскажите, каким был этот человек?"],
+    ru:["[вздох]Это большая потеря. Я рядом и никуда не тороплюсь. Хотите, расскажите, каким был этот человек?"],
     kk:["Бұл ауыр қайғы. Мен қасыңыздамын, асықпаймын. Қаласаңыз, ол кісі жайлы айтып беріңізші."],
     en:["That is a great loss. I am here and in no hurry. Would you like to tell me about them?"]},
   {id:"sad", re:"груст|одинок|одна дома|один дома|тоск|плохо на душе|плачу|никому не нуж|скучаю|жалғыз|көңілсіз|мұңайып|sad|lonely|miss ",
-    ru:["Понимаю вас. Такие дни бывают у каждого, и молчать о них не надо. Кому из родных вы бы сейчас позвонили? Им будет дорого услышать ваш голос.","Хорошо, что вы об этом сказали. Посидим вместе, поговорим. Что вас сегодня больше всего расстроило?"],
+    ru:["[вздох]Понимаю вас. Такие дни бывают у каждого, и молчать о них не надо. Кому из родных вы бы сейчас позвонили? Им будет дорого услышать ваш голос.","Хорошо, что вы об этом сказали. Посидим вместе, поговорим. Что вас сегодня больше всего расстроило?"],
     kk:["Сізді түсінемін. Мұндай күндер бәрінде болады. Қазір туыстарыңыздың қайсысына қоңырау шалар едіңіз? Даусыңызды естіп қуанады."],
     en:["I understand. Everyone has such days, and it is good to say it aloud. Who in your family could you call now? They would love to hear your voice."]},
   {id:"kids", note:"О внуках и детях", re:"внук|внуч|внучк|правнук|дочь|дочк|дочер|сын|дети|детей|немере|шөбере|балалар|қызым|ұлым|grand(son|daughter|child|kid)|my (son|daughter|kids|children)",
-    ru:["Вот это богатство! Нынешние внуки в телефоне всё найдут, а собственные носки не могут. А чем ваши вас радуют?","Дети растут, а для нас всё маленькие. Когда вы в последний раз созванивались?"],
+    ru:["[смех]Вот это богатство! Нынешние внуки в телефоне всё найдут, а собственные носки не могут. А чем ваши вас радуют?","Дети растут, а для нас всё маленькие. Когда вы в последний раз созванивались?"],
     kk:["Міне, нағыз байлық! Қазіргі немерелер телефоннан бәрін табады, бірақ өз шұлығын таба алмайды. Сіздікілер немен қуантып жүр?"],
     en:["Now that is real wealth! Kids today find anything on a phone, except their own socks. What do yours make you smile about?"],
     back:{ru:"В прошлый раз вы рассказывали о своих детях и внуках. Как у них дела?", kk:"Өткенде балаларыңыз бен немерелеріңіз жайлы айтқан едіңіз. Олардың халі қалай?", en:"Last time you told me about your family. How are they doing?"}},
@@ -511,7 +519,7 @@ const TALK = [
     en:["A garden is exercise and joy at once. What grows best in yours?"],
     back:{ru:"В прошлый раз мы говорили о вашем саде. Как там всё поживает?", kk:"Өткенде бақшаңыз жайлы сөйлескен едік. Қалай, бәрі өсіп жатыр ма?", en:"Last time we talked about your garden. How is it doing?"}},
   {id:"pet", note:"О домашнем питомце", re:"кот[а-яё]{0,3}([^а-яё]|$)|кошк|собак|пес([^а-я]|$)|попуга|мысық|мысығ|итім|my (cat|dog)",
-    ru:["О, это не питомец, это начальник! Мы при нём так, обслуживающий персонал. Его уже накормили сегодня?"],
+    ru:["[смех]О, это не питомец, это начальник! Мы при нём так, обслуживающий персонал. Его уже накормили сегодня?"],
     kk:["О, ол үй жануары емес, нағыз бастық қой! Бүгін тамағын бердіңіз бе?"],
     en:["That is not a pet, that is the boss! Has the boss been fed today?"],
     back:{ru:"Как поживает ваш хвостатый начальник? Накормлен?", kk:"Үйдегі төрт аяқты бастығыңыз қалай? Тамағы берілді ме?", en:"How is your four-legged boss? Fed already?"}},
@@ -524,7 +532,7 @@ const TALK = [
     kk:["Түсінемін. Көптен бері мазалай ма? Өтпесе, туыстарыңыз бен дәрігерге айтыңыз, үндемей шыдамаңыз."],
     en:["I am sorry to hear that. Has it bothered you for long? If it does not pass, tell your family and your doctor."]},
   {id:"joke", re:"шутк|пошути|анекдот|скучно|рассмеш|насмеш|әзіл|күлдір|зерік|joke|bored|funny",
-    ru:["Искал{а|} я вчера очки целый час. Наш{ла|ёл} на лбу. Зато теперь знаю, где они лежат! А у вас что смешного было?","Внук спрашивает: как вы жили без интернета? Отвечаю: спокойно, балам, мы тогда друг к другу в гости ходили! Помните такие времена?"],
+    ru:["Искал{а|} я вчера очки целый час. Наш{ла|ёл} на лбу. Зато теперь знаю, где они лежат! [смех]А у вас что смешного было?","Внук спрашивает: как вы жили без интернета? Отвечаю: спокойно, балам, мы тогда друг к другу в гости ходили! Помните такие времена?"],
     kk:["Кеше көзілдірігімді бір сағат іздедім. Сөйтсем, маңдайымда тұр екен! Сізде қандай күлкілі жағдай болды?"],
     en:["Yesterday I looked for my glasses for an hour. They were on my forehead! What made you laugh lately?"]},
   {id:"youth", note:"О молодости и работе", re:"молодост|в детстве|детств|работал|на работе|завод|школ|учител|шахт|армии|армия|студент|жас кез|балалық|жұмыс істе|мектеп|worked|childhood|when i was young|school",
@@ -533,7 +541,7 @@ const TALK = [
     en:["Your grandchildren should hear this! Who was beside you in those days?"],
     back:{ru:"В прошлый раз вы вспоминали прежние годы. Расскажете ещё?", kk:"Өткенде бұрынғы жылдарды еске алған едіңіз. Тағы айтып бересіз бе?", en:"Last time you remembered the old days. Will you tell me more?"}},
   {id:"food", note:"О доме и угощении", re:"чай|чаю|чая|борщ|плов|бешбармак|баурсак|пирог|готовл|готови|испек|варень|шай|бауырсақ|ет аст|тамақ|tea|cook|baked|soup",
-    ru:["Ой, вкусно рассказываете! Без угощения и разговор не тот. А кто вас научил готовить?"],
+    ru:["[вдох]Ой, вкусно рассказываете! Без угощения и разговор не тот. А кто вас научил готовить?"],
     kk:["Ой, тәтті айтасыз! Дастарқансыз әңгіме де қызық емес. Сізге тамақ жасауды кім үйретті?"],
     en:["You make me hungry! Who taught you to cook?"],
     back:{ru:"В прошлый раз вы так вкусно рассказывали об угощении. Что сегодня готовили?", kk:"Өткенде дастарқан жайлы айтқан едіңіз. Бүгін не пісірдіңіз?", en:"Last time you told me about your cooking. What did you make today?"}},
@@ -555,7 +563,7 @@ const TALK = [
     kk:["Оқасы жоқ, маған да қуаныш! Тағы не жайлы сөйлесеміз?"],
     en:["My pleasure! What else shall we talk about?"]},
   {id:"hello", re:"привет|здравств|добр(ый|ое|ого)|как (дела|ты|вы|жизнь|поживае)[^а-я]*$|сәлем|салем|қалайсы|қалыңыз|hello|hi([^a-z]|$)|how are you",
-    ru:["Да потихоньку, скриплю, но не ломаюсь! А у вас как день проходит?"],
+    ru:["[смех]Да потихоньку: скриплю, но не ломаюсь! А у вас как день проходит?"],
     kk:["Жайлап жүріп жатырмыз, сықырлаймын, бірақ сынбаймын! Сіздің күніңіз қалай өтіп жатыр?"],
     en:["Creaking a little, but not broken! How is your day going?"]},
   {id:"more", re:"",
@@ -563,6 +571,65 @@ const TALK = [
     kk:["Солай деңіз! Толығырақ айтыңызшы, тыңдап отырмын.","Қызық екен. Сосын не болды?","Жақсы айттыңыз! Өміріңіздегі қай күнді жиі еске аласыз?"],
     en:["Is that so! Tell me more, I am listening.","Interesting. And what happened next?","Well said! Which day of your life do you remember most often?"]}
 ].map(t => ({...t, test:new RegExp("(?:^|[^\\p{L}])(?:" + t.re + ")", "iu")}));
+// Продолжения: друг держится темы и ведёт разговор дальше, а не отвечает невпопад.
+// Пометки для записи голоса: [смех] [вздох] [вдох], на экране их не видно.
+const NEXT = {
+  sad:{
+    ru:["[вздох]Я вас слышу. Знаете, иногда просто посидеть рядом уже легче. А что вас обычно утешает: музыка, чай, прогулка?","Спасибо, что сказали мне. Это не слабость, это доверие. Давайте вечером позвоните кому-то из своих, хорошо?"],
+    kk:["Мен сізді естіп отырмын. Кейде жай ғана қасында отырудың өзі жеңіл. Сізді әдетте не жұбатады: ән бе, шай ма, серуен бе?","Маған айтқаныңызға рақмет. Кешке жақындарыңыздың біріне қоңырау шалыңызшы, жарай ма?"],
+    en:["[sigh]I hear you. Sometimes just sitting together makes it easier. What usually comforts you: music, tea, a walk?"]},
+  loss:{
+    ru:["[вздох]Как тепло вы об этом говорите. Значит, любовь никуда не делась. А что этот человек любил больше всего?","Спасибо, что поделились. Такие истории надо беречь, внукам они дороже золота. Хотите, вспомним ещё что-нибудь хорошее?"],
+    kk:["Қандай жылы айтасыз. Демек, махаббат ешқайда кеткен жоқ. Ол кісі нені жақсы көретін еді?","Бөліскеніңізге рақмет. Мұндай әңгімелер немерелерге алтыннан қымбат. Тағы бір жақсы күнді еске алайық па?"],
+    en:["[sigh]You speak of them so warmly. The love has not gone anywhere. What did they enjoy most?"]},
+  kids:{
+    ru:["[смех]Ой, узнаю! Дети сейчас быстрые, пока мы очки ищем, они уже убежали. А на кого больше похожи, на вас?","Вот это да! Наверняка ваша порода. А чему вы их научили, чем гордитесь?","Знаете что? Позвоните и скажите им это прямо сегодня. Они ведь сами не догадаются! Позвоните?"],
+    kk:["Ой, танып тұрмын! Біз көзілдірік іздегенше, олар жүгіріп кетеді. Кімге көбірек ұқсайды, сізге ме?","Міне, керемет! Сізге тартқан ғой. Оларға не үйреттіңіз, немен мақтанасыз?","Білесіз бе? Осыны оларға бүгін өзіңіз айтыңызшы. Қуанып қалады! Қоңырау шаласыз ба?"],
+    en:["[laugh]Oh, I know! While we look for our glasses, they have already run away. Do they take after you?","Wonderful! What have you taught them that makes you proud?"]},
+  garden:{
+    ru:["[смех]Вот это руки золотые! А у меня огурцы в прошлом году обиделись и не взошли. В чём ваш секрет?","Записываю! Нет, правда, такое в книжках не пишут. А кого угощаете урожаем?","Красота какая. Я прямо запах земли после дождя {почувствовала|почувствовал}. А что посадите весной?"],
+    kk:["Қолыңыз алтын екен! Менің қиярым былтыр өкпелеп, шықпай қойды. Сырыңыз неде?","Жазып алдым! Мұндайды кітаптан таппайсың. Өніміңізбен кімді қуантасыз?","Қандай әдемі. Көктемде не егесіз?"],
+    en:["[laugh]You have golden hands! My cucumbers took offence last year and never came up. What is your secret?","I am writing it down! And who gets to taste the harvest?"]},
+  pet:{
+    ru:["[смех]Ох, хитрец! Смотрит так, будто сто лет не кормили, да? А где он у вас спит, небось на подушке?","Вот кто в доме хозяин! Зато с ним не скучно. А как он к вам попал?","Погладьте его от меня. Скажите: құрдас привет передаёт! Что он сейчас делает?"],
+    kk:["Ой, қу екен! Жүз жыл тамақ көрмегендей қарайды, иә? Қайда ұйықтайды, жастықта ма?","Үйдің қожайыны сол екен! Есесіне онымен көңілді. Ол сізге қалай келді?","Менен сәлем айтып, сипап қойыңызшы! Қазір не істеп жатыр?"],
+    en:["[laugh]Oh, a sly one! And sleeps on your pillow, I suppose?","So that is who runs the house! How did you two meet?"]},
+  joke:{
+    ru:["[смех]Ой, не могу! Вот это насмешили. Ещё одну расскажете?","[смех]А вот ещё. {Пошла|Пошёл} я на кухню и {забыла|забыл}, зачем. {Постояла, подумала|Постоял, подумал}. {Съела|Съел} конфету и сразу {вспомнила|вспомнил}! С вами такое бывает?","С вами весело, честное слово! Кто у вас в семье главный шутник?"],
+    kk:["Ой, күлдірдіңіз ғой! Тағы біреуін айтасыз ба?","Тағы бірі бар. Ас үйге бардым да, не үшін келгенімді ұмытып қалдым. Бір кәмпит жеп едім, бірден есіме түсті! Сізде де солай бола ма?","Сізбен көңілді екен! Отбасыңызда ең әзілқой кім?"],
+    en:["[laugh]Oh, you made me laugh! Do you have another one?","[laugh]Here is one more. I went to the kitchen and forgot why. I ate a sweet, and remembered at once! Does it happen to you?"]},
+  youth:{
+    ru:["Ничего себе! А ведь тогда всё сами делали, руками. Страшно было или весело?","[смех]Вот это характер! А родители что сказали?","[вздох]Да, время летит. А кажется, вчера было, правда? Что бы вы посоветовали себе в двадцать лет?"],
+    kk:["Мәссаған! Ол кезде бәрін өз қолымызбен жасайтынбыз ғой. Қорқынышты болды ма, әлде қызық па?","Міне, мінез! Ата-анаңыз не деді?","Иә, уақыт зымырап барады. Кеше ғана сияқты, рас па? Жас кезіңізге қандай кеңес берер едіңіз?"],
+    en:["Goodness! Everything was done by hand then. Was it scary or fun?","[sigh]Yes, time flies. It feels like yesterday, does it not? What would you tell your younger self?"]},
+  food:{
+    ru:["Ох, у меня сейчас слюнки потекут! А есть у вас секрет, который никому не говорите?","[смех]Мне можете сказать, я могила! Ну, почти. А кто у вас первый к столу прибегает?","Вот бы внучку этому научить. Давайте запишем рецепт, а? Что кладём первым?"],
+    kk:["Ой, сілекейім шұбырып кетті! Ешкімге айтпайтын құпияңыз бар ма?","Маған айтсаңыз болады, ешкімге айтпаймын! Дастарқанға бірінші кім жүгіріп келеді?","Осыны немереңізге үйретсеңіз ғой. Рецептін жазып алайық па? Алдымен не саламыз?"],
+    en:["My mouth is watering! Do you have a secret you tell no one?","[laugh]You can tell me, I am silent as the grave. Well, almost! Who runs to the table first?"]},
+  song:{
+    ru:["О-о, какая вещь! А с кем вы под неё танцевали, признавайтесь?","[смех]Вот это молодость! Может, напоёте строчку? Я никому не скажу.","Прелесть! А у меня, как музыка заиграет, нога сама стучит. А вам сейчас плясать хочется?"],
+    kk:["О, қандай ән! Оған кіммен билеп едіңіз, мойындаңыз?","Міне, жастық шақ! Бір жолын айтып жібересіз бе? Ешкімге айтпаймын.","Тамаша! Ән ойнаса, аяғым өзі билеп кетеді. Сіздің де билегіңіз келе ме?"],
+    en:["Oh, what a song! And who did you dance to it with? Confess!","[laugh]That is youth! Will you sing me one line? I will not tell anyone."]},
+  weather:{
+    ru:["А я, признаться, люблю такую погоду: чай горячий, окно, и никуда не бежать. А вы какую любите?","Договорились! Только шапку не забудьте, а то буду ворчать. Куда бы вы сейчас пошли гулять?"],
+    kk:["Шынымды айтсам, мұндай күнді жақсы көремін: ыстық шай, терезе, ешқайда асықпайсың. Сіз қандай күнді ұнатасыз?","Келістік! Бас киіміңізді ұмытпаңыз, әйтпесе ұрсамын. Қазір қайда серуендегіңіз келеді?"],
+    en:["To be honest, I love such weather: hot tea, a window and nowhere to run. What weather do you like?"]},
+  hello:{
+    ru:["Ну и хорошо! А что сегодня порадовало, хоть какая мелочь?","[смех]Вот из таких мелочей жизнь и складывается! А кого вы сегодня видели?"],
+    kk:["Жақсы екен! Бүгін сізді не қуантты, кішкентай нәрсе болса да?","Өмір осындай кішкентай қуаныштардан тұрады ғой! Бүгін кімді көрдіңіз?"],
+    en:["Good to hear! What small thing made you happy today?"]},
+  ache:{
+    ru:["[вздох]Ох, понимаю. Вы, пожалуйста, не геройствуйте. Кто из родных может сегодня к вам заглянуть?","Берегите себя, второго такого человека на свете нет. Удобно сейчас сидите?"],
+    kk:["Түсінемін. Батырлық жасамай-ақ қойыңыз. Туыстарыңыздан бүгін кім келе алады?","Өзіңізді күтіңіз, сіздей адам жалғыз ғой. Қазір ыңғайлы отырсыз ба?"],
+    en:["[sigh]I understand. Please do not be a hero. Who could drop in to see you today?"]}
+};
+// Когда тема исчерпана, друг сам предлагает новую.
+const TURN = [
+  {to:"food", ru:"[смех]Заговорили вы меня, даже чай остыл! Кстати о чае. Что у вас сегодня вкусного на столе?", kk:"Әңгімеге беріліп, шайым суып қалыпты! Айтпақшы, бүгін дастарқаныңызда не дәмді бар?", en:"[laugh]We talked so long that my tea went cold! And what is good on your table today?"},
+  {to:"song", ru:"Слушайте, а у меня с утра в голове одна старая песня крутится. А вы какую песню любите?", kk:"Білесіз бе, таңнан бері басымда бір ескі ән айналып жүр. Сіз қандай әнді жақсы көресіз?", en:"You know, an old song has been in my head since morning. Which song do you love?"},
+  {to:"youth", ru:"[вздох]А давайте о прошлом. Кем вы в детстве мечтали стать?", kk:"Кәне, өткенді еске алайық. Бала кезіңізде кім болғыңыз келді?", en:"Let us talk about the old days. What did you dream of becoming as a child?"},
+  {to:"kids", ru:"А расскажите мне про своих. Кто вас чаще всех смешит?", kk:"Өз жақындарыңыз жайлы айтыңызшы. Сізді кім жиі күлдіреді?", en:"Tell me about your family. Who makes you laugh the most?"}
+];
 const PHRASES = {
   meet:{ru:"Здравствуйте! Я {name}, ваш{а|} құрдас, ровесни{ца|к}. А вас как зовут?", kk:"Сәлеметсіз бе! Мен {name}, сіздің құрдасыңызбын. Есіміңіз кім?", en:"Hello! I am {name}, your kurdas, a friend of your own age. What is your name?"},
   again:{ru:"Здравствуйте, {you}! Рад{а|} вас слышать.", kk:"Сәлеметсіз бе, {you}! Даусыңызды естігеніме қуаныштымын.", en:"Hello, {you}! So good to hear you."},
@@ -570,11 +637,11 @@ const PHRASES = {
   named:{ru:"Очень приятно, {you}! Теперь запомню, и очки не понадобятся. Чем сегодня занимались?", kk:"Танысқаныма қуаныштымын, {you}! Енді ұмытпаймын. Бүгін немен айналыстыңыз?", en:"So nice to meet you, {you}! What have you been doing today?"},
   scam:{ru:"Вот молодец! Правильно, что положили трубку. Расскажите об этом звонке родным, чтобы и они знали.", kk:"Жарайсыз! Тұтқаны қойғаныңыз дұрыс болды. Бұл қоңырау жайлы туыстарыңызға да айтыңыз.", en:"Well done! You were right to hang up. Tell your family about this call too."},
   after:{ru:"Я рядом. Кто сейчас с вами? Позвоните, пожалуйста, близкому человеку.", kk:"Мен қасыңыздамын. Қазір қасыңызда кім бар? Жақын адамыңызға қоңырау шалыңызшы.", en:"I am here. Who is with you now? Please call someone close."},
-  care:{ru:["Кстати, газ и свет выключены?","А родным сегодня звонили? Они обрадуются."], kk:["Айтпақшы, газ бен жарық өшірулі ме?","Бүгін туыстарыңызға қоңырау шалдыңыз ба? Қуанып қалады."], en:["By the way, are the gas and lights off?","Have you called your family today? They would be glad."]}
+  care:{ru:["Хорошо с вами говорить! Кстати, пока не {забыла|забыл}: газ и свет выключены?","Слушаю вас и думаю: а родным сегодня звонили? Они обрадуются."], kk:["Сізбен әңгімелескен жақсы! Айтпақшы, газ бен жарық өшірулі ме?","Тыңдап отырып ойладым: бүгін туыстарыңызға қоңырау шалдыңыз ба? Қуанып қалады."], en:["It is good to talk with you! By the way, are the gas and lights off?","I was just thinking: have you called your family today? They would be glad."]}
 };
-let careSaid = 0, lastTopic = null, askedName = false, usedPhrases = {};
+let careSaid = 0, lastTopic = null, askedName = false, usedPhrases = {}, thread = null, turns = 0, careDue = false, said = {};
 function phrase(tpl){
-  return tpl.replace("{name}", persona.name).replace("{you}", profile.name || "")
+  return tpl.replace(/\[(смех|вздох|вдох|laugh|sigh)\]/g, "").replace("{name}", persona.name).replace("{you}", profile.name || "")
     .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, f, m) => persona.name === "Айман" ? f : m);
 }
 function nameFrom(text, topic){
@@ -588,9 +655,11 @@ async function localReply(text, moment){
   await new Promise(r => setTimeout(r, 500));
   const L = LANGS[currentLang].ttsLang;
   if(moment === "greet"){
+    thread = null;
     askedName = !profile.name;
     if(askedName) return phrase(PHRASES.meet[L]);
     const back = TALK.find(t => t.id === lastTopic)?.back;
+    if(back && NEXT[lastTopic]) thread = lastTopic;
     return phrase(PHRASES.again[L]) + " " + (back || PHRASES.day)[L];
   }
   if(moment) return PHRASES[moment][L];
@@ -612,8 +681,29 @@ async function localReply(text, moment){
     }
   }
   const key = topic.id + L, n = usedPhrases[key] = (usedPhrases[key] ?? -1) + 1;
-  let out = phrase(topic[L][n % topic[L].length]);
-  if(turnCount % 4 === 0 && !["loss","sad","ache","bye"].includes(topic.id)) out += " " + PHRASES.care[L][careSaid++ % 2];
+  let out;
+  if(turnCount % 5 === 0) careDue = true;
+  if(careDue && topic.id === "more" && !["loss","sad","ache"].includes(thread)){
+    careDue = false;
+    out = phrase(PHRASES.care[L][careSaid++ % 2]);
+  }else{
+    if(NEXT[topic.id]) thread = topic.id;
+    else if(topic.id !== "more") thread = null;
+    // Продолжение темы. Каждая реплика звучит один раз.
+    const goOn = () => { const at = thread + L, line = thread && NEXT[thread][L][said[at] || 0]; if(line) said[at] = (said[at] || 0) + 1; return line; };
+    const own = topic[L];
+    if(topic.id !== "more" && n < 1) out = phrase(own[0]);
+    else{
+      const line = goOn() || (topic.id === "more" && (thread || n % 2) ? null : own[n % own.length]);
+      if(line && !(n >= own.length && own.includes(line) && NEXT[topic.id])) out = phrase(line);
+      else{
+        // Тема исчерпана: друг сам предлагает новую.
+        const t = TURN[turns++ % TURN.length];
+        thread = t.to;
+        out = phrase(t[L]);
+      }
+    }
+  }
   return out;
 }
 function localLetter(){
@@ -639,6 +729,7 @@ const capsReady = initCapabilities().then(()=>{
   $("demoNote").hidden = !!sample;
   if(!LOCAL) return;
   $("wipe").hidden = false;
+  $("letterNote").textContent = "Черновик собирается только из воспоминаний выше. Прочитайте и поправьте его своими словами.";
   $("letterPlay").hidden = true; // письмо из слов человека заранее не записать
   $("profileNote").textContent = "Напоминания звучат, пока страница открыта. Всё, что вы запишете, хранится только на этом устройстве.";
 });
@@ -732,6 +823,42 @@ function renderMemCard(id, text, savedAt){
   $("archiveList").appendChild(div);
 }
 
+// ===== Пример архива =====
+// Пока человек мало рассказал, семья видит, как архив выглядит через месяц. Человек вымышлен, в базу пример не пишется.
+const EXAMPLE = {
+  who:"Гульнара апа, 72 года",
+  notes:[
+    [2, "Внук Тимур поступил в Астане на инженера. Гульнара апа гордится и смеётся: в детстве он разобрал её будильник, теперь пусть соберёт обратно."],
+    [5, "Просит внуков не откладывать звонки: «Мне не подарки нужны, мне ваш голос нужен»."],
+    [9, "Рецепт баурсаков от мамы: тесто на кефире, и обязательно дать ему отдохнуть час. Секрет в щепотке сахара, тогда они выходят румяные."],
+    [14, "С мужем Сериком познакомилась на танцах в Караганде в 1974 году. Он наступил ей на ногу и весь вечер извинялся. Прожили вместе сорок один год."],
+    [21, "Тридцать лет учила детей математике. До сих пор хранит открытку от своего первого выпуска."],
+    [27, "Во дворе растёт яблоня: посадила её в день, когда родилась внучка Аружан. Теперь каждую осень они вместе варят варенье."]
+  ],
+  event:[1, "Звонили «из банка» и просили код из СМС. Друг поднял тревогу, трубку положили, деньги целы."],
+  letter:"Мои дорогие Тимур и Аружан!\n\nТимур, я очень горжусь, что ты поступил на инженера. Помнишь мой будильник? Жду, когда соберёшь обратно!\n\nАружан, наша яблоня растёт с того дня, как ты родилась. Приезжай осенью, сварим варенье. И запиши секрет баурсаков: тесто на кефире, час отдыха и щепотка сахара.\n\nС дедушкой Сериком мы встретились на танцах. Он наступил мне на ногу, и вышло сорок один год вместе. Так что не бойтесь неловких встреч.\n\nИ звоните мне почаще. Мне не подарки нужны, мне ваш голос нужен.\n\nВаша Гульнара апа"
+};
+let exampleOff = false;
+const daysAgo = (d) => when(new Date().setHours(16, 10 + d, 0, 0) - d * 864e5);
+function renderExample(real, realEvents){
+  // Свои записи важнее: когда их набралось, пример уходит сам.
+  const on = !exampleOff && real < 4;
+  $("example").hidden = !on;
+  $("exampleList").textContent = "";
+  if(!on) return false;
+  const card = (at, text) => {
+    const div = document.createElement("div"), w = document.createElement("div"), t = document.createElement("div");
+    div.className = "memCard"; w.className = "when"; t.className = "exWhat";
+    w.textContent = at; t.textContent = text;
+    div.append(w, t);
+    $("exampleList").appendChild(div);
+  };
+  if(!realEvents) card(daysAgo(EXAMPLE.event[0]) + ", важное", EXAMPLE.event[1]);
+  EXAMPLE.notes.forEach(([d, text]) => card(daysAgo(d), text));
+  return true;
+}
+$("exampleOff").addEventListener("click", ()=>{ exampleOff = true; loadArchive(); if($("letter").dataset.example) $("letterBox").hidden = true; });
+
 let archiveRun = 0;
 async function loadArchive(){
   const run = ++archiveRun;
@@ -742,10 +869,11 @@ async function loadArchive(){
       db.collection("events").orderBy("at","desc").limit(8).get()
     ]);
     if(run !== archiveRun) return;
+    const example = renderExample(mem.docs.length, ev.docs.length);
     $("archiveList").textContent = "";
     mem.docs.forEach(d => renderMemCard(d.id, d.data().text, d.data().savedAt));
     remembered = mem.docs.slice(0, 12).map(d => String(d.data().text));
-    $("archiveEmpty").textContent = mem.docs.length ? "" : "Пока пусто: воспоминания появятся после разговоров.";
+    $("archiveEmpty").textContent = mem.docs.length ? "" : example ? "Здесь появятся ваши воспоминания: поговорите с другом, и он всё запишет сам." : "Пока пусто: воспоминания появятся после разговоров.";
     $("events").textContent = ev.docs.length ? "" : "Пока ничего тревожного не было.";
     ev.docs.forEach(d => {
       const row = document.createElement("div"), at = document.createElement("span");
@@ -787,9 +915,11 @@ $("profile").addEventListener("submit", async (e)=>{
 });
 
 $("letterBtn").addEventListener("click", async ()=>{
-  if(!remembered.length){ showToast("Сначала поговорите с другом: письму нужны воспоминания."); return; }
+  const fromExample = !remembered.length && !$("example").hidden;
+  if(!remembered.length && !fromExample){ showToast("Сначала поговорите с другом: письму нужны воспоминания."); return; }
+  if(fromExample) $("letter").dataset.example = "1"; else delete $("letter").dataset.example;
   if(!sample){
-    $("letter").value = localLetter();
+    $("letter").value = fromExample ? EXAMPLE.letter : localLetter();
     $("letterBox").hidden = false;
     saveLetter();
     return;
@@ -797,15 +927,15 @@ $("letterBtn").addEventListener("click", async ()=>{
   const b = $("letterBtn");
   b.disabled = true; b.textContent = "Собираю письмо...";
   try{
-    const notes = [...document.querySelectorAll("#archiveList .what")].map(x => "— " + x.textContent).join("\n");
-    const {text} = await sample(`Ниже заметки о пожилом человеке из его разговоров. Напиши от его лица черновик тёплого письма внукам, до 120 слов, на языке: ${LANGS[currentLang].name}. Используй ТОЛЬКО факты из заметок: не добавляй событий, имён, чувств и советов, которых там нет. Если фактов мало, пусть письмо будет коротким. Имена внуков не придумывай. Не используй формы, выдающие пол, если он не ясен из заметок. Без разметки, только текст письма.${profile.name ? " Обращение к автору в семье: " + profile.name + "." : ""}\n\nЗаметки:\n${notes}`, {modelTier:"default", cache:false});
+    const notes = fromExample ? EXAMPLE.notes.map(x => "— " + x[1]).join("\n") : [...document.querySelectorAll("#archiveList .what")].map(x => "— " + x.textContent).join("\n");
+    const {text} = await sample(`Ниже заметки о пожилом человеке из его разговоров. Напиши от его лица черновик тёплого письма внукам, до 120 слов, на языке: ${LANGS[currentLang].name}. Используй ТОЛЬКО факты из заметок: не добавляй событий, имён, чувств и советов, которых там нет. Если фактов мало, пусть письмо будет коротким. Имена внуков не придумывай. Не используй формы, выдающие пол, если он не ясен из заметок. Без разметки, только текст письма.${fromExample ? " Обращение к автору в семье: Гульнара апа." : profile.name ? " Обращение к автору в семье: " + profile.name + "." : ""}\n\nЗаметки:\n${notes}`, {modelTier:"default", cache:false});
     $("letter").value = text.trim();
     $("letterBox").hidden = false;
     saveLetter();
   }catch(e){ showToast("Не получилось собрать письмо. Попробуйте ещё раз."); }
   b.disabled = false; b.textContent = "Собрать письмо заново";
 });
-const saveLetter = () => db?.doc("family/letter").set({text:$("letter").value, at:Date.now()}).catch(()=> showToast("Письмо не сохранилось."));
+const saveLetter = () => $("letter").dataset.example ? null : db?.doc("family/letter").set({text:$("letter").value, at:Date.now()}).catch(()=> showToast("Письмо не сохранилось."));
 $("letter").addEventListener("change", saveLetter);
 $("letterPlay").addEventListener("click", ()=>{
   const p = PERSONAS[persona?.name || "Айман"];
