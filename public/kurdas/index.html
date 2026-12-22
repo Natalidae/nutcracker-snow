@@ -437,7 +437,7 @@ function localDb(){
 function localVoice(){
   const player = new Audio(), base = "voice/";
   player.preload = "auto";
-  const list = fetch(base + "index.json?v=5f78922f").then(r => r.ok ? r.json() : null).catch(() => null);
+  const list = fetch(base + "index.json?v=0b95475f").then(r => r.ok ? r.json() : null).catch(() => null);
   // Телефоны разрешают звук только после касания: первое касание включает плеер.
   const unlock = () => {
     if(player.src) return;
