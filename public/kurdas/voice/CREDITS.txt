@@ -1,0 +1,3 @@
+Synthetic voices, slightly lowered and slowed.
+Kazakh: Piper voice kk_KZ-issai-high, trained on KazakhTTS by ISSAI, https://github.com/IS2AI/Kazakh_TTS, CC BY 4.0.
+Russian and English: Supertonic 3 by Supertone Inc., https://github.com/supertone-inc/supertonic

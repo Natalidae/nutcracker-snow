@@ -187,7 +187,7 @@
       <span class="sub">Айман и Ербол спорят, а вы решаете, кто прав</span>
     </button>
     <button class="plain toFamily" type="button">Для семьи и внуков</button>
-    <p id="demoNote" hidden>Это демо. Друг здесь отвечает готовыми фразами, без живого ИИ. Записи хранятся только на вашем устройстве.</p>
+    <p id="demoNote" hidden>Это демо. Друг здесь отвечает готовыми фразами, без живого ИИ. Записи хранятся только на вашем устройстве. Голоса созданы компьютером, казахские сделаны на основе ISSAI KazakhTTS (CC BY 4.0).</p>
   </div>
 
   <div id="chat">
@@ -401,7 +401,7 @@ function showToast(text){
 }
 
 // ===== Страница по ссылке (QR), без аккаунта Claude =====
-// Живого ИИ здесь нет: друг отвечает готовыми фразами, голос даёт браузер, записи лежат только на этом устройстве.
+// Живого ИИ здесь нет: друг отвечает готовыми фразами, голос записан заранее, записи лежат только на этом устройстве.
 const LOCAL = !window.claude?.use && !/claude/.test(location.hostname);
 
 function localDb(){
@@ -425,45 +425,60 @@ function localDb(){
   };
 }
 
+// Фразы друга записаны заранее (папка voice), поэтому голос одинаковый на любом телефоне, и казахский тоже.
 function localVoice(){
-  const synth = window.speechSynthesis;
-  if(!synth) return null;
-  synth.getVoices();
-  // Телефоны разрешают голос только после первого касания.
-  document.addEventListener("click", () => { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); }, {once:true});
-  const MALE = /dmitr|дмитр|pavel|павел|yuri|юрий|maxim|максим|daulet|даулет|david|mark|daniel|guy/i;
-  const FEMALE = /milena|милена|irina|ирина|svetlana|светлана|katya|катя|aigul|айгүл|zira|samantha|google русский|female/i;
-  let onLine = () => {}, run = 0, stopNow = null, current = null;
-  const say = (text, lang, male, rate) => new Promise((done, fail) => {
-    const all = synth.getVoices(), mine = all.filter(v => v.lang.toLowerCase().startsWith(lang));
-    if(all.length && !mine.length) return fail({code:"no_voice"});
-    const named = mine.find(v => (male ? MALE : FEMALE).test(v.name));
-    const u = current = new SpeechSynthesisUtterance(text);
-    u.lang = {ru:"ru-RU", kk:"kk-KZ", en:"en-US"}[lang];
-    if(named || mine[0]) u.voice = named || mine[0];
-    u.rate = Math.max(0.8, rate);
-    u.pitch = male ? (named ? 0.85 : 0.55) : 0.95;
-    const end = (f, v) => { clearTimeout(t); f(v); };
-    let t = setTimeout(() => { synth.cancel(); fail({code:"no_voice"}); }, 3500);
-    u.onstart = () => { clearTimeout(t); t = setTimeout(done, 4000 + text.length * 160); };
-    u.onend = () => end(done);
-    u.onerror = () => end(fail, {code:"no_voice"});
-    stopNow = () => end(fail, {code:"stopped"});
-    synth.speak(u);
+  const player = new Audio(), base = "voice/";
+  player.preload = "auto";
+  const list = fetch(base + "index.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  // Телефоны разрешают звук только после касания: первое касание включает плеер.
+  const unlock = () => {
+    if(player.src) return;
+    player.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+    player.play().catch(() => {});
+  };
+  document.addEventListener("click", unlock, {capture:true, once:true});
+  document.addEventListener("keydown", unlock, {capture:true, once:true});
+  let onLine = () => {}, run = 0, stopNow = null;
+  // Имя человека в записи не звучит: «Здравствуйте, Гульнара!» друг произносит как «Здравствуйте!»
+  const plain = (text) => profile.name ? text.replace(", " + profile.name, "") : text;
+  // Ответ складывается из одной или нескольких записанных фраз.
+  function pieces(text, known){
+    const out = [], all = Object.keys(known).sort((a, b) => b.length - a.length);
+    for(let rest = plain(text).trim(); rest;){
+      const hit = all.find(t => rest.startsWith(t));
+      if(!hit) return null;
+      out.push(known[hit]);
+      rest = rest.slice(hit.length).trim();
+    }
+    return out;
+  }
+  const play = (file) => new Promise((done, fail) => {
+    const end = (f, v) => { clearTimeout(t); player.onended = player.onerror = player.onplaying = null; stopNow = null; f(v); };
+    let t = setTimeout(() => end(fail, {code:"no_voice"}), 9000);
+    player.onplaying = () => { clearTimeout(t); t = setTimeout(() => end(done), 30000); };
+    player.onended = () => end(done);
+    player.onerror = () => end(fail, {code:"no_voice"});
+    stopNow = () => { player.pause(); end(fail, {code:"stopped"}); };
+    player.src = base + file + ".mp3";
+    player.play().catch(e => { if(stopNow && e?.name !== "AbortError") end(fail, {code:"no_voice"}); });
   });
   return {
     onLine(h){ onLine = h; },
-    async stop(){ run++; synth.cancel(); stopNow?.(); },
+    async stop(){ run++; stopNow?.(); },
     async speak(what, o = {}){
-      stopNow?.(); synth.cancel();
       const my = ++run;
-      const items = Array.isArray(what) ? what : [{text:what, ...o}];
+      stopNow?.();
+      const known = await list;
+      if(my !== run) throw {code:"stopped"};
+      const items = (Array.isArray(what) ? what : [{text:what, ...o}]).map(it => ({...it, files:pieces(it.text, known?.[it.voice === PERSONAS["Ербол"].voice ? "e" : "a"] || {})}));
+      if(items.some(it => !it.files)) throw {code:"no_voice"};
+      items.flatMap(it => it.files).slice(1).forEach(f => fetch(base + f + ".mp3").catch(() => {}));
       for(const it of items){
+        if(it.gapBeforeMs) await new Promise(r => setTimeout(r, it.gapBeforeMs));
+        if(my !== run) throw {code:"stopped"};
         if(it.id) onLine({id:it.id});
-        // Длинный текст Chrome обрывает, поэтому читаем по предложениям.
-        for(const part of it.text.match(/[^.!?…\n]+[.!?…]*/g) || [it.text]){
-          if(!part.trim()) continue;
-          await say(part.trim(), it.language || "ru", it.voice === PERSONAS["Ербол"].voice, it.rate || 0.85);
+        for(const f of it.files){
+          await play(f);
           if(my !== run) throw {code:"stopped"};
         }
       }
@@ -557,7 +572,7 @@ const PHRASES = {
   after:{ru:"Я рядом. Кто сейчас с вами? Позвоните, пожалуйста, близкому человеку.", kk:"Мен қасыңыздамын. Қазір қасыңызда кім бар? Жақын адамыңызға қоңырау шалыңызшы.", en:"I am here. Who is with you now? Please call someone close."},
   care:{ru:["Кстати, газ и свет выключены?","А родным сегодня звонили? Они обрадуются."], kk:["Айтпақшы, газ бен жарық өшірулі ме?","Бүгін туыстарыңызға қоңырау шалдыңыз ба? Қуанып қалады."], en:["By the way, are the gas and lights off?","Have you called your family today? They would be glad."]}
 };
-let lastTopic = null, askedName = false, usedPhrases = {};
+let careSaid = 0, lastTopic = null, askedName = false, usedPhrases = {};
 function phrase(tpl){
   return tpl.replace("{name}", persona.name).replace("{you}", profile.name || "")
     .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, f, m) => persona.name === "Айман" ? f : m);
@@ -598,7 +613,7 @@ async function localReply(text, moment){
   }
   const key = topic.id + L, n = usedPhrases[key] = (usedPhrases[key] ?? -1) + 1;
   let out = phrase(topic[L][n % topic[L].length]);
-  if(turnCount % 4 === 0 && !["loss","sad","ache","bye"].includes(topic.id)) out += " " + PHRASES.care[L][careIndex++ % 2];
+  if(turnCount % 4 === 0 && !["loss","sad","ache","bye"].includes(topic.id)) out += " " + PHRASES.care[L][careSaid++ % 2];
   return out;
 }
 function localLetter(){
@@ -624,6 +639,7 @@ const capsReady = initCapabilities().then(()=>{
   $("demoNote").hidden = !!sample;
   if(!LOCAL) return;
   $("wipe").hidden = false;
+  $("letterPlay").hidden = true; // письмо из слов человека заранее не записать
   $("profileNote").textContent = "Напоминания звучат, пока страница открыта. Всё, что вы запишете, хранится только на этом устройстве.";
 });
 $("wipe").addEventListener("click", ()=>{ db.clear(); location.reload(); });
@@ -913,7 +929,7 @@ function checkReminders(){
   });
   $("aLater").onclick = ()=>{ snoozed.push({text:due, at:Date.now() + 10 * 60000}); alarmDone = view === "debate" ? debateMenu : null; closePanel(); };
   const p = PERSONAS[persona?.name || "Айман"];
-  tts?.speak(`${profile.name ? profile.name + ", " : ""}пора: ${due}`, {voice:p.voice, rate:0.85}).catch(()=>{});
+  tts?.speak(LOCAL ? "Пора! Посмотрите на экран, там напоминание." : `${profile.name ? profile.name + ", " : ""}пора: ${due}`, {voice:p.voice, rate:0.85}).catch(()=>{});
 }
 setInterval(checkReminders, 5000);
 
@@ -979,7 +995,7 @@ async function send(userText, quiet, moment){
     if(tts && view === "chat" && $("alarm").style.display !== "block"){
       setCallState("speaking");
       try{ await tts.speak(text, {voice: persona.voice, rate: persona.rate, language: LANGS[currentLang].ttsLang}); }
-      catch(e){ if(e?.code === "no_voice") showToast("На этом устройстве нет голоса для этого языка. Читайте ответ на экране."); }
+      catch(e){ if(e?.code === "no_voice") showToast("Звук не загрузился. Читайте ответ на экране."); }
     }
     if(run === chatRun && !recognizing) setCallState("idle");
     if(!quiet) maybeWriteMemoryNote(false);
