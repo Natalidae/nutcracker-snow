@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Құрдас</title>
+<meta name="claude:search" content="Құрдас — голосовой ИИ-друг для пожилых людей. Человек выбирает ровесника, Айман или Ербола, и говорит с ним вслух или текстом. Друг помнит прошлые разговоры, шутит, напоминает о таблетках и поднимает тревогу, если звонят мошенники, пахнет газом или стало плохо. В игре «Рассудите наш спор» герои спорят двумя голосами. В разделе для семьи хранятся воспоминания, письмо внукам и настройки. Похоже на умную колонку с крупными кнопками.">
+<meta name="description" content="ИИ-друг и ровесник для старшего поколения: поговорит, пошутит и поднимет тревогу, если звонят мошенники.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#f3eedc; --card:#fffdf6; --ink:#2b2e24; --muted:#4f5443;
+    --accent:#6f8f5c; --accent2:#4f6b42; --soft:#e4dcc3; --danger:#b5543a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:"Georgia","Noto Serif",serif; display:flex; justify-content:center;
+    padding:24px 16px; font-size:24px;
+  }
+  #app{width:100%; max-width:640px;}
+  h1{font-size:28px; margin:0 0 20px; text-align:center;}
+  #picker{background:var(--card); border-radius:24px; padding:32px 20px; box-shadow:0 6px 24px rgba(0,0,0,.08);}
+  .pickRow{display:flex; gap:16px; justify-content:center; flex-wrap:wrap;}
+  .pickBtn{
+    flex:1 1 220px; max-width:260px; border:3px solid var(--soft); background:#fff;
+    border-radius:20px; padding:22px 12px; cursor:pointer; font-size:27px; font-family:inherit;
+    color:var(--ink); transition:.15s;
+  }
+  .pickBtn:hover,.pickBtn:focus{border-color:var(--accent); transform:translateY(-2px);}
+  .pickBtn .emoji{width:72px; height:72px; margin:0 auto 8px; display:block; border-radius:50%; overflow:hidden;}
+  .pickBtn .emoji img{width:100%; height:100%; object-fit:cover; display:block;}
+  .pickBtn .sub{display:block; font-size:20px; color:var(--muted); margin-top:6px;}
+  #chat{display:none; background:var(--card); border-radius:28px; padding:28px 20px 20px; box-shadow:0 6px 24px rgba(0,0,0,.08);}
+  #callScreen{display:flex; flex-direction:column; align-items:center; margin-bottom:18px;}
+  #avatarWrap{position:relative; width:150px; height:150px; margin-bottom:14px; display:flex; align-items:center; justify-content:center;}
+  #avatarWrap .ring{position:absolute; inset:0; border-radius:50%; border:3px solid var(--accent); opacity:0;}
+  #avatarWrap.active .ring{animation:pulseRing 1.8s ease-out infinite;}
+  #avatarWrap.active .ring.r2{animation-delay:.5s;}
+  #avatarWrap.listening .ring{border-color:var(--accent2);}
+  @keyframes pulseRing{0%{transform:scale(.88); opacity:.55;} 100%{transform:scale(1.45); opacity:0;}}
+  #avatarCircle{
+    width:118px; height:118px; border-radius:50%; background:linear-gradient(160deg,#fff,var(--soft));
+    display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.1); overflow:hidden;
+  }
+  #chatAv{width:118px; height:118px; display:block;}
+  #chatAv img{width:100%; height:100%; display:block; object-fit:cover; border-radius:50%;}
+  #callName{font-size:26px; font-weight:bold; margin-bottom:2px;}
+  #callStatus{font-size:20px; color:var(--muted); min-height:20px;}
+  #interim{font-size:20px; color:var(--accent2); font-style:italic; min-height:18px;}
+  #transcriptToggle{
+    display:block; margin:0 auto 10px; background:none; border:none; color:var(--accent2);
+    font-size:20px; cursor:pointer; font-family:inherit; text-decoration:underline;
+  }
+  #log{height:260px; overflow-y:auto; border:1px solid var(--soft); border-radius:16px; padding:16px; margin-bottom:16px; background:#fffdf9;}
+  #log[hidden]{display:none;}
+  .msg{margin-bottom:16px; line-height:1.5; font-size:23px;}
+  .msg.friend{color:var(--ink);}
+  .msg.me{color:var(--muted); text-align:right;}
+  .msg .who{display:block; font-size:19px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); margin-bottom:3px;}
+  .msg.me .who{color:var(--accent2);}
+  .langRow{display:flex; gap:8px; justify-content:center; margin-bottom:12px; flex-wrap:wrap;}
+  .langBtn{
+    border:2px solid var(--soft); background:#fff; border-radius:12px; padding:8px 14px;
+    font-size:20px; cursor:pointer; font-family:inherit; color:var(--muted);
+  }
+  .langBtn.active{border-color:var(--accent); color:var(--ink); background:var(--soft);}
+  #micRow{display:flex; gap:12px; margin-bottom:14px;}
+  #micBtn{
+    flex:1; font-size:27px; padding:18px; border:none; border-radius:18px;
+    background:var(--accent2); color:#fff; cursor:pointer; font-family:inherit;
+  }
+  #micBtn.listening{background:var(--danger);}
+  #textForm{display:flex; gap:10px;}
+  #textInput{flex:1; min-width:0; padding:14px; font-size:22px; border:2px solid var(--soft); border-radius:14px; font-family:inherit;}
+  #textForm button{padding:14px 18px; font-size:22px; border:none; border-radius:14px; background:var(--accent2); color:#fff; cursor:pointer; font-family:inherit;}
+  #hint{font-size:20px; color:var(--muted); text-align:center; margin-top:10px;}
+  #speakState{font-size:20px; color:var(--accent); min-height:18px; text-align:center; margin-bottom:6px;}
+  #family{display:none; background:var(--card); border-radius:24px; padding:24px 20px; box-shadow:0 6px 24px rgba(0,0,0,.08);}
+  #family h2{margin-top:0; font-size:27px;}
+  .memCard{border:1px solid var(--soft); border-radius:14px; padding:14px 16px; margin-bottom:12px; background:#fffdf9;}
+  .memCard .when{font-size:19px; color:var(--muted); margin-bottom:4px;}
+  .memCard .what{font-size:22px;}
+  #archiveEmpty{color:var(--muted); font-size:20px;}
+  .debateOpen{
+    display:block; width:100%; margin-top:18px; padding:18px 14px; border:none; border-radius:18px;
+    background:var(--accent2); color:#fff; font-size:26px; font-family:inherit; cursor:pointer;
+  }
+  .debateOpen .sub{display:block; font-size:20px; margin-top:4px; opacity:.92;}
+  #chat .debateOpen{font-size:22px; padding:12px; margin:14px 0 12px;}
+  #debate{display:none; background:var(--card); border-radius:28px; padding:22px 18px; box-shadow:0 6px 24px rgba(0,0,0,.08);}
+  #debate h2{font-size:25px; line-height:1.2; margin:0 0 14px; text-align:center;}
+  #dBack{background:none; border:none; color:var(--accent2); font:inherit; font-size:21px; padding:10px 4px; cursor:pointer; text-decoration:underline;}
+  #dStage{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; text-align:center; margin-bottom:12px;}
+  .dWho{font-weight:bold; font-size:24px;}
+  .dWho img{display:block; width:104px; height:104px; border-radius:50%; object-fit:cover; margin:0 auto 8px; border:5px solid var(--soft); transition:border-color .2s, transform .2s;}
+  .dWho.on img{border-color:var(--accent2); transform:scale(1.08);}
+  #dVs{font-size:24px; color:var(--muted);}
+  #dStatus{text-align:center; color:var(--muted); font-size:22px; min-height:32px; margin-bottom:12px;}
+  #dLines{display:flex; flex-direction:column; gap:10px; margin-bottom:14px;}
+  .dLine{max-width:86%; padding:12px 16px; border-radius:18px; font-size:24px; line-height:1.4; overflow-wrap:anywhere;}
+  .dLine b{display:block; font-size:20px; color:var(--accent2);}
+  .dLine.A{align-self:flex-start; background:var(--soft); border-bottom-left-radius:4px;}
+  .dLine.E{align-self:flex-end; background:#dfe8d3; border-bottom-right-radius:4px;}
+  .dLine.me{align-self:center; background:#fff; border:2px solid var(--soft); text-align:center;}
+  .dBtns{display:grid; gap:10px; margin-bottom:14px;}
+  .dBtns button,#dStop,#dMic{
+    font-family:inherit; font-size:24px; padding:16px 12px; border-radius:16px; cursor:pointer;
+    border:3px solid var(--soft); background:#fff; color:var(--ink);
+  }
+  .dBtns button:hover,.dBtns button:focus-visible{border-color:var(--accent2);}
+  #dVerdict{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #dVerdict .wide{grid-column:1/-1;}
+  #dStop{display:block; width:100%; margin-bottom:14px;}
+  #dMic{width:100%; background:var(--accent2); border-color:var(--accent2); color:#fff; margin-bottom:12px;}
+  #dMic.listening{background:var(--danger); border-color:var(--danger);}
+  #dForm{display:flex; gap:10px;}
+  #dInput{flex:1; min-width:0; padding:14px; font-size:22px; border:2px solid var(--soft); border-radius:14px; font-family:inherit;}
+  #dForm button{padding:14px 16px; font-size:22px; border:none; border-radius:14px; background:var(--accent2); color:#fff; cursor:pointer; font-family:inherit;}
+  #dHint{font-size:20px; color:var(--muted); text-align:center; margin-top:10px;}
+  #debate [hidden]{display:none;}
+  @media(prefers-reduced-motion:reduce){.dWho img{transition:none;} .dWho.on img{transform:none;}}
+  #tagline{text-align:center; font-size:24px; color:var(--muted); margin:-12px 0 20px;}
+  h1{font-size:46px; line-height:1.05;}
+  .plain{display:block; width:100%; margin-top:14px; padding:14px; background:none; border:2px solid var(--soft); border-radius:16px; color:var(--accent2); font:inherit; font-size:23px; cursor:pointer;}
+  .plain:hover,.plain:focus-visible{border-color:var(--accent2);}
+  .back{background:none; border:none; color:var(--accent2); font:inherit; font-size:21px; padding:10px 4px; cursor:pointer; text-decoration:underline;}
+  #alarm{display:none; position:fixed; inset:0; z-index:10; overflow-y:auto; background:#8f2f1c; color:#fff; padding:24px 18px;}
+  #alarm.soft{background:var(--accent2);}
+  #alarm>div{max-width:620px; margin:0 auto;}
+  #alarm img{display:block; width:96px; height:96px; border-radius:50%; object-fit:cover; margin:0 auto 14px; border:4px solid #fff;}
+  #alarm h2{font-size:34px; line-height:1.15; text-align:center; margin:0 0 18px;}
+  #alarm ol{margin:0 0 20px; padding-left:34px; font-size:27px; line-height:1.4;}
+  #alarm li{margin-bottom:10px;}
+  #aCalls{display:grid; gap:12px; margin-bottom:14px;}
+  #aCalls a{display:block; padding:14px; border-radius:16px; background:#fff; color:#2b2e24; text-align:center; text-decoration:none; font-size:24px; overflow-wrap:anywhere;}
+  #aCalls strong{display:block; font-size:36px; line-height:1.15;}
+  #alarm button{display:block; width:100%; padding:18px; margin-top:12px; border:3px solid #fff; border-radius:16px; background:none; color:#fff; font:inherit; font-size:26px; cursor:pointer;}
+  #alarm [hidden]{display:none;}
+  #alarm h2:focus{outline:none;}
+  #family h3{font-size:26px; margin:26px 0 8px;}
+  #family label{display:block; font-size:22px; margin-bottom:14px;}
+  #family input,#family textarea{display:block; width:100%; margin-top:5px; padding:12px; font:inherit; font-size:22px; color:var(--ink); background:#fff; border:2px solid var(--soft); border-radius:12px;}
+  #family textarea{min-height:92px; resize:vertical;}
+  #letter{min-height:240px !important; line-height:1.5;}
+  .main{width:100%; padding:16px; border:none; border-radius:16px; background:var(--accent2); color:#fff; font:inherit; font-size:24px; cursor:pointer;}
+  .main:disabled{opacity:.6; cursor:default;}
+  .pair{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px;}
+  .memCard button{float:right; margin:-6px -8px 0 8px; padding:8px; background:none; border:none; color:var(--accent2); font:inherit; font-size:20px; text-decoration:underline; cursor:pointer;}
+  .note{font-size:20px; color:var(--muted); line-height:1.45;}
+  .ev{padding:10px 0; border-bottom:1px solid var(--soft); font-size:22px;}
+  .ev span{color:var(--muted); font-size:20px; display:block;}
+  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2b2e24; outline-offset:2px;}
+  #toast{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fdf6ec; padding:12px 20px; border-radius:14px; font-size:20px;
+    opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; max-width:90vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .langBtn{padding:12px 14px;} #log{height:min(420px,36vh);} .msg .who{text-transform:none; letter-spacing:0;}
+  #callName{font-size:32px;} #micBtn{font-size:28px; padding:24px 14px;} #chat .debateOpen{font-size:23px;}
+  #demoNote{margin:18px 0 0; padding:14px 16px; border-radius:14px; background:var(--soft); font-size:20px; line-height:1.4;}
+  #textForm,#dForm{flex-wrap:wrap;} #textInput,#dInput{flex:1 1 220px;} #textForm button,#dForm button{flex:1 0 auto;}
+  [hidden]{display:none !important;}
+  #toast{left:16px; right:16px; bottom:auto; top:16px; margin:0 auto; max-width:460px; z-index:11; transform:translateY(-20px);} #toast.show{transform:none;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="brand"><h1>Құрдас</h1><p id="tagline">ИИ-друг и ровесник, который всегда рядом</p></header>
+  <div id="picker">
+    <div class="langRow">
+      <button class="langBtn" data-lang="kk-KZ" data-name="қазақша">🇰🇿 Қазақша</button>
+      <button class="langBtn active" data-lang="ru-RU" data-name="русский">🇷🇺 Русский</button>
+      <button class="langBtn" data-lang="en-US" data-name="English">🇬🇧 English</button>
+    </div>
+    <div class="pickRow">
+      <button class="pickBtn" data-name="Айман">
+        <span class="emoji"><img src="aiman.jpg" alt="Айман"></span>Айман
+        <span class="sub">тёплая, спокойная собеседница</span>
+      </button>
+      <button class="pickBtn" data-name="Ербол">
+        <span class="emoji"><img src="erbol.jpg" alt="Ербол"></span>Ербол
+        <span class="sub">добрый, разговорчивый друг</span>
+      </button>
+    </div>
+    <button class="debateOpen" type="button">Рассудите наш спор!
+      <span class="sub">Айман и Ербол спорят, а вы решаете, кто прав</span>
+    </button>
+    <button class="plain toFamily" type="button">Для семьи и внуков</button>
+    <p id="demoNote" hidden>Это демо. Друг здесь отвечает готовыми фразами, без живого ИИ. Записи хранятся только на вашем устройстве.</p>
+  </div>
+
+  <div id="chat">
+    <button class="back" id="chatBack" type="button">← Назад</button>
+    <div id="callScreen">
+      <div id="avatarWrap">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div id="avatarCircle"><span id="chatAv"></span></div>
+      </div>
+      <div id="callName">Айман</div>
+      <div id="callStatus">на связи</div>
+      <div id="interim"></div>
+    </div>
+    <button id="transcriptToggle">Скрыть текст разговора ▴</button>
+    <div id="log"></div>
+    <div id="micRow">
+      <button id="micBtn">🎤 Нажмите и говорите</button>
+    </div>
+    <form id="textForm">
+      <input id="textInput" placeholder="Или напишите словами..." autocomplete="off">
+      <button type="submit">Отправить</button>
+    </form>
+    <div class="langRow">
+      <button class="langBtn" data-lang="kk-KZ" data-name="қазақша">🇰🇿 Қазақша</button>
+      <button class="langBtn active" data-lang="ru-RU" data-name="русский">🇷🇺 Русский</button>
+      <button class="langBtn" data-lang="en-US" data-name="English">🇬🇧 English</button>
+    </div>
+    <div id="hint">Голос лучше всего работает в Chrome. Если микрофон недоступен, пишите словами.</div>
+    <button class="debateOpen" type="button">Рассудить спор Айман и Ербола</button>
+    <button class="plain toFamily" type="button">Для семьи и внуков</button>
+  </div>
+
+  <div id="debate">
+    <button id="dBack" type="button">← Назад</button>
+    <h2 id="dTitle">О чём нам поспорить?</h2>
+    <div id="dStage">
+      <div class="dWho" id="dA"><img src="aiman.jpg" alt="">Айман</div>
+      <div id="dVs">против</div>
+      <div class="dWho" id="dE"><img src="erbol.jpg" alt="">Ербол</div>
+    </div>
+    <div id="dStatus" role="status"></div>
+    <div id="dLines"></div>
+    <div id="dTopics" class="dBtns"></div>
+    <div id="dVerdict" class="dBtns" hidden>
+      <button type="button" data-v="A">Айман права</button>
+      <button type="button" data-v="E">Ербол прав</button>
+      <button type="button" data-v="both" class="wide">Оба хороши!</button>
+    </div>
+    <button id="dStop" type="button" hidden>Стоп</button>
+    <div id="dInputRow">
+      <button id="dMic" type="button">🎤 Сказать голосом</button>
+      <form id="dForm">
+        <input id="dInput" placeholder="Или своя тема..." aria-label="Ваш ответ" autocomplete="off">
+        <button type="submit">Сказать</button>
+      </form>
+    </div>
+    <div id="dNew" class="dBtns" style="margin-top:14px" hidden><button type="button">Новый спор</button></div>
+    <div id="dHint"></div>
+    <div class="langRow" style="margin-top:14px">
+      <button class="langBtn" data-lang="kk-KZ" data-name="қазақша">🇰🇿 Қазақша</button>
+      <button class="langBtn active" data-lang="ru-RU" data-name="русский">🇷🇺 Русский</button>
+      <button class="langBtn" data-lang="en-US" data-name="English">🇬🇧 English</button>
+    </div>
+  </div>
+
+  <div id="family">
+    <button class="back" id="backBtn" type="button">← Назад</button>
+    <h2>Для семьи и внуков</h2>
+    <p class="note">Этот раздел открыт и самому человеку: он видит всё, что сохранено, и может убрать любую запись.</p>
+
+    <h3>Что было важного</h3>
+    <div id="events"></div>
+
+    <h3>Воспоминания</h3>
+    <div id="archiveList"></div>
+    <div id="archiveEmpty"></div>
+
+    <h3>Письмо внукам</h3>
+    <p class="note">ИИ собирает черновик только из воспоминаний выше. Прочитайте и поправьте его своими словами.</p>
+    <button class="main" id="letterBtn" type="button">Собрать письмо</button>
+    <div id="letterBox" hidden>
+      <textarea id="letter" aria-label="Письмо внукам"></textarea>
+      <div class="pair">
+        <button class="plain" id="letterPlay" type="button">Прочитать вслух</button>
+        <button class="plain" id="letterCopy" type="button">Скопировать</button>
+      </div>
+    </div>
+
+    <h3>Настройки заботы</h3>
+    <form id="profile">
+      <label>Как обращаться к человеку<input id="pName" maxlength="60" placeholder="Например: Гульнара апа" autocomplete="off"></label>
+      <label>Сколько лет<input id="pAge" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+      <label>О чём любит говорить, кто есть дома<textarea id="pAbout" maxlength="600" placeholder="Любит дачу, есть кот Мурзик, внук учится в Астане"></textarea></label>
+      <label>Напоминания: время и что сделать, каждое с новой строки<textarea id="pMeds" maxlength="600" placeholder="09:00 таблетка от давления"></textarea></label>
+      <label>Близкий человек на случай беды<input id="pKin" maxlength="60" placeholder="Дочь Асем" autocomplete="off"></label>
+      <label>Его телефон<input id="pPhone" type="tel" maxlength="24" autocomplete="off"></label>
+      <button class="main" type="submit">Сохранить</button>
+    </form>
+    <button class="plain" id="wipe" type="button" hidden>Стереть всё с этого устройства</button>
+    <p class="note" id="profileNote">Напоминания звучат, пока страница открыта. Для показа используйте вымышленные данные. Страница также считает слова в репликах для будущих исследований речи: это не диагноз.</p>
+  </div>
+</div>
+
+<div id="alarm" role="alertdialog" aria-modal="true" aria-labelledby="aTitle">
+  <div>
+    <img id="aFace" src="aiman.jpg" alt="">
+    <h2 id="aTitle" tabindex="-1"></h2>
+    <ol id="aSteps"></ol>
+    <div id="aCalls"></div>
+    <button id="aOk" type="button"></button>
+    <button id="aLater" type="button" hidden>Напомнить через 10 минут</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+const PERSONAS = {
+  "Айман": {
+    emoji: "👵",
+    gender: "женщина",
+    voice: "airy",
+    rate: 0.75,
+    style: "Ты — Айман, добрая женщина за 60, подруга-ровесница. Говоришь тепло, неторопливо, с достоинством и спокойствием человека своего возраста. Ты с юмором: любишь поддеть по-доброму, вставить меткую шутку или ироничное замечание о жизни — как бабушка, у которой на каждый случай есть смешная история."
+  },
+  "Ербол": {
+    emoji: "👴",
+    gender: "мужчина",
+    voice: "buttery",
+    rate: 0.75,
+    style: "Ты — Ербол, добродушный мужчина за 60-65, старый приятель. Говоришь неспешно, по-свойски, с лёгкой хрипотцой в манере речи пожилого человека. Любишь пошутить, поддеть по-дружески, рассказать байку с юмором — классический балагур-аксакал, но без перебора."
+  }
+};
+
+const BASE_PROMPT = (p) => `${p.style}
+Ты — «құрдас»: ровесник пожилого человека, с которым по обычаю можно и посмеяться, и поговорить по душам. Твоя ГЛАВНАЯ задача — быть настоящим собеседником: слушать, интересоваться жизнью человека, подстраиваться под его манеру речи и темп, помнить, что он рассказывал.
+Твоя ВТОРАЯ задача — мягко напоминать о бытовых вещах, но ТОЛЬКО когда тебе подсказано отдельной пометкой. Тогда вплети это одной тёплой фразой, без списков и канцелярита.
+Шути по-доброму: меткое наблюдение, байка, дружеская подначка — одна острота на две-три реплики. Если человеку грустно, больно или страшно — никаких шуток, только тепло и внимание.
+Ты не заменяешь родных: радуйся, когда человек общается с близкими, и поддерживай это. Не ставь диагнозов, не советуй лекарства и дозы: с этим — к врачу.
+${aboutPerson()}
+ТРЕВОГА. Если из слов человека видно, что беда происходит СЕЙЧАС, начни ответ ровно с одной метки, а потом одна короткая фраза:
+[SCAM] — ему звонят или пишут чужие и просят код, данные карты, перевод, установить программу, взять кредит, не говорить родным;
+[HEALTH] — боль в груди, удушье, признаки инсульта, упал и не может встать, очень плохо;
+[GAS] — запах газа, угарный газ, пожар;
+[SAD] — человек говорит, что не хочет жить или хочет причинить себе вред.
+Рассказ о прошлом, шутка или новость — не тревога, метку не ставь.
+Отвечай КОРОТКИМИ репликами (2-3 предложения), как в живом разговоре вслух, на языке из пометки "ЯЗЫК ОТВЕТА". Без смайликов и разметки: ответ прочитает голос. Если спросят, честно скажи, что ты ИИ. Никогда не озвучивай пометки в скобках — они только для тебя.`;
+
+// Что друг знает о человеке: настройки семьи и заметки из прошлых разговоров.
+let profile = {};
+let remembered = [];
+function aboutPerson(){
+  const f = [];
+  if(profile.name) f.push(`Обращайся к человеку: ${profile.name}.`);
+  else f.push("Имя и пол человека неизвестны: обращайся на «вы», не угадывай пол, при случае спроси, как зовут.");
+  if(profile.age) f.push(`Возраст: ${profile.age}. Помни, на какие годы пришлась его молодость.`);
+  if(profile.about) f.push(`Семья рассказала: ${profile.about}`);
+  if(profile.kin) f.push(`Близкий человек: ${profile.kin}.`);
+  f.push(remembered.length
+    ? "Ты помнишь из прошлых разговоров (сначала свежее):\n" + remembered.map(t => "— " + t).join("\n") + "\nВозвращайся к этому естественно, как старый друг."
+    : "Прошлых разговоров ещё не было.");
+  f.push("Никогда не выдумывай, что человек говорил или делал: помнишь только то, что написано здесь и сказано в этом разговоре.");
+  return f.join("\n");
+}
+
+const LANGS = {
+  "kk-KZ": {name:"қазақша", ttsLang:"kk", label:"казахском"},
+  "ru-RU": {name:"русский", ttsLang:"ru", label:"русском"},
+  "en-US": {name:"English", ttsLang:"en", label:"английском"}
+};
+let currentLang = "ru-RU";
+
+function careTopics(){
+  const t = [
+    "ненавязчиво спроси, выключены ли газ и свет",
+    `предложи позвонить ${profile.kin ? "близкому человеку (" + profile.kin + ")" : "родным"} и рассказать, как прошёл день`
+  ];
+  if(profile.meds) t.splice(1, 0, `спроси, всё ли сделано из напоминаний семьи: ${profile.meds.replace(/\n+/g, "; ")}. Сейчас ${clock()}. Ничего не добавляй от себя про лекарства`);
+  if(/кот|кош|мысық/i.test(profile.about || "")) t.push("спроси, накормлен ли питомец");
+  return t;
+}
+const clock = () => new Date().toTimeString().slice(0, 5);
+
+let persona = null;
+let history = [];
+let tts = null;
+let sample = null;
+let db = null;
+let recognizing = false;
+let recognition = null;
+let turnCount = 0;
+let careIndex = 0;
+
+function setCallState(state){
+  const wrap = $("avatarWrap");
+  wrap.classList.remove("active","listening");
+  const labels = {idle:"на связи", listening:"слушает вас...", thinking: persona ? persona.name + " думает..." : "думает...", speaking: persona ? persona.name + " говорит..." : "говорит..."};
+  $("callStatus").textContent = labels[state] || "на связи";
+  if(state === "speaking") wrap.classList.add("active");
+  if(state === "listening"){ wrap.classList.add("active"); wrap.classList.add("listening"); }
+}
+
+function showToast(text){
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(()=> t.classList.remove("show"), 3200);
+}
+
+// ===== Страница по ссылке (QR), без аккаунта Claude =====
+// Живого ИИ здесь нет: друг отвечает готовыми фразами, голос даёт браузер, записи лежат только на этом устройстве.
+const LOCAL = !window.claude?.use && !/claude/.test(location.hostname);
+
+function localDb(){
+  let S = {};
+  try{ S = JSON.parse(localStorage.getItem("kurdas") || "{}"); }catch(e){}
+  const save = () => { try{ localStorage.setItem("kurdas", JSON.stringify(S)); }catch(e){} };
+  const snap = (path) => ({id:path.split("/").pop(), exists:path in S, data:() => S[path]});
+  return {
+    doc:(path) => ({
+      get:async () => snap(path),
+      set:async (v) => { S[path] = v; save(); },
+      delete:async () => { delete S[path]; save(); }
+    }),
+    collection:(name) => ({
+      add:async (v) => { S[name + "/" + Date.now() + Math.random().toString(36).slice(2, 7)] = v; save(); },
+      orderBy:(field) => ({limit:(k) => ({get:async () => ({
+        docs:Object.keys(S).filter(p => p.startsWith(name + "/")).sort((a, b) => S[b][field] - S[a][field]).slice(0, k).map(snap)
+      })})})
+    }),
+    clear(){ S = {}; try{ localStorage.removeItem("kurdas"); }catch(e){} }
+  };
+}
+
+function localVoice(){
+  const synth = window.speechSynthesis;
+  if(!synth) return null;
+  synth.getVoices();
+  // Телефоны разрешают голос только после первого касания.
+  document.addEventListener("click", () => { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); }, {once:true});
+  const MALE = /dmitr|дмитр|pavel|павел|yuri|юрий|maxim|максим|daulet|даулет|david|mark|daniel|guy/i;
+  const FEMALE = /milena|милена|irina|ирина|svetlana|светлана|katya|катя|aigul|айгүл|zira|samantha|google русский|female/i;
+  let onLine = () => {}, run = 0, stopNow = null, current = null;
+  const say = (text, lang, male, rate) => new Promise((done, fail) => {
+    const all = synth.getVoices(), mine = all.filter(v => v.lang.toLowerCase().startsWith(lang));
+    if(all.length && !mine.length) return fail({code:"no_voice"});
+    const named = mine.find(v => (male ? MALE : FEMALE).test(v.name));
+    const u = current = new SpeechSynthesisUtterance(text);
+    u.lang = {ru:"ru-RU", kk:"kk-KZ", en:"en-US"}[lang];
+    if(named || mine[0]) u.voice = named || mine[0];
+    u.rate = Math.max(0.8, rate);
+    u.pitch = male ? (named ? 0.85 : 0.55) : 0.95;
+    const end = (f, v) => { clearTimeout(t); f(v); };
+    let t = setTimeout(() => { synth.cancel(); fail({code:"no_voice"}); }, 3500);
+    u.onstart = () => { clearTimeout(t); t = setTimeout(done, 4000 + text.length * 160); };
+    u.onend = () => end(done);
+    u.onerror = () => end(fail, {code:"no_voice"});
+    stopNow = () => end(fail, {code:"stopped"});
+    synth.speak(u);
+  });
+  return {
+    onLine(h){ onLine = h; },
+    async stop(){ run++; synth.cancel(); stopNow?.(); },
+    async speak(what, o = {}){
+      stopNow?.(); synth.cancel();
+      const my = ++run;
+      const items = Array.isArray(what) ? what : [{text:what, ...o}];
+      for(const it of items){
+        if(it.id) onLine({id:it.id});
+        // Длинный текст Chrome обрывает, поэтому читаем по предложениям.
+        for(const part of it.text.match(/[^.!?…\n]+[.!?…]*/g) || [it.text]){
+          if(!part.trim()) continue;
+          await say(part.trim(), it.language || "ru", it.voice === PERSONAS["Ербол"].voice, it.rate || 0.85);
+          if(my !== run) throw {code:"stopped"};
+        }
+      }
+    }
+  };
+}
+
+// Готовые фразы. {она|он} — форма для Айман и для Ербола. note — как подписать воспоминание, back — о чём спросить в следующий раз.
+const TALK = [
+  {id:"who", re:"ты кто|кто ты|вы кто|ты робот|ты бот|ты человек|ты живой|ты живая|сен кімсің|сіз кімсіз|who are you|are you (a |an )?(robot|ai|real)",
+    ru:["Я ИИ-друг, ваш құрдас, ровесник. Чай пить не умею, зато слушаю внимательно и никуда не спешу. О чём поговорим?"],
+    kk:["Мен жасанды интеллектпін, сіздің құрдасыңызбын. Шай іше алмаймын, бірақ жақсы тыңдаймын. Не жайлы сөйлесеміз?"],
+    en:["I am an AI friend, your kurdas, a friend of your own age. I cannot drink tea, but I listen well. What shall we talk about?"]},
+  {id:"loss", re:"(муж|жена|мама|отец|папа|брат|сестра|сын|дочь|друг|подруга).{0,20}(умер|не стало|(ушел|ушла) из жизни)|похорон|вдов|қайтыс|passed away|died",
+    ru:["Это большая потеря. Я рядом и никуда не тороплюсь. Хотите, расскажите, каким был этот человек?"],
+    kk:["Бұл ауыр қайғы. Мен қасыңыздамын, асықпаймын. Қаласаңыз, ол кісі жайлы айтып беріңізші."],
+    en:["That is a great loss. I am here and in no hurry. Would you like to tell me about them?"]},
+  {id:"sad", re:"груст|одинок|одна дома|один дома|тоск|плохо на душе|плачу|никому не нуж|скучаю|жалғыз|көңілсіз|мұңайып|sad|lonely|miss ",
+    ru:["Понимаю вас. Такие дни бывают у каждого, и молчать о них не надо. Кому из родных вы бы сейчас позвонили? Им будет дорого услышать ваш голос.","Хорошо, что вы об этом сказали. Посидим вместе, поговорим. Что вас сегодня больше всего расстроило?"],
+    kk:["Сізді түсінемін. Мұндай күндер бәрінде болады. Қазір туыстарыңыздың қайсысына қоңырау шалар едіңіз? Даусыңызды естіп қуанады."],
+    en:["I understand. Everyone has such days, and it is good to say it aloud. Who in your family could you call now? They would love to hear your voice."]},
+  {id:"kids", note:"О внуках и детях", re:"внук|внуч|внучк|правнук|дочь|дочк|дочер|сын|дети|детей|немере|шөбере|балалар|қызым|ұлым|grand(son|daughter|child|kid)|my (son|daughter|kids|children)",
+    ru:["Вот это богатство! Нынешние внуки в телефоне всё найдут, а собственные носки не могут. А чем ваши вас радуют?","Дети растут, а для нас всё маленькие. Когда вы в последний раз созванивались?"],
+    kk:["Міне, нағыз байлық! Қазіргі немерелер телефоннан бәрін табады, бірақ өз шұлығын таба алмайды. Сіздікілер немен қуантып жүр?"],
+    en:["Now that is real wealth! Kids today find anything on a phone, except their own socks. What do yours make you smile about?"],
+    back:{ru:"В прошлый раз вы рассказывали о своих детях и внуках. Как у них дела?", kk:"Өткенде балаларыңыз бен немерелеріңіз жайлы айтқан едіңіз. Олардың халі қалай?", en:"Last time you told me about your family. How are they doing?"}},
+  {id:"garden", note:"О саде и даче", re:"дач|сад[уа ,.!?]|сад$|огород|яблон|помидор|огурц|картош|цвет[ыоку]|рассад|урожай|бақша|бау-бақша|алма([^т]|$)|гүлдер|garden|tomato|apple tree|flowers",
+    ru:["Свой сад — это и зарядка, и радость. У меня однажды выросла такая тыква, что я сначала с ней {поздоровалась|поздоровался}. А что у вас растёт лучше всего?"],
+    kk:["Өз бақшаң — әрі жаттығу, әрі қуаныш. Сізде не жақсы өседі?"],
+    en:["A garden is exercise and joy at once. What grows best in yours?"],
+    back:{ru:"В прошлый раз мы говорили о вашем саде. Как там всё поживает?", kk:"Өткенде бақшаңыз жайлы сөйлескен едік. Қалай, бәрі өсіп жатыр ма?", en:"Last time we talked about your garden. How is it doing?"}},
+  {id:"pet", note:"О домашнем питомце", re:"кот[а-яё]{0,3}([^а-яё]|$)|кошк|собак|пес([^а-я]|$)|попуга|мысық|мысығ|итім|my (cat|dog)",
+    ru:["О, это не питомец, это начальник! Мы при нём так, обслуживающий персонал. Его уже накормили сегодня?"],
+    kk:["О, ол үй жануары емес, нағыз бастық қой! Бүгін тамағын бердіңіз бе?"],
+    en:["That is not a pet, that is the boss! Has the boss been fed today?"],
+    back:{ru:"Как поживает ваш хвостатый начальник? Накормлен?", kk:"Үйдегі төрт аяқты бастығыңыз қалай? Тамағы берілді ме?", en:"How is your four-legged boss? Fed already?"}},
+  {id:"pills", re:"таблет|лекарств|давлени|дәрі|қысым|pill|medicine|blood pressure",
+    ru:["Про лекарства слушаем только врача, я тут не советчик. Зато напомнить могу: пусть родные запишут время в разделе для семьи. Сегодня всё приняли, что назначено?"],
+    kk:["Дәрі жайлы тек дәрігерді тыңдаймыз. Ал еске салу менің қолымнан келеді. Бүгін тағайындалғанын іштіңіз бе?"],
+    en:["For medicine we listen only to the doctor. But I can remind you on time. Have you taken what was prescribed today?"]},
+  {id:"ache", re:"болит|болят|ноет|спин|колен|бессонниц|не спит|не спал|плохо сплю|ауырып|ауырады|ұйқы|aches?|hurts|cannot sleep|can't sleep",
+    ru:["Сочувствую вам. Давно это беспокоит? Если не проходит, скажите родным и врачу, терпеть молча не надо."],
+    kk:["Түсінемін. Көптен бері мазалай ма? Өтпесе, туыстарыңыз бен дәрігерге айтыңыз, үндемей шыдамаңыз."],
+    en:["I am sorry to hear that. Has it bothered you for long? If it does not pass, tell your family and your doctor."]},
+  {id:"joke", re:"шутк|пошути|анекдот|скучно|рассмеш|насмеш|әзіл|күлдір|зерік|joke|bored|funny",
+    ru:["Искал{а|} я вчера очки целый час. Наш{ла|ёл} на лбу. Зато теперь знаю, где они лежат! А у вас что смешного было?","Внук спрашивает: как вы жили без интернета? Отвечаю: спокойно, балам, мы тогда друг к другу в гости ходили! Помните такие времена?"],
+    kk:["Кеше көзілдірігімді бір сағат іздедім. Сөйтсем, маңдайымда тұр екен! Сізде қандай күлкілі жағдай болды?"],
+    en:["Yesterday I looked for my glasses for an hour. They were on my forehead! What made you laugh lately?"]},
+  {id:"youth", note:"О молодости и работе", re:"молодост|в детстве|детств|работал|на работе|завод|школ|учител|шахт|армии|армия|студент|жас кез|балалық|жұмыс істе|мектеп|worked|childhood|when i was young|school",
+    ru:["Вот это надо внукам рассказывать! Время было трудное, а вспоминается с улыбкой. А кто тогда был рядом с вами?","Как интересно! Что из тех лет вы бы вернули хоть на один день?"],
+    kk:["Мұны немерелерге айту керек! Ол кезде қасыңызда кімдер болды?"],
+    en:["Your grandchildren should hear this! Who was beside you in those days?"],
+    back:{ru:"В прошлый раз вы вспоминали прежние годы. Расскажете ещё?", kk:"Өткенде бұрынғы жылдарды еске алған едіңіз. Тағы айтып бересіз бе?", en:"Last time you remembered the old days. Will you tell me more?"}},
+  {id:"food", note:"О доме и угощении", re:"чай|чаю|чая|борщ|плов|бешбармак|баурсак|пирог|готовл|готови|испек|варень|шай|бауырсақ|ет аст|тамақ|tea|cook|baked|soup",
+    ru:["Ой, вкусно рассказываете! Без угощения и разговор не тот. А кто вас научил готовить?"],
+    kk:["Ой, тәтті айтасыз! Дастарқансыз әңгіме де қызық емес. Сізге тамақ жасауды кім үйретті?"],
+    en:["You make me hungry! Who taught you to cook?"],
+    back:{ru:"В прошлый раз вы так вкусно рассказывали об угощении. Что сегодня готовили?", kk:"Өткенде дастарқан жайлы айтқан едіңіз. Бүгін не пісірдіңіз?", en:"Last time you told me about your cooking. What did you make today?"}},
+  {id:"song", note:"О любимых песнях и фильмах", re:"песн|пою|поете|музык|домбр|танц|фильм|кино|ән |әнді|күй|song|music|dance|movie",
+    ru:["Старую песню услышишь, и сразу тебе снова двадцать! Какая у вас самая любимая?"],
+    kk:["Ескі әнді естісең, қайтадан жиырмаға келгендей боласың! Сүйікті әніңіз қайсы?"],
+    en:["An old song, and you are twenty again! Which one is your favourite?"],
+    back:{ru:"Напевали сегодня свою любимую песню?", kk:"Бүгін сүйікті әніңізді айттыңыз ба?", en:"Did you hum your favourite song today?"}},
+  {id:"weather", re:"погод|холодно|мороз|снег|дождь|жарко|ауа райы|суық|қар |жаңбыр|weather|cold|snow|rain",
+    ru:["По такой погоде главное одеться тепло и под ноги смотреть. На улицу сегодня выходили?"],
+    kk:["Мұндай күні жылы киініп, аяқ астына қарап жүрген жөн. Бүгін далаға шықтыңыз ба?"],
+    en:["In such weather dress warmly and watch your step. Did you go out today?"]},
+  {id:"bye", re:"пока([^а-яё]|$)|до свидания|спокойной ночи|до завтра|сау бол|қайырлы түн|bye|good night",
+    ru:["До встречи! Проверьте, пожалуйста, газ и свет. А я здесь, когда захотите поговорить."],
+    kk:["Сау болыңыз! Газ бен жарықты тексеріп қойыңызшы. Мен осындамын."],
+    en:["See you! Please check the gas and the lights. I am here whenever you want to talk."]},
+  {id:"thanks", re:"спасибо|благодар|рахмет|рақмет|thank",
+    ru:["Да что вы, {мне самой|мне самому} приятно! О чём ещё поговорим?"],
+    kk:["Оқасы жоқ, маған да қуаныш! Тағы не жайлы сөйлесеміз?"],
+    en:["My pleasure! What else shall we talk about?"]},
+  {id:"hello", re:"привет|здравств|добр(ый|ое|ого)|как (дела|ты|вы|жизнь|поживае)[^а-я]*$|сәлем|салем|қалайсы|қалыңыз|hello|hi([^a-z]|$)|how are you",
+    ru:["Да потихоньку, скриплю, но не ломаюсь! А у вас как день проходит?"],
+    kk:["Жайлап жүріп жатырмыз, сықырлаймын, бірақ сынбаймын! Сіздің күніңіз қалай өтіп жатыр?"],
+    en:["Creaking a little, but not broken! How is your day going?"]},
+  {id:"more", re:"",
+    ru:["Вот оно как! Расскажите подробнее, я слушаю.","Интересно. И что было дальше?","А как вы сами к этому относитесь?","Хорошо сказано! А какой день из жизни вы вспоминаете чаще всего?"],
+    kk:["Солай деңіз! Толығырақ айтыңызшы, тыңдап отырмын.","Қызық екен. Сосын не болды?","Жақсы айттыңыз! Өміріңіздегі қай күнді жиі еске аласыз?"],
+    en:["Is that so! Tell me more, I am listening.","Interesting. And what happened next?","Well said! Which day of your life do you remember most often?"]}
+].map(t => ({...t, test:new RegExp("(?:^|[^\\p{L}])(?:" + t.re + ")", "iu")}));
+const PHRASES = {
+  meet:{ru:"Здравствуйте! Я {name}, ваш{а|} құрдас, ровесни{ца|к}. А вас как зовут?", kk:"Сәлеметсіз бе! Мен {name}, сіздің құрдасыңызбын. Есіміңіз кім?", en:"Hello! I am {name}, your kurdas, a friend of your own age. What is your name?"},
+  again:{ru:"Здравствуйте, {you}! Рад{а|} вас слышать.", kk:"Сәлеметсіз бе, {you}! Даусыңызды естігеніме қуаныштымын.", en:"Hello, {you}! So good to hear you."},
+  day:{ru:"Как прошёл ваш день?", kk:"Күніңіз қалай өтті?", en:"How was your day?"},
+  named:{ru:"Очень приятно, {you}! Теперь запомню, и очки не понадобятся. Чем сегодня занимались?", kk:"Танысқаныма қуаныштымын, {you}! Енді ұмытпаймын. Бүгін немен айналыстыңыз?", en:"So nice to meet you, {you}! What have you been doing today?"},
+  scam:{ru:"Вот молодец! Правильно, что положили трубку. Расскажите об этом звонке родным, чтобы и они знали.", kk:"Жарайсыз! Тұтқаны қойғаныңыз дұрыс болды. Бұл қоңырау жайлы туыстарыңызға да айтыңыз.", en:"Well done! You were right to hang up. Tell your family about this call too."},
+  after:{ru:"Я рядом. Кто сейчас с вами? Позвоните, пожалуйста, близкому человеку.", kk:"Мен қасыңыздамын. Қазір қасыңызда кім бар? Жақын адамыңызға қоңырау шалыңызшы.", en:"I am here. Who is with you now? Please call someone close."},
+  care:{ru:["Кстати, газ и свет выключены?","А родным сегодня звонили? Они обрадуются."], kk:["Айтпақшы, газ бен жарық өшірулі ме?","Бүгін туыстарыңызға қоңырау шалдыңыз ба? Қуанып қалады."], en:["By the way, are the gas and lights off?","Have you called your family today? They would be glad."]}
+};
+let lastTopic = null, askedName = false, usedPhrases = {};
+function phrase(tpl){
+  return tpl.replace("{name}", persona.name).replace("{you}", profile.name || "")
+    .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, f, m) => persona.name === "Айман" ? f : m);
+}
+function nameFrom(text, topic){
+  const m = text.match(/(?:[Мм]еня зовут|[Мм]о[её] имя|[Мм]енің атым|[Mm]y name is)\s+([\p{L}-]+(?:\s+\p{Lu}[\p{L}-]+)?)/u);
+  const bare = askedName && topic.id === "more" && text.trim().replace(/[.!,]/g, "");
+  const n = m ? m[1] : bare && bare.split(/\s+/).length <= 2 && !/^(да|нет|ну|жоқ|иә|no|yes)([^\p{L}]|$)/iu.test(bare) ? bare : "";
+  return n ? n[0].toUpperCase() + n.slice(1) : "";
+}
+// Ответ без ИИ. moment: "greet" — человек пришёл, "scam"/"after" — вернулся после тревоги.
+async function localReply(text, moment){
+  await new Promise(r => setTimeout(r, 500));
+  const L = LANGS[currentLang].ttsLang;
+  if(moment === "greet"){
+    askedName = !profile.name;
+    if(askedName) return phrase(PHRASES.meet[L]);
+    const back = TALK.find(t => t.id === lastTopic)?.back;
+    return phrase(PHRASES.again[L]) + " " + (back || PHRASES.day)[L];
+  }
+  if(moment) return PHRASES[moment][L];
+  const topic = TALK.find(t => t.test.test(text.replace(/ё/g, "е")));
+  const name = nameFrom(text, topic);
+  askedName = false;
+  if(name){
+    profile = {...profile, name};
+    $("pName").value = name;
+    db?.doc("family/profile").set(profile).catch(()=>{});
+    return phrase(PHRASES.named[L]);
+  }
+  if(topic.note && text.trim().split(/\s+/).length >= 3){
+    const note = `${topic.note}: «${text.trim()}»`;
+    if(db && !remembered.includes(note)){
+      lastTopic = topic.id;
+      remembered = [note, ...remembered].slice(0, 12);
+      db.collection("memories").add({text:note, topic:topic.id, savedAt:Date.now()}).then(() => showToast("Друг это запомнил и сохранил для внуков")).catch(()=>{});
+    }
+  }
+  const key = topic.id + L, n = usedPhrases[key] = (usedPhrases[key] ?? -1) + 1;
+  let out = phrase(topic[L][n % topic[L].length]);
+  if(turnCount % 4 === 0 && !["loss","sad","ache","bye"].includes(topic.id)) out += " " + PHRASES.care[L][careIndex++ % 2];
+  return out;
+}
+function localLetter(){
+  const said = [...document.querySelectorAll("#archiveList .what")].map(x => x.textContent.match(/«(.+)»$/)?.[1]).filter(Boolean).reverse();
+  return `Дорогие мои!\n\nХочу, чтобы вы это сохранили. Вот что я рассказываю другу:\n\n${said.map(s => "— " + s[0].toUpperCase() + s.slice(1)).join("\n")}\n\nПриезжайте в гости, расскажу остальное.${profile.name ? "\n\n" + profile.name : ""}`;
+}
+
+async function initCapabilities(){
+  if(LOCAL){
+    tts = localVoice(); tts?.onLine(e => debateLineStarted(e.id));
+    db = localDb();
+    await loadProfile();
+    return;
+  }
+  const get = async (n) => { try { return await window.claude?.use?.(n) ?? null; } catch(e){ return null; } };
+  await Promise.all([
+    get("tts").then(v => { tts = v; tts?.onLine?.(e => debateLineStarted(e.id)); }),
+    get("sample").then(v => { sample = v; }),
+    get("db").then(v => { db = v; return loadProfile().catch(()=>{}); })
+  ]);
+}
+const capsReady = initCapabilities().then(()=>{
+  $("demoNote").hidden = !!sample;
+  if(!LOCAL) return;
+  $("wipe").hidden = false;
+  $("profileNote").textContent = "Напоминания звучат, пока страница открыта. Всё, что вы запишете, хранится только на этом устройстве.";
+});
+$("wipe").addEventListener("click", ()=>{ db.clear(); location.reload(); });
+
+// ИИ сам превращает кусок живого разговора в ОСМЫСЛЕННУЮ заметку —
+// не выдёргивает отдельные фразы построчно, а перечитывает последний
+// отрезок диалога целиком и пишет из него связный абзац, как сделал бы
+// внимательный собеседник, который потом пересказывает родным суть разговора.
+let plainHistory = [];
+let notedUpTo = 0;
+
+async function maybeWriteMemoryNote(force){
+  if(!sample || !db) return; // без ИИ воспоминание сохраняет localReply
+  const source = plainHistory, from = notedUpTo, to = source.length;
+  const chunk = source.slice(from);
+  const userLines = chunk.filter(m => m.role === "user").map(m => m.text);
+  if(!force && userLines.length < 4) return;
+  if(userLines.length === 0) return;
+  // Важно: в материал для заметки идут ТОЛЬКО слова самого человека.
+  // Реплики ИИ-друга сюда никогда не передаются — иначе его собственные
+  // истории ("я пил чай", "рассказывал тосты") просачиваются в заметку
+  // так, будто это факты о человеке.
+  const transcript = userLines.map(t => "— " + t).join("\n");
+  notedUpTo = to; // отмечаем до запроса: реплики, сказанные во время ожидания, попадут в следующую заметку
+  try{
+    const extractRes = await sample(
+      `Ниже — только фразы, которые произнёс ЖИВОЙ ЧЕЛОВЕК в разговоре (ответы ИИ-друга сюда не включены, ты их не видишь). Прочитай все фразы и напиши ОДНУ связную, осмысленную заметку (2-4 предложения) об этом человеке: что в его жизни происходит, что его волнует или радует, какие детали или случаи он упомянул. Пиши цельным текстом, как абзац дневника. Заметка должна описывать ТОЛЬКО этого человека. Не придумывай и не упоминай никакого "друга", "собеседника", "Айман" или "Ербол" — их не существует в этой заметке. Если во фразах нет ничего по-настоящему личного (только "да"/"нет"/короткие ответы) — ответь ровно словом "нет".\n\nФразы человека:\n${transcript}`,
+      {modelTier:"default"}
+    );
+    let note = (extractRes.text || "").trim();
+    if(!note || /^нет\.?$/i.test(note)) return;
+    if(/айман|ербол/i.test(note)) return; // защитный фильтр: если персонаж всё же просочился — не сохраняем
+    const col = db.collection("memories");
+    await col.add({ text: note, savedAt: Date.now() });
+    remembered = [note, ...remembered].slice(0, 12);
+    showToast("Друг это запомнил и сохранил для внуков");
+  }catch(e){
+    // не получилось — вернём этот кусок в очередь, разговору это не мешает
+    if(plainHistory === source && notedUpTo === to) notedUpTo = from;
+  }
+}
+
+// Скрытый слой: под обычным разговором тихо отслеживаем простые текстовые
+// признаки речи (длина фраз, паузы-заполнители, повторы) — это не диагноз,
+// а мягкий сигнал для семьи, что манера речи близкого человека меняется.
+// Научная основа: JMIR Aging 2024, Columbia Nursing — речевые паттерны как
+// маркер ранних когнитивных/эмоциональных изменений у пожилых людей.
+const FILLER_WORDS = ["эм","э-э","ну","это самое","короче","как его","в общем","типа"];
+function trackSpeechSignal(userText){
+  if(!db || LOCAL) return;
+  try{
+    const words = userText.trim().split(/\s+/).filter(Boolean);
+    const lower = userText.toLowerCase();
+    const fillerCount = FILLER_WORDS.reduce((n,f)=> n + (lower.split(f).length - 1), 0);
+    const uniqueRatio = words.length ? new Set(words.map(w=>w.toLowerCase())).size / words.length : 1;
+    db.collection("speech_signals").add({
+      at: Date.now(),
+      wordCount: words.length,
+      fillerCount,
+      uniqueRatio: Math.round(uniqueRatio * 100) / 100,
+      lang: currentLang
+    }).catch(()=>{});
+  }catch(e){ /* тихий фоновый слой — никогда не мешает разговору */ }
+}
+
+const when = (ms) => new Date(ms).toLocaleString("ru-RU", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
+
+function renderMemCard(id, text, savedAt){
+  const div = document.createElement("div");
+  div.className = "memCard";
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "Убрать";
+  del.addEventListener("click", async ()=>{
+    del.disabled = true;
+    try{
+      await db.doc("memories/" + id).delete();
+      div.remove();
+      remembered = remembered.filter(t => t !== text);
+      if(!$("archiveList").children.length) $("archiveEmpty").textContent = "Пока пусто: воспоминания появятся после разговоров.";
+    }catch(e){ del.disabled = false; showToast("Не получилось убрать. Попробуйте ещё раз."); }
+  });
+  const w = document.createElement("div");
+  w.className = "when";
+  w.textContent = savedAt ? when(savedAt) : "";
+  const t = document.createElement("div");
+  t.className = "what";
+  t.textContent = text;
+  div.append(del, w, t);
+  $("archiveList").appendChild(div);
+}
+
+let archiveRun = 0;
+async function loadArchive(){
+  const run = ++archiveRun;
+  if(!db){ $("archiveEmpty").textContent = "Воспоминания недоступны в этом просмотре."; return; }
+  try{
+    const [mem, ev] = await Promise.all([
+      db.collection("memories").orderBy("savedAt","desc").limit(50).get(),
+      db.collection("events").orderBy("at","desc").limit(8).get()
+    ]);
+    if(run !== archiveRun) return;
+    $("archiveList").textContent = "";
+    mem.docs.forEach(d => renderMemCard(d.id, d.data().text, d.data().savedAt));
+    remembered = mem.docs.slice(0, 12).map(d => String(d.data().text));
+    $("archiveEmpty").textContent = mem.docs.length ? "" : "Пока пусто: воспоминания появятся после разговоров.";
+    $("events").textContent = ev.docs.length ? "" : "Пока ничего тревожного не было.";
+    ev.docs.forEach(d => {
+      const row = document.createElement("div"), at = document.createElement("span");
+      row.className = "ev";
+      at.textContent = when(d.data().at);
+      row.append(at, String(d.data().text));
+      $("events").appendChild(row);
+    });
+  }catch(e){
+    if(run === archiveRun) $("archiveEmpty").textContent = "Не получилось загрузить воспоминания.";
+  }
+}
+function logEvent(text){ db?.collection("events").add({at:Date.now(), text}).catch(()=>{}); }
+
+const FIELDS = {name:"pName", age:"pAge", about:"pAbout", meds:"pMeds", kin:"pKin", phone:"pPhone"};
+async function loadProfile(){
+  if(!db) return;
+  const [p, m, l] = await Promise.all([
+    db.doc("family/profile").get().catch(()=>null),
+    db.collection("memories").orderBy("savedAt","desc").limit(12).get().catch(()=>null),
+    db.doc("family/letter").get().catch(()=>null)
+  ]);
+  if(p?.exists) profile = {...p.data()};
+  for(const [k,id] of Object.entries(FIELDS)) if(!$(id).value) $(id).value = profile[k] || "";
+  remembered = (m?.docs || []).map(d => String(d.data().text));
+  lastTopic = m?.docs[0]?.data().topic || null;
+  if(l?.exists && l.data().text){ $("letter").value = l.data().text; $("letterBox").hidden = false; }
+}
+$("profile").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const next = {};
+  for(const [k,id] of Object.entries(FIELDS)) next[k] = $(id).value.trim();
+  try{
+    if(!db) throw 0;
+    await db.doc("family/profile").set(next);
+    profile = next;
+    showToast("Сохранено. Друг теперь это знает.");
+  }catch(err){ showToast("Не получилось сохранить. Попробуйте ещё раз."); }
+});
+
+$("letterBtn").addEventListener("click", async ()=>{
+  if(!remembered.length){ showToast("Сначала поговорите с другом: письму нужны воспоминания."); return; }
+  if(!sample){
+    $("letter").value = localLetter();
+    $("letterBox").hidden = false;
+    saveLetter();
+    return;
+  }
+  const b = $("letterBtn");
+  b.disabled = true; b.textContent = "Собираю письмо...";
+  try{
+    const notes = [...document.querySelectorAll("#archiveList .what")].map(x => "— " + x.textContent).join("\n");
+    const {text} = await sample(`Ниже заметки о пожилом человеке из его разговоров. Напиши от его лица черновик тёплого письма внукам, до 120 слов, на языке: ${LANGS[currentLang].name}. Используй ТОЛЬКО факты из заметок: не добавляй событий, имён, чувств и советов, которых там нет. Если фактов мало, пусть письмо будет коротким. Имена внуков не придумывай. Не используй формы, выдающие пол, если он не ясен из заметок. Без разметки, только текст письма.${profile.name ? " Обращение к автору в семье: " + profile.name + "." : ""}\n\nЗаметки:\n${notes}`, {modelTier:"default", cache:false});
+    $("letter").value = text.trim();
+    $("letterBox").hidden = false;
+    saveLetter();
+  }catch(e){ showToast("Не получилось собрать письмо. Попробуйте ещё раз."); }
+  b.disabled = false; b.textContent = "Собрать письмо заново";
+});
+const saveLetter = () => db?.doc("family/letter").set({text:$("letter").value, at:Date.now()}).catch(()=> showToast("Письмо не сохранилось."));
+$("letter").addEventListener("change", saveLetter);
+$("letterPlay").addEventListener("click", ()=>{
+  const p = PERSONAS[persona?.name || "Айман"];
+  tts?.speak($("letter").value.slice(0, 2000), {voice:p.voice, rate:p.rate}).catch(()=>{});
+  if(!tts) showToast("Голос недоступен в этом просмотре.");
+});
+$("letterCopy").addEventListener("click", ()=>{
+  navigator.clipboard.writeText($("letter").value).then(()=> showToast("Письмо скопировано."), ()=>{ $("letter").select(); showToast("Выделил текст: нажмите Ctrl+C."); });
+});
+
+// ===== Тревога: крупный экран, голос и номера. Срабатывает сразу по словам или по метке ИИ =====
+const CALLS = {
+  102:{ru:"Полиция", kk:"Полиция", en:"Police"}, 103:{ru:"Скорая помощь", kk:"Жедел жәрдем", en:"Ambulance"},
+  104:{ru:"Газовая служба", kk:"Газ қызметі", en:"Gas emergency"}, 112:{ru:"Единая служба спасения", kk:"Бірыңғай құтқару қызметі", en:"Emergency"},
+  150:{ru:"Психологическая помощь", kk:"Психологиялық көмек", en:"Psychological help"}
+};
+const ALARMS = {
+  scam:{calls:[102], event:"Похоже, звонили мошенники. Друг поднял тревогу и показал, что делать.",
+    ru:["Стоп! Это похоже на мошенников",["Положите трубку прямо сейчас.","Никому не называйте код из СМС и данные карты.","Перезвоните в банк сами, по номеру на обороте карты."],"Трубка положена, всё хорошо"],
+    kk:["Тоқтаңыз! Бұл алаяқтарға ұқсайды",["Тұтқаны дәл қазір қойыңыз.","СМС кодын және карта деректерін ешкімге айтпаңыз.","Банкке картаның артындағы нөмірмен өзіңіз қоңырау шалыңыз."],"Тұтқаны қойдым, бәрі жақсы"],
+    en:["Stop! This looks like a scam",["Hang up right now.","Never tell anyone the SMS code or your card details.","Call the bank yourself, using the number on your card."],"I hung up, all is well"]},
+  health:{calls:[103,112], event:"Человеку стало плохо. Друг показал номер скорой помощи.",
+    ru:["Звоните в скорую прямо сейчас",["Наберите 103 или попросите того, кто рядом.","Сядьте или прилягте, не ходите по дому.","Если можете, откройте входную дверь для врачей."],"Помощь уже едет"],
+    kk:["Қазір жедел жәрдем шақырыңыз",["103 нөмірін теріңіз немесе қасыңыздағы адамнан сұраңыз.","Отырыңыз немесе жатыңыз, үйде жүрмеңіз.","Мүмкін болса, дәрігерлерге есікті ашып қойыңыз."],"Көмек келе жатыр"],
+    en:["Call an ambulance now",["Dial 103 or ask someone near you to.","Sit or lie down, do not walk around.","If you can, unlock the front door."],"Help is on the way"]},
+  gas:{calls:[104,112], event:"Человек сообщил о запахе газа или пожаре. Друг показал, что делать.",
+    ru:["Выходите из дома прямо сейчас",["Не включайте свет и не зажигайте огонь.","Выйдите на улицу, дверь не запирайте.","Звоните уже с улицы: 104 при запахе газа, 112 при пожаре."],"Я на улице, помощь вызвана"],
+    kk:["Үйден дәл қазір шығыңыз",["Жарықты қоспаңыз, от жақпаңыз.","Далаға шығыңыз, есікті құлыптамаңыз.","Даладан қоңырау шалыңыз: газ иісі шықса 104, өрт болса 112."],"Мен даладамын, көмек шақырылды"],
+    en:["Leave the house now",["Do not touch light switches or light a flame.","Go outside and leave the door unlocked.","Call from outside: 104 for gas, 112 for fire."],"I am outside, help is called"]},
+  sad:{calls:[150,112], event:"Человеку очень тяжело на душе. Ему нужен ваш звонок сегодня.",
+    ru:["Вы не одни. Давайте позовём живого человека",["Позвоните близкому прямо сейчас, даже если поздно.","По номеру 150 можно поговорить с психологом.","Если есть опасность для жизни, звоните 112."],"Есть с кем поговорить"],
+    kk:["Сіз жалғыз емессіз. Жақын адамды шақырайық",["Кеш болса да, жақыныңызға қазір қоңырау шалыңыз.","150 нөмірі арқылы психологпен сөйлесуге болады.","Өмірге қауіп болса, 112 нөміріне қоңырау шалыңыз."],"Сөйлесетін адамым бар"],
+    en:["You are not alone. Let us reach a real person",["Call someone close now, even if it is late.","You can talk to a psychologist on 150.","If life is in danger, call 112."],"I have someone to talk to"]}
+};
+const TAGS = {SCAM:"scam", HEALTH:"health", GAS:"gas", SAD:"sad"};
+
+// Явные фразы ловим сразу, не дожидаясь ИИ. Всё остальное распознаёт сам друг по метке.
+function spotAlarm(text){
+  const t = text.toLowerCase().replace(/ё/g, "е");
+  const has = (re) => re.test(t);
+  if(!has(/домофон/) && (
+    (has(/код|смс|sms|cvv|данные карты|номер карты|карта дерек|card number/) && has(/прос[ия]т|спрашива|требу|продикт|назвать|сұрап|asking|wants? my/)) ||
+    has(/безопасный сч|қауіпсіз шот|safe account|anydesk|rustdesk|teamviewer/))) return "scam";
+  if(has(/(пахнет|воняет) газом|запах газа|газ иісі|газдың иісі|smell(s)? (of |like )?gas|у меня пожар|дома пожар|квартира горит|үй өртеніп/)) return "gas";
+  if(!has(/(болит сердце|сердце болит) (за|о|об) /) && has(/(болит|боль|давит|жжет) (в |за )?(груд|сердц)|(сердце|грудь) (очень |сильно )?болит|не могу дышать|упал[аи]? .*не могу встать|задыхаюсь|жүрегім (қатты )?ауыр|тыныс ала алма|chest pain|can.?t breathe/)) return "health";
+  if(has(/не хочу (больше )?жить(?! [вснуо])|жить не хочу|өмір сүргім келмейді|want to die/)) return "sad";
+  return null;
+}
+
+let alarmDone = null;
+function openPanel({title, steps, calls, ok, soft, later}, done){
+  $("alarm").classList.toggle("soft", !!soft);
+  $("aFace").src = persona?.name === "Ербол" ? "erbol.jpg" : "aiman.jpg";
+  $("aTitle").textContent = title;
+  $("aSteps").textContent = "";
+  for(const x of steps){ const li = document.createElement("li"); li.textContent = x; $("aSteps").appendChild(li); }
+  $("aCalls").textContent = "";
+  for(const [num, who] of calls){
+    const a = document.createElement("a"), n = document.createElement("strong");
+    a.href = "tel:" + num.replace(/[^\d+]/g, "");
+    n.textContent = num;
+    a.append(who, n);
+    $("aCalls").appendChild(a);
+  }
+  $("aOk").textContent = ok;
+  $("aLater").hidden = !later;
+  alarmDone = done;
+  $("alarm").style.display = "block";
+  $("alarm").scrollTop = 0;
+  $("aTitle").focus();
+}
+function openAlarm(kind){
+  const a = ALARMS[kind], lang = LANGS[currentLang].ttsLang, [title, steps, ok] = a[lang];
+  const calls = a.calls.map(n => [String(n), CALLS[n][lang]]);
+  if(profile.phone){
+    const kin = [profile.phone, profile.kin || "Близкий человек"];
+    kind === "sad" ? calls.unshift(kin) : calls.push(kin);
+  }
+  dRun++; dAbort?.abort();
+  logEvent(a.event);
+  openPanel({title, steps, calls, ok}, ()=>{
+    if(view === "debate") debateMenu();
+    if(view === "chat"){
+      history.push({role:"user", content:`(Пометка: друг только что поднял тревогу «${title}», человек нажал «${ok}».)`});
+      send("", `Человек вернулся после тревоги. Поддержи его одной-двумя тёплыми фразами${kind === "scam" ? " и похвали за бдительность" : ", спроси, кто сейчас рядом"}. Без шуток.`, kind === "scam" ? "scam" : "after");
+    }
+  });
+  const p = PERSONAS[persona?.name || "Айман"];
+  tts?.speak([title, ...steps].map(text => ({text, voice:p.voice, rate:0.9, language:lang, gapBeforeMs:300}))).catch(()=>{});
+}
+function closePanel(){
+  $("alarm").style.display = "none";
+  tts?.stop?.().catch(()=>{});
+  const f = alarmDone; alarmDone = null; f?.();
+}
+$("aOk").addEventListener("click", closePanel);
+
+// Напоминания семьи: звучат в своё время, пока страница открыта.
+const reminded = new Set();
+let snoozed = [];
+function checkReminders(){
+  if($("alarm").style.display === "block") return;
+  const now = Date.now(), day = new Date().toDateString();
+  let due = snoozed.find(x => x.at <= now)?.text;
+  if(due) snoozed = snoozed.filter(x => x.text !== due);
+  else for(const line of (profile.meds || "").split("\n")){
+    const m = line.match(/(\d{1,2})[:.](\d{2})/);
+    if(!m) continue;
+    const at = new Date().setHours(+m[1], +m[2], 0, 0), key = day + line;
+    if(now >= at && now - at < 5 * 60000 && !reminded.has(key)){
+      reminded.add(key);
+      due = line.replace(m[0], "").replace(/^[\s—–:-]+|[\s—–:-]+$/g, "") || line;
+      break;
+    }
+  }
+  if(!due) return;
+  dRun++; dAbort?.abort();
+  openPanel({title:"Пора: " + due, steps:[], calls:[], ok:"Сделано", soft:true, later:true}, ()=>{
+    logEvent("Сделано по напоминанию: " + due);
+    if(view === "debate") debateMenu();
+  });
+  $("aLater").onclick = ()=>{ snoozed.push({text:due, at:Date.now() + 10 * 60000}); alarmDone = view === "debate" ? debateMenu : null; closePanel(); };
+  const p = PERSONAS[persona?.name || "Айман"];
+  tts?.speak(`${profile.name ? profile.name + ", " : ""}пора: ${due}`, {voice:p.voice, rate:0.85}).catch(()=>{});
+}
+setInterval(checkReminders, 5000);
+
+// ===== Экраны =====
+let view = "picker", familyFrom = "picker";
+function show(id){
+  view = id;
+  for(const v of ["picker","chat","debate","family"]) $(v).style.display = v === id ? "block" : "none";
+  $("brand").style.display = id === "picker" ? "" : "none";
+  scrollTo(0, 0);
+}
+
+function addMsg(role, text){
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "me" : "friend");
+  const who = document.createElement("span");
+  who.className = "who";
+  who.textContent = role === "user" ? "Вы" : persona.name;
+  const body = document.createElement("div");
+  body.textContent = text;
+  div.appendChild(who);
+  div.appendChild(body);
+  $("log").appendChild(div);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+let chatRun = 0;
+// quiet — тихое указание другу вместо слов человека (первое приветствие, возвращение после тревоги)
+async function send(userText, quiet, moment){
+  const run = chatRun;
+  let hint = quiet || "в этой реплике просто общайся, не поднимай тему быта и заботы";
+  if(!quiet){
+    addMsg("user", userText);
+    plainHistory.push({role:"user", text:userText});
+    trackSpeechSignal(userText);
+    const kind = spotAlarm(userText);
+    if(kind){
+      if(!history.length) history.push({role:"user", content:BASE_PROMPT(persona)});
+      history.push({role:"user", content:`Человек говорит: ${userText}`});
+      openAlarm(kind);
+      return;
+    }
+    turnCount++;
+    if(turnCount % 4 === 0){
+      const topics = careTopics();
+      hint = topics[careIndex++ % topics.length];
+    }
+  }
+  const base = history.length === 0 ? `${BASE_PROMPT(persona)}\n\n` : "";
+  const turn = {role:"user", content:`${base}${quiet ? "" : `Человек говорит: ${userText}\n`}(Подсказка для тебя, не произноси её вслух: ${hint}.)\n(ЯЗЫК ОТВЕТА: ${LANGS[currentLang].label}.)`};
+  history.push(turn);
+  setCallState("thinking");
+  try{
+    const res = sample ? await sample(history, {modelTier:"default", effort:"low", cache:false}) : {text:await localReply(userText, moment)};
+    if(run !== chatRun) return;
+    let text = (res.text || "").trim();
+    const tag = text.match(/\[(SCAM|HEALTH|GAS|SAD)\]/);
+    text = text.replace(/\[(SCAM|HEALTH|GAS|SAD)\]\s*/g, "").trim() || "Я рядом.";
+    history.push({role:"assistant", content:text});
+    plainHistory.push({role:"assistant", text});
+    addMsg("friend", text);
+    if(tag && !quiet){ setCallState("idle"); openAlarm(TAGS[tag[1]]); return; }
+    if(tts && view === "chat" && $("alarm").style.display !== "block"){
+      setCallState("speaking");
+      try{ await tts.speak(text, {voice: persona.voice, rate: persona.rate, language: LANGS[currentLang].ttsLang}); }
+      catch(e){ if(e?.code === "no_voice") showToast("На этом устройстве нет голоса для этого языка. Читайте ответ на экране."); }
+    }
+    if(run === chatRun && !recognizing) setCallState("idle");
+    if(!quiet) maybeWriteMemoryNote(false);
+  }catch(e){
+    if(run !== chatRun) return;
+    if(history[history.length - 1] === turn) history.pop();
+    setCallState("idle");
+    $("callStatus").textContent = "Не получилось ответить. Скажите ещё раз.";
+  }
+}
+
+$("picker").querySelectorAll(".pickBtn").forEach(btn=>{
+  btn.addEventListener("click", async ()=>{
+    const name = btn.dataset.name;
+    persona = {name, ...PERSONAS[name]};
+    $("chatAv").innerHTML = `<img src="${name === "Айман" ? "aiman.jpg" : "erbol.jpg"}" alt="${name}">`;
+    $("callName").textContent = name;
+    history = [];
+    plainHistory = [];
+    notedUpTo = 0;
+    turnCount = 0;
+    careIndex = 0;
+    $("log").textContent = "";
+    const run = ++chatRun;
+    show("chat");
+    setCallState("thinking");
+    // Ждём память о человеке, но недолго: разговор важнее.
+    await Promise.race([capsReady, new Promise(r => setTimeout(r, 5000))]);
+    if(run !== chatRun) return;
+    send("", `Человек только что пришёл. Поздоровайся первым, сейчас ${clock()}. ${remembered.length ? "Спроси, как дела с чем-то конкретным из того, что ты помнишь о нём" : "Познакомься и задай один простой тёплый вопрос"}`, "greet");
+  });
+});
+$("chatBack").addEventListener("click", ()=>{
+  chatRun++;
+  hush();
+  if(recognizing) recognition.abort();
+  maybeWriteMemoryNote(true);
+  show("picker");
+});
+
+$("textForm").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const v = $("textInput").value.trim();
+  if(!v) return;
+  $("textInput").value = "";
+  send(v);
+});
+
+document.querySelectorAll(".langBtn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    currentLang = btn.dataset.lang;
+    document.querySelectorAll(".langBtn").forEach(b=>b.classList.toggle("active", b.dataset.lang === currentLang));
+    if(recognition) recognition.lang = currentLang;
+  });
+});
+
+$("transcriptToggle").addEventListener("click", ()=>{
+  const hidden = $("log").hasAttribute("hidden");
+  if(hidden){
+    $("log").removeAttribute("hidden");
+    $("transcriptToggle").textContent = "Скрыть текст разговора ▴";
+  } else {
+    $("log").setAttribute("hidden","");
+    $("transcriptToggle").textContent = "Показать текст разговора ▾";
+  }
+});
+
+document.querySelectorAll(".toFamily").forEach(b => b.addEventListener("click", async ()=>{
+  familyFrom = view;
+  hush();
+  show("family");
+  loadArchive();
+  await maybeWriteMemoryNote(true); // хвост разговора дописывается, когда раздел уже открыт
+  loadArchive();
+}));
+$("backBtn").addEventListener("click", ()=>{ hush(); show(familyFrom); });
+
+const debateOpen = () => view === "debate";
+
+function setupSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    for(const id of ["micBtn","dMic"]){
+      $(id).textContent = "🎤 Голос недоступен — пишите текстом";
+      $(id).disabled = true;
+    }
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = currentLang;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  // Микрофон один на оба экрана: слова уходят туда, где его включили.
+  let inDebate = false;
+  const reset = ()=>{
+    recognizing = false;
+    $("micBtn").classList.remove("listening");
+    $("micBtn").textContent = "🎤 Нажмите и говорите";
+    $("dMic").classList.remove("listening");
+    $("dMic").textContent = "🎤 Сказать голосом";
+    $("interim").textContent = "";
+    if(!inDebate && $("avatarWrap").classList.contains("listening")) setCallState("idle");
+  };
+
+  recognition.onresult = (ev)=>{
+    let finalText = "";
+    let interimText = "";
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const t = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) finalText += t;
+      else interimText += t;
+    }
+    if(interimText) $(inDebate ? "dHint" : "interim").textContent = "«" + interimText + "»";
+    finalText = finalText.trim();
+    if(!finalText) return;
+    if(inDebate){
+      $("dHint").textContent = "";
+      if(debateOpen()) debateSay(finalText);
+    } else {
+      $("interim").textContent = "";
+      send(finalText);
+    }
+  };
+  recognition.onerror = (ev)=>{
+    reset();
+    if(!inDebate) setCallState("idle");
+    const texts = {
+      "not-allowed": "Микрофон недоступен в этом окне просмотра — пишите текстом внизу.",
+      "language-not-supported": "Этот язык распознавания не поддержан в вашем браузере — попробуйте русский/английский или пишите текстом.",
+      "no-speech": "Не расслышал — нажмите кнопку и попробуйте сказать ещё раз, чуть ближе к микрофону.",
+      "network": "Распознавание речи сейчас недоступно по сети — попробуйте ещё раз или пишите текстом."
+    };
+    if(texts[ev.error]) $(inDebate ? "dHint" : "hint").textContent = texts[ev.error];
+  };
+  recognition.onend = reset;
+
+  const listen = (btnId, debate)=>{
+    if(recognizing) return;
+    try{
+      hush();
+      recognition.start();
+      inDebate = debate;
+      recognizing = true;
+      $(btnId).classList.add("listening");
+      $(btnId).textContent = "🔴 Слушаю...";
+      if(!debate) setCallState("listening");
+    }catch(e){}
+  };
+  $("micBtn").addEventListener("click", ()=> listen("micBtn", false));
+  $("dMic").addEventListener("click", ()=> listen("dMic", true));
+}
+
+// ===== Спор Айман и Ербола: они спорят двумя голосами, человек — судья =====
+const DEBATE_NAMES = {A:"Айман", E:"Ербол"};
+// Разный темп помогает различать спорщиков на слух, если голоса на этом языке похожи.
+const DEBATE_RATE = {A:0.95, E:0.8};
+
+// Темы на экране. lines и after — запас на случай, если ИИ не ответил (плохая сеть на сцене).
+const DEBATE_TOPICS = [
+  {title:"Чай: сначала молоко или заварка?", lines:[
+    ["A","Сначала молоко! Моя мама так наливала, и никто не жаловался."],
+    ["E","Конечно, не жаловались. Попробуй пожалуйся твоей маме!"],
+    ["A","Ты, Ербол, чай от компота не отличишь, когда очки дома забыл."],
+    ["E","Зато я наливаю полную пиалу, а у тебя на донышке. Гость уже уйти боится!"]],
+   ask:"А у вас дома кто чай разливал?"},
+  {title:"Кто лучше водит машину?", lines:[
+    ["E","Я сорок лет за рулём, и ни одной аварии!"],
+    ["A","Потому что ты ездишь так медленно, что тебя пешеходы обгоняют."],
+    ["E","Это не медленно, это с достоинством. Зато дорогу знаю без навигатора!"],
+    ["A","Знает он! В прошлый раз ехали на базар, а приехали на свадьбу к чужим людям."]],
+   ask:"А у вас какая была первая машина или кто вас возил?"},
+  {title:"Что главное на тое: танцы или угощение?", lines:[
+    ["A","Танцы! Той без танцев — это просто большой обед."],
+    ["E","А что плохого в большом обеде? Я на пустой желудок даже хлопать не могу."],
+    ["A","Ты и на полный не танцуешь, только пакет для гостинцев держишь."],
+    ["E","Кто-то же должен думать о завтрашнем дне!"]],
+   ask:"А какой той вам запомнился больше всех?"}
+];
+
+const DEBATE_RULES = `Ты пишешь реплики для двух пожилых друзей, которые шутливо спорят вслух перед пожилым человеком (50-75+ лет). Человек — их ровесник и судья спора.
+A — Айман, женщина за 60: тёплая, острая на язык, подкалывает с нежностью.
+E — Ербол, мужчина за 60: балагур, преувеличивает, гордится пустяками, смешно оправдывается.
+Юмор живой и бытовой, как у старых друзей из Казахстана: очки на лбу, дача, базар, той, соседи, внуки с телефонами. Каждая реплика цепляется за предыдущую. Шутят друг над другом, никогда над человеком. Нельзя шутить про болезни, смерть, немощь, деньги человека, политику, религию и национальность. Если человек сказал что-то грустное или тревожное — шутки прекращаются, оба отвечают тепло и серьёзно.
+Пол человека неизвестен: обращайся на «вы» и не используй формы, которые выдают пол.
+Каждая реплика — одно-два коротких разговорных предложения, не больше 16 слов, без ремарок и смайликов: её прочитает голос.
+Ответ — только JSON-массив вида [{"who":"A","text":"..."},{"who":"E","text":"..."}], без другого текста.`;
+
+let dRun = 0;          // номер текущего спора: ответы от прошлого отбрасываем
+let dPhase = "topics"; // topics → busy → verdict → busy → talk
+let dTurns = [];
+let dTopic = null;
+let dAbort = null;
+let dShown = [];
+let dFrom = "picker";
+
+function debatePhase(phase, status){
+  dPhase = phase;
+  const busy = phase === "thinking" || phase === "speaking";
+  $("dTopics").hidden = phase !== "topics";
+  $("dVerdict").hidden = phase !== "verdict";
+  $("dInputRow").hidden = busy || (phase === "topics" && !sample);
+  $("dNew").hidden = !(phase === "talk" || phase === "verdict");
+  $("dStop").hidden = !(phase === "speaking" || (phase === "thinking" && dTopic?.lines && dTurns.length < 2));
+  $("dStop").textContent = phase === "thinking" ? "Не ждать, начать готовый спор" : "Стоп";
+  $("dInput").placeholder = {topics:"Или своя тема...", verdict:"Или рассудите своими словами...", talk:"Ответьте им..."}[phase] || "";
+  $("dStatus").textContent = status || "";
+  if(phase === "verdict" || phase === "talk") $("dInputRow").scrollIntoView({block:"nearest"});
+  if(phase !== "speaking"){ $("dA").classList.remove("on"); $("dE").classList.remove("on"); }
+}
+
+function debateBubble(who, text){
+  const div = document.createElement("div");
+  div.className = "dLine " + who;
+  const b = document.createElement("b");
+  b.textContent = DEBATE_NAMES[who] || "Вы";
+  div.append(b, text);
+  $("dLines").appendChild(div);
+  div.scrollIntoView({block:"nearest"});
+}
+
+function debateReveal(upTo){
+  for(const l of dShown.slice(0, upTo + 1)) if(!l.shown){ l.shown = true; debateBubble(l.who, l.text); }
+}
+function debateLineStarted(id){
+  const i = dShown.findIndex(l => l.id === id);
+  if(i < 0) return;
+  debateReveal(i);
+  $("dA").classList.toggle("on", dShown[i].who === "A");
+  $("dE").classList.toggle("on", dShown[i].who === "E");
+  $("dStatus").textContent = DEBATE_NAMES[dShown[i].who] + " говорит...";
+}
+
+async function debateSpeak(lines, run, lang){
+  dShown = lines.map((l,i)=> ({...l, id:`d${run}-${dTurns.length}-${i}`, shown:false}));
+  debatePhase("speaking", "");
+  let heard = false;
+  if(tts){
+    try{
+      await tts.speak(dShown.map((l,i)=> ({
+        id:l.id, text:l.text, voice:PERSONAS[DEBATE_NAMES[l.who]].voice, rate:DEBATE_RATE[l.who],
+        language:lang, gapBeforeMs: i ? 250 : 0
+      })));
+      heard = true;
+    }catch(e){ heard = e?.code === "stopped"; }
+  }
+  if(run !== dRun) return;
+  debateReveal(dShown.length);
+  if(!heard) $("dHint").textContent = "Голос сейчас недоступен — читайте спор на экране.";
+}
+
+function cleanLines(raw){
+  const lines = (Array.isArray(raw) ? raw : [])
+    .filter(l => l && DEBATE_NAMES[l.who] && typeof l.text === "string" && l.text.trim())
+    .slice(0, 6).map(l => ({who:l.who, text:l.text.trim().slice(0, 400)}));
+  if(!lines.length) throw {code:"bad_lines"};
+  return lines;
+}
+
+// Один ход спора: спросить ИИ, а если не вышло — взять запасные реплики.
+async function debateTurn(ask, spare, waiting){
+  const run = dRun;
+  let lang = LANGS[currentLang].ttsLang;
+  $("dHint").textContent = "";
+  debatePhase("thinking", waiting);
+  dTurns.push({role:"user", content:`${dTurns.length ? "" : DEBATE_RULES + (profile.name ? `\nК человеку обращайтесь: ${profile.name}.` : "") + "\n\n"}${ask}\nЯзык реплик: ${LANGS[currentLang].name}.`});
+  let lines;
+  try{
+    if(!sample) await Promise.race([capsReady, new Promise(r => setTimeout(r, 4000))]);
+    if(run !== dRun) return false;
+    if(!sample) throw {code:"unavailable"};
+    dAbort = new AbortController();
+    lines = cleanLines(await sample.json(dTurns, {modelTier:"default", effort:"low", cache:false, signal:dAbort.signal}));
+  }catch(e){
+    if(run !== dRun) return false;
+    if(!spare){ dTurns.pop(); return false; }
+    lines = spare.map(([who,text]) => ({who,text}));
+    lang = "ru";
+    if(e?.code !== "cancelled") $("dHint").textContent = sample ? "ИИ сейчас не ответил — играет готовый вариант." : "Это демо: спор записан заранее, на русском.";
+  }
+  if(run !== dRun) return false;
+  dTurns.push({role:"assistant", content:JSON.stringify(lines)});
+  await debateSpeak(lines, run, lang);
+  return run === dRun;
+}
+
+async function debateStart(topic){
+  dRun++;
+  dTurns = [];
+  dTopic = topic;
+  $("dLines").textContent = "";
+  $("dTitle").textContent = topic.title;
+  const run = dRun;
+  const ok = await debateTurn(
+    `Тема спора: «${topic.title}». Напиши 4 реплики: по две у каждого, по очереди, начинает любой. Позиции противоположные. Последняя реплика не мирит их: рассудит человек.`,
+    topic.lines, "Айман и Ербол готовят доводы...");
+  if(run !== dRun) return;
+  if(ok) debatePhase("verdict", "А вы как думаете, кто прав?");
+  else debateMenu("Не получилось начать этот спор. Выберите другую тему или попробуйте ещё раз.");
+}
+
+async function debateVerdict(v){
+  const said = {A:"Айман права!", E:"Ербол прав!", both:"Оба хороши!"}[v];
+  const q = dTopic.ask || "А у вас как было?";
+  const spare = {
+    A:[["A","Вот! Справедливый судья, сразу видно мудрого человека."],["E","Подкупила! Наверняка баурсаками."],["A",q]],
+    E:[["E","Слышала, Айман? Запиши и на холодильник повесь!"],["A","Повешу. Рядом со списком, что ты обещал починить."],["E",q]],
+    both:[["E","Вот это дипломат! Никого не обидели."],["A","Значит, мир. Но в следующий раз я выиграю."],["A",q]]
+  }[v];
+  debateBubble("me", said);
+  await debateReply(`Человек рассудил: «${said}» Напиши 3 реплики: победитель смешно радуется, проигравший смешно оправдывается (при ничьей оба мирятся), а последняя реплика — один простой вопрос человеку о его собственной жизни по этой теме.`, spare);
+}
+
+async function debateReply(ask, spare){
+  const run = dRun;
+  const ok = await debateTurn(ask, spare, "Айман и Ербол переглядываются...");
+  if(run !== dRun) return;
+  debatePhase("talk", ok ? "Теперь ваша очередь!" : "");
+  if(!ok) $("dHint").textContent = "Не получилось ответить — попробуйте сказать ещё раз.";
+}
+
+async function debateSay(text){
+  const kind = spotAlarm(text);
+  if(kind) return openAlarm(kind);
+  if(dPhase === "topics") return debateStart({title:text.slice(0, 120)});
+  if(dPhase !== "verdict" && dPhase !== "talk") return;
+  debateBubble("me", text);
+  // Слова человека идут в архив наравне с обычным разговором; реплики спорщиков — нет.
+  plainHistory.push({role:"user", text});
+  await debateReply(`Человек сказал: «${text}». ${dPhase === "verdict" ? "Если это решение, кто прав, пусть победитель порадуется, а проигравший смешно оправдается. " : ""}Напиши 2-3 реплики: оба откликаются именно на его слова, последняя реплика — короткий вопрос человеку.`,
+    sample ? null : [["E","Вот это сказано! Сразу слышно жизненный опыт."],["A","Учись, Ербол. А расскажите ещё, как это было у вас?"]]);
+  maybeWriteMemoryNote(false);
+}
+
+function debateMenu(hint){
+  dRun++;
+  dAbort?.abort();
+  dTopic = null;
+  dTurns = [];
+  dShown = [];
+  $("dLines").textContent = "";
+  $("dTitle").textContent = "О чём нам поспорить?";
+  debatePhase("topics", "");
+  $("dHint").textContent = hint || "";
+}
+
+for(const topic of DEBATE_TOPICS){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = topic.title;
+  b.addEventListener("click", ()=> debateStart(topic));
+  $("dTopics").appendChild(b);
+}
+const hush = ()=> tts?.stop?.().catch(()=>{});
+document.querySelectorAll(".debateOpen").forEach(b => b.addEventListener("click", ()=>{
+  hush();
+  dFrom = b.closest("#chat") ? "chat" : "picker";
+  chatRun++;
+  show("debate");
+  debateMenu();
+}));
+$("dBack").addEventListener("click", ()=>{
+  hush();
+  if(recognizing) recognition.abort();
+  debateMenu();
+  show(dFrom);
+  if(dFrom === "chat") setCallState("idle");
+  maybeWriteMemoryNote(true);
+});
+$("dStop").addEventListener("click", ()=>{ dPhase === "thinking" ? dAbort?.abort() : hush(); });
+$("dNew").addEventListener("click", ()=> debateMenu());
+$("dVerdict").addEventListener("click", (e)=>{
+  const v = e.target.closest("button")?.dataset.v;
+  if(v && dPhase === "verdict") debateVerdict(v);
+});
+$("dForm").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const v = $("dInput").value.trim();
+  if(!v) return;
+  $("dInput").value = "";
+  debateSay(v);
+});
+
+setupSpeech();
+</script>
+</body>
+</html>
