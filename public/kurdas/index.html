@@ -437,7 +437,9 @@ function localDb(){
 function localVoice(){
   const player = new Audio(), base = "voice/";
   player.preload = "auto";
-  const list = fetch(base + "index.json?v=85f6f3b3").then(r => r.ok ? r.json() : null).catch(() => null);
+  const list = fetch(base + "index.json?v=d414764a").then(r => r.ok ? r.json() : null).catch(() => null);
+  // Приветствия и тревогу загружаем заранее, чтобы голос начинался сразу
+  list.then(k => { for(const p of ["a", "e"]) for(const t in k?.[p] || {}) if(/^(Здравствуйте! Я |Сәлеметсіз бе! Мен |Hello! I am |Стоп! |Тоқтаңыз! |Stop! )/.test(t)) fetch(base + k[p][t] + ".mp3").catch(() => {}); });
   // Телефоны разрешают звук только после касания: первое касание включает плеер.
   const unlock = () => {
     if(player.src) return;
@@ -496,8 +498,28 @@ function localVoice(){
 
 // Готовые фразы. {она|он} — форма для Айман и для Ербола. note — как подписать воспоминание, back — о чём спросить в следующий раз.
 const TALK = [
+  {id:"myname", re:"(как|а) (тебя|вас) зовут|твое имя|ваше имя|(сенің|сіздің) атың|есімің|what is your name|what's your name",
+    ru:["Меня зовут {name}, можно по-простому, без церемоний! А вас дома как ласково называют?"],
+    kk:["Менің атым {name}. Ал сізді үйде қалай еркелетіп атайды?"],
+    en:["My name is {name}, no ceremony needed! And what do they call you at home?"]},
+  {id:"hear", re:"(ты |вы )?(меня )?(слышишь|слышите)|алло|естіп тұр|естисің|can you hear",
+    ru:["Слышу вас, слышу! Рассказывайте."],
+    kk:["Естіп отырмын! Айта беріңіз."],
+    en:["Yes, I hear you well! Please go on."]},
+  {id:"doing", re:"(что|чем) (ты |вы )?(сейчас )?(делаешь|делаете|занимаешься|занимаетесь|занят|занята|заняты)|не істеп|what are you doing",
+    ru:["Сижу, вас слушаю, лучше занятия не придумаешь! А вы чем сейчас заняты?"],
+    kk:["Сізді тыңдап отырмын, бұдан жақсы іс жоқ! Ал сіз не істеп жатырсыз?"],
+    en:["Sitting here and listening to you, the best job there is! And what are you up to?"]},
+  {id:"tired", re:"устал|утомил|нет сил|шарша|tired|exhausted",
+    ru:["Так отдохните, никто нас не гонит! Ножки повыше, чай послаще. Что вас сегодня так утомило?"],
+    kk:["Онда демалып алыңыз, асығатын жеріміз жоқ! Бүгін сізді не шаршатты?"],
+    en:["Then have a rest, nobody is rushing us! What made you so tired today?"]},
+  {id:"time", re:"который час|сколько времени|какой сегодня день|какое сегодня число|сағат қанша|what time",
+    ru:["Ой, без очков я часов не вижу! Гляньте сами и скажите мне: не пора ли нам чай пить?"],
+    kk:["Ой, көзілдіріксіз сағатты көрмеймін! Өзіңіз қараңызшы: шай ішетін уақыт болған жоқ па?"],
+    en:["Oh, I cannot see the clock without my glasses! Have a look yourself: is it not time for tea?"]},
   {id:"who", re:"ты кто|кто ты|вы кто|ты робот|ты бот|ты человек|ты живой|ты живая|сен кімсің|сіз кімсіз|who are you|are you (a |an )?(robot|ai|real)",
-    ru:["Я ИИ-друг, ваш құрдас, ровесник. Чай пить не умею, зато слушаю внимательно и никуда не спешу. О чём поговорим?"],
+    ru:["Я {ИИ-подруга, ваша|ИИ-друг, ваш} құрдас, {ровесница|ровесник}. Чай пить не умею, зато слушаю внимательно и никуда не спешу. О чём поговорим?"],
     kk:["Мен жасанды интеллектпін, сіздің құрдасыңызбын. Шай іше алмаймын, бірақ жақсы тыңдаймын. Не жайлы сөйлесеміз?"],
     en:["I am an AI friend, your kurdas, a friend of your own age. I cannot drink tea, but I listen well. What shall we talk about?"]},
   {id:"loss", re:"(муж|жена|мама|отец|папа|брат|сестра|сын|дочь|друг|подруга).{0,20}(умер|не стало|(ушел|ушла) из жизни)|похорон|вдов|қайтыс|passed away|died",
@@ -552,7 +574,7 @@ const TALK = [
     back:{ru:"Напевали сегодня свою любимую песню?", kk:"Бүгін сүйікті әніңізді айттыңыз ба?", en:"Did you hum your favourite song today?"}},
   {id:"weather", re:"погод|холодно|мороз|снег|дождь|жарко|ауа райы|суық|қар |жаңбыр|weather|cold|snow|rain",
     ru:["По такой погоде главное одеться тепло и под ноги смотреть. На улицу сегодня выходили?"],
-    kk:["Мұндай күні жылы киініп, аяқ астына қарап жүрген жөн. Бүгін далаға шықтыңыз ба?"],
+    kk:["Мұндай күнде жылы киініп, аяқ астына қарап жүрген жөн. Бүгін далаға шықтыңыз ба?"],
     en:["In such weather dress warmly and watch your step. Did you go out today?"]},
   {id:"bye", re:"пока([^а-яё]|$)|до свидания|спокойной ночи|до завтра|сау бол|қайырлы түн|bye|good night",
     ru:["До встречи! Проверьте, пожалуйста, газ и свет. А я здесь, когда захотите поговорить."],
@@ -608,7 +630,7 @@ const NEXT = {
     en:["My mouth is watering! Do you have a secret you tell no one?","[laugh]You can tell me, I am silent as the grave. Well, almost! Who runs to the table first?"]},
   song:{
     ru:["О-о, какая вещь! А с кем вы под неё танцевали, признавайтесь?","[смех]Вот это молодость! Может, напоёте строчку? Я никому не скажу.","Прелесть! А у меня, как музыка заиграет, нога сама стучит. А вам сейчас плясать хочется?"],
-    kk:["О, қандай ән! Оған кіммен билеп едіңіз, мойындаңыз?","Міне, жастық шақ! Бір жолын айтып жібересіз бе? Ешкімге айтпаймын.","Тамаша! Ән ойнаса, аяғым өзі билеп кетеді. Сіздің де билегіңіз келе ме?"],
+    kk:["О, қандай ән! Оған кіммен билеп едіңіз, мойындаңызшы!","Міне, жастық шақ! Бір жолын айтып жібересіз бе? Ешкімге айтпаймын.","Тамаша! Ән ойнаса, аяғым өзі билеп кетеді. Сіздің де билегіңіз келе ме?"],
     en:["Oh, what a song! And who did you dance to it with? Confess!","[laugh]That is youth! Will you sing me one line? I will not tell anyone."]},
   weather:{
     ru:["А я, признаться, люблю такую погоду: чай горячий, окно, и никуда не бежать. А вы какую любите?","Договорились! Только шапку не забудьте, а то буду ворчать. Куда бы вы сейчас пошли гулять?"],
@@ -635,11 +657,14 @@ const PHRASES = {
   again:{ru:"Здравствуйте, {you}! Рад{а|} вас слышать.", kk:"Сәлеметсіз бе, {you}! Даусыңызды естігеніме қуаныштымын.", en:"Hello, {you}! So good to hear you."},
   day:{ru:"Как прошёл ваш день?", kk:"Күніңіз қалай өтті?", en:"How was your day?"},
   named:{ru:"Очень приятно, {you}! Теперь запомню, и очки не понадобятся. Чем сегодня занимались?", kk:"Танысқаныма қуаныштымын, {you}! Енді ұмытпаймын. Бүгін немен айналыстыңыз?", en:"So nice to meet you, {you}! What have you been doing today?"},
+  ask:{ru:["Хороший вопрос! А вы сами как думаете?","Вот тут не подскажу, а врать не буду. Может, спросим у ваших детей или внуков?"], kk:["Жақсы сұрақ! Өзіңіз қалай ойлайсыз?","Оны білмеймін, өтірік айтпаймын. Балаларыңыздан немесе немерелеріңізден сұрасақ қайтеді?"], en:["Good question! What do you think yourself?","That I do not know, and I will not make it up. Shall we ask your children or grandchildren?"]},
+  careYes:{ru:"Вот и славно, теперь и мне спокойно! Так о чём мы говорили?", kk:"Міне, жақсы болды, енді менің де көңілім тыныш! Сонымен, не айтып отыр едік?", en:"Good, now I am at ease too! So, where were we?"},
+  careNo:{ru:["Тогда сходите проверьте, пожалуйста, а я подожду.","Позвоните сегодня, хоть на минутку. Им ваш голос дорог."], kk:["Онда барып тексеріп келіңізші, мен күте тұрамын.","Бүгін бір минутқа болса да қоңырау шалыңызшы. Оларға сіздің даусыңыз қымбат."], en:["Then please go and check, I will wait.","Do call them today, even for a minute. Your voice is dear to them."]},
   scam:{ru:"Вот молодец! Правильно, что положили трубку. Расскажите об этом звонке родным, чтобы и они знали.", kk:"Жарайсыз! Тұтқаны қойғаныңыз дұрыс болды. Бұл қоңырау жайлы туыстарыңызға да айтыңыз.", en:"Well done! You were right to hang up. Tell your family about this call too."},
   after:{ru:"Я рядом. Кто сейчас с вами? Позвоните, пожалуйста, близкому человеку.", kk:"Мен қасыңыздамын. Қазір қасыңызда кім бар? Жақын адамыңызға қоңырау шалыңызшы.", en:"I am here. Who is with you now? Please call someone close."},
   care:{ru:["Хорошо с вами говорить! Кстати, пока не {забыла|забыл}: газ и свет выключены?","Слушаю вас и думаю: а родным сегодня звонили? Они обрадуются."], kk:["Сізбен әңгімелескен жақсы! Айтпақшы, газ бен жарық өшірулі ме?","Тыңдап отырып ойладым: бүгін туыстарыңызға қоңырау шалдыңыз ба? Қуанып қалады."], en:["It is good to talk with you! By the way, are the gas and lights off?","I was just thinking: have you called your family today? They would be glad."]}
 };
-let careSaid = 0, lastTopic = null, askedName = false, usedPhrases = {}, thread = null, turns = 0, careDue = false, said = {};
+let careSaid = 0, lastTopic = null, askedName = false, usedPhrases = {}, thread = null, turns = 0, careDue = false, careAsked = -1, asks = 0, said = {};
 function phrase(tpl){
   return tpl.replace(/\[(смех|вздох|вдох|laugh|sigh)\]/g, "").replace("{name}", persona.name).replace("{you}", profile.name || "")
     .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, f, m) => persona.name === "Айман" ? f : m);
@@ -683,9 +708,16 @@ async function localReply(text, moment){
   const key = topic.id + L, n = usedPhrases[key] = (usedPhrases[key] ?? -1) + 1;
   let out;
   if(turnCount % 5 === 0) careDue = true;
-  if(careDue && topic.id === "more" && !["loss","sad","ache"].includes(thread)){
+  const asked = careAsked, low = text.trim().toLowerCase();
+  careAsked = -1;
+  // Ответ на вопрос о газе или звонке
+  if(asked >= 0 && /^(нет|не |ещё не|еще не|забыл|пока нет|жоқ|әлі|no([^a-z]|$)|not )/.test(low)) out = PHRASES.careNo[L][asked];
+  else if(asked >= 0 && /^(да([^а-яё]|$)|конечно|всё|все |выключ|звонил|позвонил|проверил|угу|ага|иә|ия|өшір|шалды|yes|sure|of course)/.test(low)) out = PHRASES.careYes[L];
+  else if(topic.id === "more" && (/\?\s*$/.test(text) || /^(почему|зачем|когда|где|куда|кто|что такое|сколько|какой|какая|какие|как |неге|қашан|қайда|кім|қанша|why|when|where|who|how )/.test(low))) out = PHRASES.ask[L][asks++ % 2];
+  else if(careDue && topic.id === "more" && !["loss","sad","ache"].includes(thread)){
     careDue = false;
-    out = phrase(PHRASES.care[L][careSaid++ % 2]);
+    careAsked = careSaid++ % 2;
+    out = phrase(PHRASES.care[L][careAsked]);
   }else{
     if(NEXT[topic.id]) thread = topic.id;
     else if(topic.id !== "more") thread = null;
